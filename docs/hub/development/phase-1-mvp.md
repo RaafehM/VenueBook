@@ -268,7 +268,7 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 ## Infrastructure Setup
 
 ### Project Structure
-- [ ] Set up Flutter project structure
+- [x] Set up Flutter project structure
 - [ ] Create Clean Architecture layers
   - [ ] presentation/
   - [ ] application/
@@ -320,6 +320,7 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 
 ## Notes
 
+- 2025-11-23: Review log file not yet present; add entry when available.
 - **Location Required:** All sales and expenses must have location assigned
 - **No Local Auth:** App works immediately, no PIN/password needed
 - **Platform Abstraction:** Code must use path_provider, responsive layouts
