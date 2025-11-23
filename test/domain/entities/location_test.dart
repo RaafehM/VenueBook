@@ -29,7 +29,8 @@ void main() {
       List<OwnershipShare>? shares,
       bool isActive = true,
     }) {
-      final resolvedShares = shares ??
+      final resolvedShares =
+          shares ??
           [
             buildShare(id: 'share-1', percentage: 60, owner: 'Owner A'),
             buildShare(id: 'share-2', percentage: 40, owner: 'Owner B'),
@@ -47,14 +48,21 @@ void main() {
     }
 
     test('creates location when ownership shares total 100%', () {
-      final location = buildLocation(name: '  Downtown  ', description: '  HQ  ');
+      final location = buildLocation(
+        name: '  Downtown  ',
+        description: '  HQ  ',
+      );
 
       expect(location.name, 'Downtown');
       expect(location.description, 'HQ');
       expect(location.totalOwnershipPercentage, closeTo(100, 0.0001));
       expect(location.isActive, isTrue);
-      expect(() => location.ownershipShares.add(buildShare(id: 'share-99', percentage: 0)),
-          throwsUnsupportedError);
+      expect(
+        () => location.ownershipShares.add(
+          buildShare(id: 'share-99', percentage: 0),
+        ),
+        throwsUnsupportedError,
+      );
     });
 
     test('throws when name is empty or exceeds limit', () {
@@ -72,10 +80,7 @@ void main() {
     });
 
     test('throws when ownership shares list is empty', () {
-      expect(
-        () => buildLocation(shares: []),
-        throwsArgumentError,
-      );
+      expect(() => buildLocation(shares: []), throwsArgumentError);
     });
 
     test('throws when ownership shares do not total 100%', () {
@@ -128,4 +133,3 @@ void main() {
     });
   });
 }
-

@@ -27,30 +27,18 @@ void main() {
     });
 
     test('throws when owner name is empty', () {
-      expect(
-        () => buildShare(ownerName: '   '),
-        throwsArgumentError,
-      );
+      expect(() => buildShare(ownerName: '   '), throwsArgumentError);
     });
 
     test('throws when owner name exceeds max length', () {
       final longName = 'x' * (OwnershipShare.maxOwnerNameLength + 1);
 
-      expect(
-        () => buildShare(ownerName: longName),
-        throwsArgumentError,
-      );
+      expect(() => buildShare(ownerName: longName), throwsArgumentError);
     });
 
     test('throws when share percentage is outside 0-100', () {
-      expect(
-        () => buildShare(sharePercentage: -0.5),
-        throwsArgumentError,
-      );
-      expect(
-        () => buildShare(sharePercentage: 100.1),
-        throwsArgumentError,
-      );
+      expect(() => buildShare(sharePercentage: -0.5), throwsArgumentError);
+      expect(() => buildShare(sharePercentage: 100.1), throwsArgumentError);
     });
 
     test('throws when share percentage is not finite', () {
@@ -78,4 +66,3 @@ void main() {
     });
   });
 }
-
