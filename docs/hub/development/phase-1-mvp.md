@@ -18,9 +18,9 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 ## Core Features
 
 ### 1. Location Management with Ownership Shares
-- [ ] Create location entity (domain layer)
-- [ ] Create ownership share entity (domain layer)
-- [ ] Create location repository interface (domain layer)
+- [x] Create location entity (domain layer)
+- [x] Create ownership share entity (domain layer)
+- [x] Create location repository interface (domain layer)
 - [ ] Implement SQLite location repository (infrastructure layer)
 - [ ] Create location use cases (application layer)
   - [ ] Create location use case
