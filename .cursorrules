@@ -1,0 +1,46 @@
+# Cursor AI Rules
+
+All project context, coding standards, architecture notes, and operational guides live inside the documentation hub at `docs/hub/`. Before making changes, Cursor agents must:
+
+1. **Read `docs/hub/README.md`** for navigation and overview.
+2. **Review `docs/hub/ai/assistant-handbook.md`** for workflow, tone, and coding expectations.
+3. **Consult the relevant section** inside the hub (e.g., `guides/development/`, `architecture/adr/`, `reference/`).
+
+## Mandatory Requirements
+
+### Documentation Compliance
+- Follow all guidelines in `docs/hub/guides/development/code-style.md`
+- Follow all guidelines in `docs/hub/guides/development/workflow.md`
+- Follow all guidelines in `docs/hub/reference/unit-testing.md`
+- Keep all new/updated documentation inside `docs/hub/` and update the hub index when adding material.
+- Reference ADRs in `docs/hub/architecture/adr/` when explaining architectural decisions.
+
+### Git Workflow
+- **ALL feature branches MUST be created from `develop` branch, never from `main` or other feature branches.**
+- Follow branch naming conventions: `feature/phase-X-description`, `bugfix/description`
+- Update phase plans in `docs/hub/development/` as you complete tasks.
+
+### Testing Requirements
+- **Test correctness, not implementation** - Test that functions produce correct outputs, not how they work internally.
+- **Test contracts, not internals** - Test public interfaces and expected behavior, not private methods or internal state.
+- **Use independent validators** - Don't reuse the same logic being tested to validate results.
+- **Tests should survive refactoring** - Focus on behavior and outcomes, not implementation details.
+- Target 80%+ code coverage, 100% for business logic.
+
+### Architecture Adherence
+- Follow Clean Architecture layers (presentation, application, domain, infrastructure)
+- Use platform abstraction (path_provider, responsive layouts)
+- No hardcoded platform-specific code in shared layers
+- Reference `docs/hub/architecture/overview.md` for architecture patterns
+
+### Task Execution
+- Check current phase plan in `docs/hub/development/phase-*.md` before starting work
+- **Research and understand requirements before implementing** - Don't fabricate solutions
+- **When in doubt, ask rather than assume and continue**
+- Update phase plan progress as you work
+- **Every task MUST end with unit tests and running full test suite**
+- **Fix root causes, not symptoms** - Investigate thoroughly, don't apply quick patches
+- Mark tasks complete with `[x]` only after tests pass
+- Follow task-based documentation lookup in `docs/hub/ai/assistant-handbook.md`
+
+If a rule or pattern is unclear, search the documentation hub first—do not introduce new conventions outside of it.

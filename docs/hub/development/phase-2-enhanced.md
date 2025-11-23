@@ -1,0 +1,244 @@
+# Phase 2: Enhanced Features
+
+**Duration Estimate:** 4-6 weeks  
+**Status:** Not Started  
+**Last Updated:** 2025-11-23  
+**Prerequisites:** Phase 1 MVP completed
+
+## Overview
+
+Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, and exploring mobile builds if the codebase allows.
+
+## Core Features
+
+### 1. Sales and Expense Categories (Customizable)
+- [ ] Create sales category management
+  - [ ] Sales category entity (domain layer)
+  - [ ] Sales category repository (infrastructure layer)
+  - [ ] Sales category use cases (application layer)
+    - [ ] Create category
+    - [ ] Update category
+    - [ ] Archive category (soft delete)
+    - [ ] Get all categories
+  - [ ] Sales category UI (presentation layer)
+    - [ ] Category list screen
+    - [ ] Add/edit category screen
+    - [ ] Archive functionality
+- [ ] Update sales entry to include category
+  - [ ] Add category dropdown to sale form
+  - [ ] Update sale entity to include category_id
+  - [ ] Update database schema
+- [ ] Expense types already exist, enhance management
+  - [ ] Expense type management UI
+  - [ ] Add/edit/archive expense types
+- [ ] Write tests
+  - [ ] Unit tests for category management
+  - [ ] Integration tests
+  - [ ] Widget tests
+
+### 2. Attachment Support (Photos/Receipts)
+- [ ] Create attachment entity (domain layer)
+- [ ] Create attachment repository (infrastructure layer)
+- [ ] Implement file storage service (infrastructure layer)
+  - [ ] Save attachments to device storage (path_provider)
+  - [ ] Compress images (max 5MB per file)
+  - [ ] Store file metadata in database
+- [ ] Create attachment use cases (application layer)
+  - [ ] Attach file to sale/expense
+  - [ ] Get attachments for sale/expense
+  - [ ] Delete attachment
+- [ ] Build attachment UI (presentation layer)
+  - [ ] Attachment button in sale/expense forms
+  - [ ] Image picker integration
+  - [ ] Display attachments in sale/expense details
+  - [ ] View/delete attachments
+- [ ] Update database schema
+  - [ ] attachments table (already defined)
+- [ ] Write tests
+  - [ ] Integration tests for file storage
+  - [ ] Widget tests for attachment UI
+
+### 3. Enhanced Dashboard with Charts
+- [ ] Integrate fl_chart library
+- [ ] Create chart data preparation service (application layer)
+- [ ] Build chart components (presentation layer)
+  - [ ] Line chart: Sales vs Expenses over time
+  - [ ] Bar chart: Profit by location
+  - [ ] Pie chart: Expense breakdown by type
+  - [ ] Pie chart: Sales breakdown by category
+- [ ] Add charts to dashboard
+  - [ ] Toggle between chart types
+  - [ ] Interactive charts (tap/click for details)
+  - [ ] Numerical data table below charts
+- [ ] Write tests
+  - [ ] Unit tests for chart data preparation
+  - [ ] Widget tests for chart components
+
+### 4. Expense Breakdown Views
+- [ ] Create expense breakdown use cases (application layer)
+  - [ ] Get expenses grouped by type
+  - [ ] Calculate percentages
+  - [ ] Get expenses by location
+- [ ] Build expense breakdown UI (presentation layer)
+  - [ ] Expense breakdown screen
+  - [ ] Grouped by expense type with percentages
+  - [ ] Visual indicators (progress bars)
+  - [ ] Expandable sections
+- [ ] Write tests
+  - [ ] Unit tests for breakdown calculations
+  - [ ] Widget tests
+
+### 5. Location-Specific Reports
+- [ ] Create location report use cases (application layer)
+  - [ ] Get location sales for period
+  - [ ] Get location expenses for period
+  - [ ] Get location profit for period
+  - [ ] Get location profit breakdown by owner
+- [ ] Build location report UI (presentation layer)
+  - [ ] Location report screen
+  - [ ] Sales summary for location
+  - [ ] Expenses summary for location
+  - [ ] Profit summary for location
+  - [ ] Ownership share profit distribution
+- [ ] Write tests
+  - [ ] Unit tests for location calculations
+  - [ ] Widget tests
+
+### 6. Profit Calculation with Ownership Share Distribution
+- [ ] Enhance profit calculator (application layer)
+  - [ ] Calculate profit by location
+  - [ ] Calculate owner share profit per location
+  - [ ] Aggregate net profit by owner across locations
+- [ ] Build profit analysis UI (presentation layer)
+  - [ ] Profit analysis screen
+  - [ ] Period selector
+  - [ ] Display:
+    - [ ] Gross Profit (Sales - Expenses)
+    - [ ] Total Withdrawals
+    - [ ] Net Profit (Gross Profit - Withdrawals)
+  - [ ] Breakdown by location with ownership share distribution
+  - [ ] Visual representation (stacked bar chart)
+- [ ] Write tests
+  - [ ] Unit tests for ownership share calculations
+  - [ ] Test calculation accuracy
+
+### 7. Data Export (CSV, Excel)
+- [ ] Create export service (infrastructure layer)
+- [ ] Implement CSV export
+  - [ ] Export sales data
+  - [ ] Export expense data
+  - [ ] Export complete financial report
+- [ ] Implement Excel export (XLSX)
+  - [ ] Use xlsx package
+  - [ ] Export with formatting
+  - [ ] Multiple sheets if needed
+- [ ] Build export UI (presentation layer)
+  - [ ] Export screen
+  - [ ] Export options (sales, expenses, complete report)
+  - [ ] Date range selector
+  - [ ] Format selector (CSV, Excel)
+  - [ ] Share/email exported file
+- [ ] Write tests
+  - [ ] Integration tests for export functionality
+  - [ ] Test file format correctness
+
+### 8. Enhanced Missed Day Notification Features
+- [ ] Add notification history
+  - [ ] Store dismissed notifications
+  - [ ] Re-enable dismissed notifications
+- [ ] Add custom date range configuration
+  - [ ] User can set custom range (1-90 days)
+  - [ ] Per-user preference
+- [ ] Enhance notification display
+  - [ ] Notification history view
+  - [ ] Filter by date range
+  - [ ] Show notification details
+- [ ] Write tests
+  - [ ] Unit tests for notification history
+  - [ ] Widget tests
+
+### 9. Mobile App Builds (Android and iOS) - If Codebase Allows
+- [ ] Evaluate codebase compatibility
+  - [ ] Check UI uses responsive layouts
+  - [ ] Check file paths use path_provider
+  - [ ] Check no desktop-only dependencies
+  - [ ] Check platform checks use Flutter detection
+  - [ ] Check database operations abstracted
+- [ ] If compatible, proceed with mobile builds
+  - [ ] Android build
+    - [ ] Test on Android device/emulator
+    - [ ] Build release APK
+    - [ ] Test APK installation
+  - [ ] iOS build (if Mac available)
+    - [ ] Test on iOS device/simulator
+    - [ ] Build release (requires Apple Developer account)
+- [ ] Mobile-specific UI adjustments (if needed)
+  - [ ] Bottom navigation for mobile
+  - [ ] Touch-optimized interactions
+  - [ ] Responsive layouts
+- [ ] Write tests
+  - [ ] Test on both mobile platforms
+  - [ ] Verify platform abstraction works
+
+### 10. Dark Mode Theme
+- [ ] Implement theme system
+  - [ ] Light theme (default)
+  - [ ] Dark theme
+  - [ ] System theme (follows OS)
+- [ ] Create theme configuration
+- [ ] Add theme toggle in settings
+- [ ] Test theme across all screens
+- [ ] Write tests
+  - [ ] Widget tests for theme switching
+
+## Infrastructure Enhancements
+
+### Performance Optimizations
+- [ ] Database query optimization
+- [ ] Add missing indexes
+- [ ] Optimize chart rendering
+- [ ] Lazy loading for large lists
+
+### Code Quality
+- [ ] Refactor based on Phase 1 learnings
+- [ ] Improve error handling
+- [ ] Enhance logging
+- [ ] Code review and cleanup
+
+## Testing Requirements
+
+### Expanded Test Coverage
+- [ ] Maintain 80%+ coverage
+- [ ] Add tests for new features
+- [ ] Integration tests for export
+- [ ] Integration tests for attachments
+- [ ] Widget tests for charts
+
+### Mobile Testing (If Built)
+- [ ] Test on Android devices
+- [ ] Test on iOS devices (if built)
+- [ ] Verify platform abstraction
+
+## Deliverables Checklist
+
+- [ ] Enhanced features implemented
+- [ ] Charts and visual analytics working
+- [ ] Data export functional (CSV, Excel)
+- [ ] Mobile builds (if codebase allows)
+- [ ] Dark mode theme
+- [ ] All tests passing with 80%+ coverage
+- [ ] Documentation updated
+
+## Notes
+
+- **Mobile Builds:** Only proceed if codebase allows without major refactoring
+- **Performance:** Monitor and optimize as needed
+- **User Feedback:** Collect feedback from Phase 1 for Phase 2 improvements
+
+## References
+
+- [Technical Specification](../overview/tech_specs.md) - Section 9.2
+- [Architecture Overview](../architecture/overview.md)
+- [Code Style Guide](../guides/development/code-style.md)
+- [Unit Testing Guide](../reference/unit-testing.md)
+
