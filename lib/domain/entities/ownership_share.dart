@@ -1,5 +1,5 @@
 /// Domain representation of an owner share for a specific location.
-/// 
+///
 /// Requirements reference:
 /// - `docs/hub/overview/tech_specs.md#52-location-management`
 /// - `docs/hub/development/phase-1-mvp.md` (Location Management section)
@@ -12,9 +12,9 @@ class OwnershipShare {
     required this.createdAt,
     required this.updatedAt,
     this.isActive = true,
-  })  : locationId = locationId.trim(),
-        ownerName = ownerName.trim(),
-        sharePercentage = sharePercentage {
+  }) : locationId = locationId.trim(),
+       ownerName = ownerName.trim(),
+       sharePercentage = sharePercentage {
     _validateId(id);
     _validateLocationId(this.locationId);
     _validateOwnerName(this.ownerName);
@@ -99,4 +99,3 @@ class OwnershipShare {
   @override
   int get hashCode => id.hashCode;
 }
-

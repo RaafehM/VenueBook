@@ -35,4 +35,3 @@ abstract class LocationRepository {
   /// Determines if a location name already exists (excluding an optional id).
   Future<bool> nameExists(String name, {String? excludingId});
 }
-

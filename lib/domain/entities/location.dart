@@ -14,9 +14,9 @@ class Location {
     required this.updatedAt,
     this.isActive = true,
     required List<OwnershipShare> ownershipShares,
-  })  : name = name.trim(),
-        description = description?.trim(),
-        ownershipShares = List.unmodifiable(ownershipShares) {
+  }) : name = name.trim(),
+       description = description?.trim(),
+       ownershipShares = List.unmodifiable(ownershipShares) {
     _validateId(id);
     _validateName(this.name);
     _validateDescription(this.description);
@@ -35,10 +35,8 @@ class Location {
   static const int maxDescriptionLength = 500;
   static const double _shareTolerance = 0.001;
 
-  double get totalOwnershipPercentage => ownershipShares.fold(
-        0,
-        (value, share) => value + share.sharePercentage,
-      );
+  double get totalOwnershipPercentage =>
+      ownershipShares.fold(0, (value, share) => value + share.sharePercentage);
 
   Location copyWith({
     String? name,
@@ -84,10 +82,7 @@ class Location {
     }
   }
 
-  static void _validateShares(
-    String locationId,
-    List<OwnershipShare> shares,
-  ) {
+  static void _validateShares(String locationId, List<OwnershipShare> shares) {
     if (shares.isEmpty) {
       throw ArgumentError('At least one ownership share is required');
     }
@@ -121,4 +116,3 @@ class Location {
   @override
   int get hashCode => id.hashCode;
 }
-
