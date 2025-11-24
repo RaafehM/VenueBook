@@ -12,7 +12,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   Database? _database;
 
@@ -54,6 +54,8 @@ class AppDatabase {
     await _createSalesSchema(db);
     await _createExpenseTypeSchema(db);
     await _createExpensesSchema(db);
+    await _createAccountOwnerSchema(db);
+    await _createOwnerWithdrawalSchema(db);
   }
 
   Future<void> _upgradeSchema(
@@ -64,6 +66,10 @@ class AppDatabase {
     if (oldVersion < 2 && newVersion >= 2) {
       await _createExpenseTypeSchema(db);
       await _createExpensesSchema(db);
+    }
+    if (oldVersion < 3 && newVersion >= 3) {
+      await _createAccountOwnerSchema(db);
+      await _createOwnerWithdrawalSchema(db);
     }
   }
 
@@ -170,6 +176,48 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_expenses_type '
       'ON expenses(expense_type_id);',
+    );
+  }
+
+  Future<void> _createAccountOwnerSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS account_owners (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+    ''');
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_account_owners_name '
+      'ON account_owners(lower(name));',
+    );
+  }
+
+  Future<void> _createOwnerWithdrawalSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS owner_withdrawals (
+        id TEXT PRIMARY KEY,
+        account_owner_id TEXT NOT NULL,
+        amount REAL NOT NULL,
+        purpose TEXT NOT NULL,
+        withdrawal_date TEXT NOT NULL,
+        deduct_by_shares INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (account_owner_id) REFERENCES account_owners(id)
+            ON DELETE CASCADE,
+        CHECK (amount >= 0)
+      );
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_owner_withdrawals_date '
+      'ON owner_withdrawals(withdrawal_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_owner_withdrawals_owner '
+      'ON owner_withdrawals(account_owner_id);',
     );
   }
 

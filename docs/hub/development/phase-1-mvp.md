@@ -102,33 +102,33 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for forms
 
 ### 4. Account Owner Management and Withdrawals
-- [ ] Create account owner entity (domain layer)
-- [ ] Create owner withdrawal entity (domain layer)
-- [ ] Create account owner repository interface (domain layer)
-- [ ] Create withdrawal repository interface (domain layer)
-- [ ] Implement SQLite repositories (infrastructure layer)
-- [ ] Create use cases (application layer)
-  - [ ] Create account owner use case
-  - [ ] Create withdrawal use case
-  - [ ] Get withdrawals by owner use case
-  - [ ] Get withdrawals by date range use case
-  - [ ] Validate withdrawal (amount positive, owner required, purpose required)
-- [ ] Build account owner UI (presentation layer)
-  - [ ] Account owner list screen
-  - [ ] Add account owner screen
-  - [ ] Owner withdrawal form
-    - [ ] Account owner dropdown (required)
-    - [ ] Amount input (AED currency)
-    - [ ] Purpose field (required, max 500 chars)
-    - [ ] Date selector (default today, can backdate)
-    - [ ] Submit button
-  - [ ] Withdrawal history screen
-    - [ ] List view with filters
-    - [ ] Total withdrawn per owner
-- [ ] Write tests
-  - [ ] Unit tests for use cases
-  - [ ] Integration tests for repositories
-  - [ ] Widget tests for UI
+- [x] Create account owner entity (domain layer)
+- [x] Create owner withdrawal entity (domain layer)
+- [x] Create account owner repository interface (domain layer)
+- [x] Create withdrawal repository interface (domain layer)
+- [x] Implement SQLite repositories (infrastructure layer)
+- [x] Create use cases (application layer)
+  - [x] Create account owner use case
+  - [x] Create withdrawal use case
+  - [x] Get withdrawals by owner use case
+  - [x] Get withdrawals by date range use case
+  - [x] Validate withdrawal (amount positive, owner required, purpose required)
+- [x] Build account owner UI (presentation layer)
+  - [x] Account owner list screen
+  - [x] Add account owner screen
+  - [x] Owner withdrawal form
+    - [x] Account owner dropdown (required)
+    - [x] Amount input (AED currency)
+    - [x] Purpose field (required, max 500 chars)
+    - [x] Date selector (default today, can backdate)
+    - [x] Submit button
+  - [x] Withdrawal history screen
+    - [x] List view with filters
+    - [x] Total withdrawn per owner
+- [x] Write tests
+  - [x] Unit tests for use cases
+  - [x] Integration tests for repositories
+  - [x] Widget tests for UI
 
 ### 5. Basic Dashboard with Summary Cards
 - [ ] Create dashboard use cases (application layer)
