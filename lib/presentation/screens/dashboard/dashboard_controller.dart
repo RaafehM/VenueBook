@@ -4,6 +4,7 @@ import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
+import 'package:venuebook/application/services/profit_calculator_service.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 
@@ -13,6 +14,7 @@ class DashboardState {
     required this.quickRange,
     required this.isLoading,
     required this.summary,
+    required this.profitReport,
     required this.expenseBreakdown,
     required this.transactions,
     required this.locationNames,
@@ -21,20 +23,22 @@ class DashboardState {
   });
 
   factory DashboardState.initial() => DashboardState(
-        range: _initialRange(),
-        quickRange: DashboardQuickRange.month,
-        isLoading: false,
-        summary: DashboardSummaryData.zero(),
-        expenseBreakdown: const [],
-        transactions: const [],
-        locationNames: const {},
-        expenseTypeNames: const {},
-      );
+    range: _initialRange(),
+    quickRange: DashboardQuickRange.month,
+    isLoading: false,
+    summary: DashboardSummaryData.zero(),
+    profitReport: ProfitCalculationResult.empty(),
+    expenseBreakdown: const [],
+    transactions: const [],
+    locationNames: const {},
+    expenseTypeNames: const {},
+  );
 
   final DateTimeRange range;
   final DashboardQuickRange quickRange;
   final bool isLoading;
   final DashboardSummaryData summary;
+  final ProfitCalculationResult profitReport;
   final List<ExpenseBreakdownEntry> expenseBreakdown;
   final List<DashboardTransactionViewData> transactions;
   final Map<String, String> locationNames;
@@ -46,6 +50,7 @@ class DashboardState {
     DashboardQuickRange? quickRange,
     bool? isLoading,
     DashboardSummaryData? summary,
+    ProfitCalculationResult? profitReport,
     List<ExpenseBreakdownEntry>? expenseBreakdown,
     List<DashboardTransactionViewData>? transactions,
     Map<String, String>? locationNames,
@@ -58,6 +63,7 @@ class DashboardState {
       quickRange: quickRange ?? this.quickRange,
       isLoading: isLoading ?? this.isLoading,
       summary: summary ?? this.summary,
+      profitReport: profitReport ?? this.profitReport,
       expenseBreakdown: expenseBreakdown ?? this.expenseBreakdown,
       transactions: transactions ?? this.transactions,
       locationNames: locationNames ?? this.locationNames,
@@ -77,12 +83,12 @@ class DashboardSummaryData {
   });
 
   factory DashboardSummaryData.zero() => const DashboardSummaryData(
-        totalSales: 0,
-        totalExpenses: 0,
-        netProfit: 0,
-        totalWithdrawals: 0,
-        profitAfterWithdrawals: 0,
-      );
+    totalSales: 0,
+    totalExpenses: 0,
+    netProfit: 0,
+    totalWithdrawals: 0,
+    profitAfterWithdrawals: 0,
+  );
 
   final double totalSales;
   final double totalExpenses;
@@ -115,22 +121,14 @@ enum DashboardQuickRange { today, week, month, quarter, year, custom }
 
 class DashboardController extends StateNotifier<DashboardState> {
   DashboardController({
-    required this.getTotalSalesForPeriodUseCase,
-    required this.getTotalExpensesForPeriodUseCase,
-    required this.getTotalWithdrawalsForPeriodUseCase,
-    required this.getNetProfitForPeriodUseCase,
-    required this.getProfitAfterWithdrawalsUseCase,
+    required this.profitCalculatorService,
     required this.getExpenseBreakdownUseCase,
     required this.getRecentTransactionsUseCase,
     required this.locationRepository,
     required this.expenseTypeRepository,
   }) : super(DashboardState.initial());
 
-  final GetTotalSalesForPeriodUseCase getTotalSalesForPeriodUseCase;
-  final GetTotalExpensesForPeriodUseCase getTotalExpensesForPeriodUseCase;
-  final GetTotalWithdrawalsForPeriodUseCase getTotalWithdrawalsForPeriodUseCase;
-  final GetNetProfitForPeriodUseCase getNetProfitForPeriodUseCase;
-  final GetProfitAfterWithdrawalsUseCase getProfitAfterWithdrawalsUseCase;
+  final ProfitCalculatorService profitCalculatorService;
   final GetExpenseBreakdownUseCase getExpenseBreakdownUseCase;
   final GetRecentTransactionsUseCase getRecentTransactionsUseCase;
   final LocationRepository locationRepository;
@@ -160,49 +158,12 @@ class DashboardController extends StateNotifier<DashboardState> {
         includeInactive: true,
       );
 
-      final salesResult = await getTotalSalesForPeriodUseCase.execute(
+      final profitResult = await profitCalculatorService.calculate(
         start: start,
         end: end,
       );
-      if (!salesResult.isSuccess) {
-        _emitError(salesResult.error!);
-        return;
-      }
-
-      final expensesResult = await getTotalExpensesForPeriodUseCase.execute(
-        start: start,
-        end: end,
-      );
-      if (!expensesResult.isSuccess) {
-        _emitError(expensesResult.error!);
-        return;
-      }
-
-      final netProfitResult = getNetProfitForPeriodUseCase.execute(
-        totalSales: salesResult.data!,
-        totalExpenses: expensesResult.data!,
-      );
-      if (!netProfitResult.isSuccess) {
-        _emitError(netProfitResult.error!);
-        return;
-      }
-
-      final withdrawalsResult =
-          await getTotalWithdrawalsForPeriodUseCase.execute(
-        start: start,
-        end: end,
-      );
-      if (!withdrawalsResult.isSuccess) {
-        _emitError(withdrawalsResult.error!);
-        return;
-      }
-
-      final profitAfterResult = getProfitAfterWithdrawalsUseCase.execute(
-        netProfit: netProfitResult.data!,
-        totalWithdrawals: withdrawalsResult.data!,
-      );
-      if (!profitAfterResult.isSuccess) {
-        _emitError(profitAfterResult.error!);
+      if (!profitResult.isSuccess) {
+        _emitError(profitResult.error!);
         return;
       }
 
@@ -248,12 +209,13 @@ class DashboardController extends StateNotifier<DashboardState> {
       state = state.copyWith(
         isLoading: false,
         summary: DashboardSummaryData(
-          totalSales: salesResult.data!,
-          totalExpenses: expensesResult.data!,
-          netProfit: netProfitResult.data!,
-          totalWithdrawals: withdrawalsResult.data!,
-          profitAfterWithdrawals: profitAfterResult.data!,
+          totalSales: profitResult.data!.totalSales,
+          totalExpenses: profitResult.data!.totalExpenses,
+          netProfit: profitResult.data!.periodProfit,
+          totalWithdrawals: profitResult.data!.totalWithdrawals,
+          profitAfterWithdrawals: profitResult.data!.profitAfterWithdrawals,
         ),
+        profitReport: profitResult.data!,
         expenseBreakdown: breakdownResult.data!,
         transactions: transactionViewModels,
         locationNames: locationNames,
@@ -292,31 +254,14 @@ class DashboardController extends StateNotifier<DashboardState> {
   }
 
   void _emitError(String message) {
-    state = state.copyWith(
-      isLoading: false,
-      errorMessage: message,
-    );
+    state = state.copyWith(isLoading: false, errorMessage: message);
   }
 }
 
 final dashboardControllerProvider =
     StateNotifierProvider<DashboardController, DashboardState>((ref) {
       final controller = DashboardController(
-        getTotalSalesForPeriodUseCase: ref.watch(
-          getTotalSalesForPeriodUseCaseProvider,
-        ),
-        getTotalExpensesForPeriodUseCase: ref.watch(
-          getTotalExpensesForPeriodUseCaseProvider,
-        ),
-        getTotalWithdrawalsForPeriodUseCase: ref.watch(
-          getTotalWithdrawalsForPeriodUseCaseProvider,
-        ),
-        getNetProfitForPeriodUseCase: ref.watch(
-          getNetProfitForPeriodUseCaseProvider,
-        ),
-        getProfitAfterWithdrawalsUseCase: ref.watch(
-          getProfitAfterWithdrawalsUseCaseProvider,
-        ),
+        profitCalculatorService: ref.watch(profitCalculatorServiceProvider),
         getExpenseBreakdownUseCase: ref.watch(
           getExpenseBreakdownUseCaseProvider,
         ),
@@ -330,10 +275,8 @@ final dashboardControllerProvider =
       return controller;
     });
 
-DateTimeRange _initialRange() => _rangeForPreset(
-      DashboardQuickRange.month,
-      DateTime.now(),
-    );
+DateTimeRange _initialRange() =>
+    _rangeForPreset(DashboardQuickRange.month, DateTime.now());
 
 DateTimeRange _rangeForPreset(DashboardQuickRange quickRange, DateTime now) {
   final todayStart = _startOfDay(now);
@@ -371,7 +314,8 @@ DateTime _lastDayOfMonth(int year, int month) {
   return lastDay;
 }
 
-DateTime _startOfDay(DateTime date) => DateTime(date.year, date.month, date.day);
+DateTime _startOfDay(DateTime date) =>
+    DateTime(date.year, date.month, date.day);
 
 DateTime _endOfDay(DateTime date) =>
     DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
@@ -389,4 +333,3 @@ String _contextLabelFor(
   }
   return expenseTypeNames[typeId] ?? 'Expense';
 }
-

@@ -32,6 +32,8 @@ void main() {
 
       expect(find.text('No sales recorded'), findsOneWidget);
       expect(find.text('Add Sale'), findsOneWidget);
+      expect(find.textContaining('Date range'), findsOneWidget);
+      expect(find.text('All locations'), findsOneWidget);
     });
 
     testWidgets('renders list of sales', (tester) async {
@@ -63,6 +65,7 @@ void main() {
 
       expect(find.text('Downtown'), findsOneWidget);
       expect(find.textContaining('1200'), findsOneWidget);
+      expect(find.textContaining('Date range'), findsOneWidget);
     });
   });
 }

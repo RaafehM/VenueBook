@@ -37,6 +37,9 @@ void main() {
 
       expect(find.text('No expenses recorded'), findsOneWidget);
       expect(find.text('Add Expense'), findsOneWidget);
+      expect(find.textContaining('Date range'), findsOneWidget);
+      expect(find.text('All locations'), findsOneWidget);
+      expect(find.text('All expense types'), findsOneWidget);
     });
 
     testWidgets('renders list of expenses', (tester) async {
@@ -75,6 +78,7 @@ void main() {
       expect(find.textContaining('Downtown'), findsOneWidget);
       expect(find.textContaining('Salary'), findsOneWidget);
       expect(find.textContaining('450'), findsOneWidget);
+      expect(find.textContaining('Date range'), findsOneWidget);
     });
   });
 }

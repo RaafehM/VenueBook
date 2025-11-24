@@ -11,6 +11,7 @@ import 'package:venuebook/presentation/screens/account_owners/widgets/account_ow
 import 'package:venuebook/presentation/screens/account_owners/widgets/account_owner_list_view.dart';
 import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_form_dialog.dart';
 import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_history_view.dart';
+import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 
 class AccountOwnerManagementScreen extends ConsumerWidget {
   const AccountOwnerManagementScreen({super.key});
@@ -478,19 +479,16 @@ class _FiltersRow extends StatelessWidget {
       spacing: 12,
       runSpacing: 8,
       children: [
-        _FilterDateChip(
-          label: 'Start',
-          date: withdrawalsState.filterStart ?? DateTime.now(),
-          onChanged: (date) async {
-            controller.setFilters(start: date);
-            await controller.refresh();
-          },
-        ),
-        _FilterDateChip(
-          label: 'End',
-          date: withdrawalsState.filterEnd ?? DateTime.now(),
-          onChanged: (date) async {
-            controller.setFilters(end: date);
+        DateRangeFilterChip(
+          range: resolveLocalRange(
+            withdrawalsState.filterStart,
+            withdrawalsState.filterEnd,
+          ),
+          onRangeChanged: (picked) async {
+            controller.setFilters(
+              start: rangeStartUtc(picked.start),
+              end: rangeEndUtc(picked.end),
+            );
             await controller.refresh();
           },
         ),
@@ -514,9 +512,10 @@ class _FiltersRow extends StatelessWidget {
         ),
         TextButton(
           onPressed: () async {
+            final now = DateTime.now().toUtc();
             controller.setFilters(
-              start: DateTime.now().toUtc().subtract(const Duration(days: 7)),
-              end: DateTime.now().toUtc(),
+              start: now.subtract(const Duration(days: 7)),
+              end: now,
               ownerId: null,
             );
             await controller.refresh();
@@ -524,37 +523,6 @@ class _FiltersRow extends StatelessWidget {
           child: const Text('Reset filters'),
         ),
       ],
-    );
-  }
-}
-
-class _FilterDateChip extends StatelessWidget {
-  const _FilterDateChip({
-    required this.label,
-    required this.date,
-    required this.onChanged,
-  });
-
-  final String label;
-  final DateTime date;
-  final Future<void> Function(DateTime value) onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text('$label: ${date.toLocal().toString().split(' ').first}'),
-      avatar: const Icon(Icons.calendar_today, size: 18),
-      onPressed: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: date,
-          firstDate: DateTime(2015),
-          lastDate: DateTime.now(),
-        );
-        if (picked != null) {
-          await onChanged(picked);
-        }
-      },
     );
   }
 }
