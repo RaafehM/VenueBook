@@ -54,3 +54,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Begin dashboard summary feature
 
+### 2025-11-24 — Phase 1: Local SQLite database foundation
+- Branch: `feature/phase-1-local-database` (from `dev`)
+- Scope delivered: Expanded `AppDatabase` helper with missed-day/app-settings/backup/attachment tables, added required indexes & migrations, plus new infrastructure tests verifying schema creation and upgrades
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: In-app missed day notification pipeline (detection service, entity, repository, and UI)
+

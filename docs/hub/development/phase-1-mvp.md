@@ -178,25 +178,25 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Test calculation accuracy
 
 ### 8. Local SQLite Database
-- [ ] Set up database helper (infrastructure layer)
-- [ ] Create all database tables (see tech specs section 4.1)
-  - [ ] locations
-  - [ ] ownership_shares
-  - [ ] account_owners
-  - [ ] sales_categories
-  - [ ] expense_types
-  - [ ] sales
-  - [ ] expenses
-  - [ ] owner_withdrawals
-  - [ ] missed_day_notifications
-  - [ ] app_settings
-  - [ ] backups
-- [ ] Create database indexes for performance
-- [ ] Implement database migrations
-- [ ] Test database operations
-  - [ ] CRUD operations for all entities
-  - [ ] Foreign key constraints
-  - [ ] Data integrity
+- [x] Set up database helper (infrastructure layer)
+- [x] Create all database tables (see tech specs section 4.1)
+  - [x] locations
+  - [x] ownership_shares
+  - [x] account_owners
+  - [x] sales_categories
+  - [x] expense_types
+  - [x] sales
+  - [x] expenses
+  - [x] owner_withdrawals
+  - [x] missed_day_notifications
+  - [x] app_settings
+  - [x] backups
+- [x] Create database indexes for performance
+- [x] Implement database migrations
+- [x] Test database operations
+  - [x] CRUD operations for all entities
+  - [x] Foreign key constraints
+  - [x] Data integrity
 
 ### 9. In-App Missed Day Notifications
 - [ ] Create missed day detection service (application layer)

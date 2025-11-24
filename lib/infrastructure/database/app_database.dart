@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -12,9 +13,11 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
 
   Database? _database;
+  String? _databasePath;
+  DatabaseFactory? _activeFactory;
 
   Future<Database> get database async {
     _database ??= await _open();
@@ -31,6 +34,8 @@ class AppDatabase {
 
     final directory = await getApplicationDocumentsDirectory();
     final path = p.join(directory.path, 'venuebook.db');
+    _databasePath = path;
+    _activeFactory = factory;
 
     return factory.openDatabase(
       path,
@@ -56,6 +61,10 @@ class AppDatabase {
     await _createExpensesSchema(db);
     await _createAccountOwnerSchema(db);
     await _createOwnerWithdrawalSchema(db);
+    await _createMissedDayNotificationSchema(db);
+    await _createAppSettingsSchema(db);
+    await _createBackupsSchema(db);
+    await _createAttachmentsSchema(db);
   }
 
   Future<void> _upgradeSchema(
@@ -70,6 +79,12 @@ class AppDatabase {
     if (oldVersion < 3 && newVersion >= 3) {
       await _createAccountOwnerSchema(db);
       await _createOwnerWithdrawalSchema(db);
+    }
+    if (oldVersion < 4 && newVersion >= 4) {
+      await _createMissedDayNotificationSchema(db);
+      await _createAppSettingsSchema(db);
+      await _createBackupsSchema(db);
+      await _createAttachmentsSchema(db);
     }
   }
 
@@ -221,6 +236,61 @@ class AppDatabase {
     );
   }
 
+  Future<void> _createMissedDayNotificationSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS missed_day_notifications (
+        id TEXT PRIMARY KEY,
+        missed_date TEXT NOT NULL UNIQUE,
+        missing_sales INTEGER NOT NULL DEFAULT 0,
+        missing_expenses INTEGER NOT NULL DEFAULT 0,
+        is_dismissed INTEGER NOT NULL DEFAULT 0,
+        dismissed_at TEXT,
+        created_at TEXT NOT NULL
+      );
+    ''');
+  }
+
+  Future<void> _createAppSettingsSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    ''');
+  }
+
+  Future<void> _createBackupsSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS backups (
+        id TEXT PRIMARY KEY,
+        backup_path TEXT NOT NULL,
+        backup_date TEXT NOT NULL,
+        file_size INTEGER,
+        backup_type TEXT NOT NULL DEFAULT 'manual'
+      );
+    ''');
+  }
+
+  Future<void> _createAttachmentsSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS attachments (
+        id TEXT PRIMARY KEY,
+        reference_type TEXT NOT NULL,
+        reference_id TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        file_size INTEGER,
+        mime_type TEXT,
+        created_at TEXT NOT NULL
+      );
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_attachments_reference '
+      'ON attachments(reference_type, reference_id);',
+    );
+  }
+
   Future<void> _seedDefaultExpenseTypes(Database db) async {
     const defaults = <MapEntry<String, String>>[
       MapEntry('salary', 'Salary'),
@@ -243,5 +313,19 @@ class AppDatabase {
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
     await batch.commit(noResult: true);
+  }
+
+  @visibleForTesting
+  Future<void> resetForTesting() async {
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+    if (_databasePath != null) {
+      final factory = _activeFactory ?? databaseFactory;
+      await factory.deleteDatabase(_databasePath!);
+      _databasePath = null;
+      _activeFactory = null;
+    }
   }
 }
