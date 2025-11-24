@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
-import 'package:venuebook/domain/entities/sale.dart';
 
 import '../../support/in_memory_sale_repository.dart';
 

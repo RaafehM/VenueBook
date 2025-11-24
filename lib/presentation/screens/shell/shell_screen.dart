@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 
@@ -37,6 +38,11 @@ class _ShellScreenState extends State<ShellScreen> {
                 selectedIcon: Icon(Icons.receipt_long),
                 label: Text('Sales'),
               ),
+              NavigationRailDestination(
+                icon: Icon(Icons.money_off_outlined),
+                selectedIcon: Icon(Icons.money_off),
+                label: Text('Expenses'),
+              ),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -46,6 +52,7 @@ class _ShellScreenState extends State<ShellScreen> {
               children: const [
                 LocationManagementScreen(),
                 SalesManagementScreen(),
+                ExpensesManagementScreen(),
               ],
             ),
           ),

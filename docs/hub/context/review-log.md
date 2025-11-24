@@ -42,3 +42,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Begin expenses feature stack
 
+### 2025-11-24 — Phase 1: Expense management stack
+- Branch: `feature/phase-1-expenses` (from `dev`)
+- Scope delivered: Expense entities, repositories, default types, application use cases, Riverpod controller, expense entry/history UI, and automated tests
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Account owner management & withdrawals feature
+
