@@ -48,3 +48,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Account owner management & withdrawals feature
 
+### 2025-11-24 — Phase 1: Account owners & withdrawals
+- Branch: `feature/phase-1-account-owners` (from `dev`)
+- Scope delivered: Account owner & withdrawal domain entities, repository contracts + SQLite implementations, application use cases/validation, Riverpod controllers, combined owners & withdrawals UI with summaries/filters, and full unit/integration/widget test coverage
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Begin dashboard summary feature
+
