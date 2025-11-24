@@ -18,3 +18,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Build location management UI screens
 
+### 2025-11-24 — Phase 1: Location management UI
+- Branch: `feature/phase-1-location-ui` (from `dev`)
+- Scope delivered: Riverpod-backed location controller, SQLite wiring, responsive location list/detail UI, dialogs for add/edit, and widget tests
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Continue with sales entry flows
+

@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
-import 'package:venuebook/domain/entities/location.dart';
-import 'package:venuebook/domain/entities/ownership_share.dart';
-import 'package:venuebook/domain/repositories/location_repository.dart';
+import '../../support/in_memory_location_repository.dart';
 
 void main() {
   group('Location use cases', () {
@@ -240,78 +238,3 @@ _IdGenerator _idGenerator(List<String> ids) {
 }
 
 typedef _IdGenerator = String Function();
-
-class InMemoryLocationRepository implements LocationRepository {
-  final _locations = <String, Location>{};
-
-  @override
-  Future<Location> create(Location location) async {
-    _locations[location.id] = location;
-    return location;
-  }
-
-  @override
-  Future<Location> update(Location location) async {
-    final existing = _locations[location.id];
-    if (existing == null) {
-      throw StateError('Location not found');
-    }
-    _locations[location.id] = location;
-    return location;
-  }
-
-  @override
-  Future<void> archive(String id) async {
-    final existing = _locations[id];
-    if (existing == null) {
-      return;
-    }
-    _locations[id] = existing.copyWith(isActive: false);
-  }
-
-  @override
-  Future<List<Location>> fetchLocations({bool includeInactive = false}) async {
-    final locations = _locations.values.where((loc) {
-      if (includeInactive) {
-        return true;
-      }
-      return loc.isActive;
-    }).toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    return locations;
-  }
-
-  @override
-  Future<Location?> findById(String id) async {
-    return _locations[id];
-  }
-
-  @override
-  Future<List<OwnershipShare>> fetchOwnershipShares(String locationId) async {
-    return _locations[locationId]?.ownershipShares ?? const <OwnershipShare>[];
-  }
-
-  @override
-  Future<void> replaceOwnershipShares(
-    String locationId,
-    List<OwnershipShare> ownershipShares,
-  ) async {
-    final existing = _locations[locationId];
-    if (existing == null) {
-      throw StateError('Location not found');
-    }
-    _locations[locationId] = existing.copyWith(
-      ownershipShares: ownershipShares,
-    );
-  }
-
-  @override
-  Future<bool> nameExists(String name, {String? excludingId}) async {
-    final lower = name.toLowerCase();
-    return _locations.values.any((loc) {
-      if (excludingId != null && loc.id == excludingId) {
-        return false;
-      }
-      return loc.name.toLowerCase() == lower;
-    });
-  }
-}

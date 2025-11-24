@@ -1,26 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 
-/// Temporary shell that keeps presentation-layer concerns separated from app
-/// bootstrapping while core features are under construction.
+/// Root shell that hosts the current active feature screen. As more sections are
+/// implemented (sales, expenses, dashboard, etc.) this shell will evolve into a
+/// multi-destination navigation scaffold.
 class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Text(
-              'VenueBooks setup placeholder',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-            ),
-            SizedBox(height: 8),
-            Text('Clean Architecture layers are ready for Phase 1 work.'),
-          ],
-        ),
-      ),
-    );
+    return const LocationManagementScreen();
   }
 }
