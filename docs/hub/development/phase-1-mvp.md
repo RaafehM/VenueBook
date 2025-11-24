@@ -22,21 +22,21 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 - [x] Create ownership share entity (domain layer)
 - [x] Create location repository interface (domain layer)
 - [x] Implement SQLite location repository (infrastructure layer)
-- [ ] Create location use cases (application layer)
+- [x] Create location use cases (application layer)
   - [x] Create location use case
   - [x] Update location use case
   - [x] Delete location use case (soft delete/archive)
   - [x] Get locations use case
   - [x] Validate ownership shares (must total 100%)
-- [ ] Build location management UI (presentation layer)
-  - [ ] Location list screen
-  - [ ] Add location screen with ownership shares form
-  - [ ] Edit location screen
-  - [ ] Location details screen with ownership breakdown
+- [x] Build location management UI (presentation layer)
+  - [x] Location list screen
+  - [x] Add location screen with ownership shares form
+  - [x] Edit location screen
+  - [x] Location details screen with ownership breakdown
 - [ ] Write tests
   - [x] Unit tests for use cases
   - [x] Integration tests for repository
-  - [ ] Widget tests for UI
+  - [x] Widget tests for UI
 
 ### 2. Sales Entry and History
 - [ ] Create sale entity (domain layer)

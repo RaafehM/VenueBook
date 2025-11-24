@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.4.9
   sqflite: ^2.3.0
+  sqflite_common_ffi: ^2.3.0
   path_provider: ^2.1.1
   path: ^1.8.3
   fl_chart: ^0.65.0
@@ -44,8 +45,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-  sqflite_common_ffi: ^2.3.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
