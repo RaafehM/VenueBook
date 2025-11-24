@@ -60,3 +60,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: In-app missed day notification pipeline (detection service, entity, repository, and UI)
 
+### 2025-11-24 — Phase 1: Missed day notification pipeline
+- Branch: `feature/phase-1-missed-day-notifications` (from `dev`)
+- Scope delivered: Domain entity + SQLite repository for missed day alerts, Riverpod-wired detection service that scans the past 5 days, dashboard notification panel with navigation + dismiss actions, and unit/integration/widget coverage.
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Basic backup/restore service implementation
+

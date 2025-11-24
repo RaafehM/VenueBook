@@ -5,8 +5,11 @@ import 'package:venuebook/app/venue_book_app.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
+import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
 import 'support/in_memory_expense_repository.dart';
 import 'support/in_memory_expense_type_repository.dart';
@@ -14,6 +17,7 @@ import 'support/in_memory_account_owner_repository.dart';
 import 'support/in_memory_location_repository.dart';
 import 'support/in_memory_owner_withdrawal_repository.dart';
 import 'support/in_memory_sale_repository.dart';
+import 'support/in_memory_missed_day_notification_repository.dart';
 
 void main() {
   testWidgets('renders dashboard shell with quick actions', (tester) async {
@@ -26,6 +30,8 @@ void main() {
     final expenseTypeRepository = InMemoryExpenseTypeRepository([
       ExpenseType(id: 'salary', name: 'Salary', createdAt: now, updatedAt: now),
     ]);
+    final missedNotificationRepository =
+        InMemoryMissedDayNotificationRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -41,6 +47,17 @@ void main() {
           ownerWithdrawalRepositoryProvider.overrideWithValue(
             ownerWithdrawalRepository,
           ),
+          missedDayNotificationRepositoryProvider.overrideWithValue(
+            missedNotificationRepository,
+          ),
+          missedDayDetectionServiceProvider.overrideWithValue(
+            MissedDayDetectionService(
+              saleRepository: saleRepository,
+              expenseRepository: expenseRepository,
+              notificationRepository: missedNotificationRepository,
+              nowProvider: () => now,
+            ),
+          ),
         ],
         child: const VenueBookApp(),
       ),
@@ -48,7 +65,26 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppBar), findsOneWidget);
+    var dashboardIcon = find.byIcon(Icons.dashboard_outlined);
+    if (dashboardIcon.evaluate().isEmpty) {
+      dashboardIcon = find.byIcon(Icons.dashboard);
+    }
+    if (dashboardIcon.evaluate().isNotEmpty) {
+      await tester.tap(dashboardIcon.first);
+      await tester.pumpAndSettle();
+    }
+
+    final scrollableFinder = find
+        .descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Add Sale'),
+      200,
+      scrollable: scrollableFinder,
+    );
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
   });

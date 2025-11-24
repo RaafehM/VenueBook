@@ -199,27 +199,27 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Data integrity
 
 ### 9. In-App Missed Day Notifications
-- [ ] Create missed day detection service (application layer)
-  - [ ] Check for missing sales or expenses (not both required)
-  - [ ] Determine which entry type is missing (sales, expenses, or both)
-  - [ ] Default check: last 5 days (customizable 1-90 days)
-- [ ] Create missed day notification entity (domain layer)
-- [ ] Implement notification repository (infrastructure layer)
-- [ ] Build notification UI (presentation layer)
-  - [ ] Notification box/bar on dashboard
-  - [ ] Display format: "You missed [sales/expenses/both] for [X] day(s): [dates with details]"
-  - [ ] Click to navigate to entry screen for that date
-  - [ ] Dismiss individual notifications
-  - [ ] Dismiss all notifications
-  - [ ] Auto-clear when entries added
+- [x] Create missed day detection service (application layer)
+  - [x] Check for missing sales or expenses (not both required)
+  - [x] Determine which entry type is missing (sales, expenses, or both)
+  - [x] Default check: last 5 days (customizable 1-90 days)
+- [x] Create missed day notification entity (domain layer)
+- [x] Implement notification repository (infrastructure layer)
+- [x] Build notification UI (presentation layer)
+  - [x] Notification box/bar on dashboard
+  - [x] Display format: "You missed [sales/expenses/both] for [X] day(s): [dates with details]"
+  - [x] Click to navigate to entry screen for that date
+  - [x] Dismiss individual notifications
+  - [x] Dismiss all notifications
+  - [x] Auto-clear when entries added
 - [ ] Add notification settings
   - [ ] Enable/disable notifications
   - [ ] Configure check range (1-90 days)
   - [ ] Show/hide entry types in notifications
 - [ ] Write tests
-  - [ ] Unit tests for detection logic
-  - [ ] Integration tests for notification storage
-  - [ ] Widget tests for notification UI
+  - [x] Unit tests for detection logic
+  - [x] Integration tests for notification storage
+  - [x] Widget tests for notification UI
 
 ### 10. Basic Backup/Restore (Local Only)
 - [ ] Create backup service (infrastructure layer)
@@ -269,13 +269,13 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 
 ### Project Structure
 - [x] Set up Flutter project structure
-- [ ] Create Clean Architecture layers
-  - [ ] presentation/
-  - [ ] application/
-  - [ ] domain/
-  - [ ] infrastructure/
-- [ ] Set up state management (Riverpod or Bloc)
-- [ ] Configure path_provider for file paths
+- [x] Create Clean Architecture layers
+  - [x] presentation/
+  - [x] application/
+  - [x] domain/
+  - [x] infrastructure/
+- [x] Set up state management (Riverpod or Bloc)
+- [x] Configure path_provider for file paths
 
 ### Database Setup
 - [ ] Initialize SQLite database
