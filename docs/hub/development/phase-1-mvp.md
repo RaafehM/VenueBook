@@ -42,30 +42,30 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 - [x] Create sale entity (domain layer)
 - [x] Create sale repository interface (domain layer)
 - [x] Implement SQLite sale repository (infrastructure layer)
-- [ ] Create sale use cases (application layer)
-  - [ ] Create sale use case
-  - [ ] Update sale use case
-  - [ ] Delete sale use case
-  - [ ] Get sales by date range use case
-  - [ ] Get sales by location use case
-  - [ ] Validate sale (amount positive, location required, date not future)
-- [ ] Build sales UI (presentation layer)
-  - [ ] Quick sale entry form
-    - [ ] Date selector (default today, can backdate)
-    - [ ] Amount input (AED currency)
-    - [ ] Location dropdown (required, searchable)
-    - [ ] Notes field (optional, max 500 chars)
-    - [ ] Submit button
-  - [ ] Sales history list screen
-    - [ ] Sortable table/list
-    - [ ] Filters (date range, location)
-    - [ ] Search by notes
-    - [ ] Edit/Delete actions
-    - [ ] Total sum display
-- [ ] Write tests
-  - [ ] Unit tests for use cases and validations
+- [x] Create sale use cases (application layer)
+  - [x] Create sale use case
+  - [x] Update sale use case
+  - [x] Delete sale use case
+  - [x] Get sales by date range use case
+  - [x] Get sales by location use case
+  - [x] Validate sale (amount positive, location required, date not future)
+- [x] Build sales UI (presentation layer)
+  - [x] Quick sale entry form
+    - [x] Date selector (default today, can backdate)
+    - [x] Amount input (AED currency)
+    - [x] Location dropdown (required, searchable)
+    - [x] Notes field (optional, max 500 chars)
+    - [x] Submit button
+  - [x] Sales history list screen
+    - [x] Sortable list
+    - [x] Filters (date range, location)
+    - [x] Search by notes
+    - [x] Edit/Delete actions
+    - [x] Total sum display
+- [x] Write tests
+  - [x] Unit tests for use cases and validations
   - [x] Integration tests for repository
-  - [ ] Widget tests for forms
+  - [x] Widget tests for forms
 
 ### 3. Expense Entry and History
 - [ ] Create expense entity (domain layer)
