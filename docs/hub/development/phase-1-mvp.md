@@ -1,8 +1,8 @@
 # Phase 1: MVP (Minimum Viable Product)
 
 **Duration Estimate:** 8-12 weeks  
-**Status:** Not Started  
-**Last Updated:** 2025-11-23
+**Status:** In Progress  
+**Last Updated:** 2025-11-24
 
 ## Overview
 
@@ -222,23 +222,23 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for notification UI
 
 ### 10. Basic Backup/Restore (Local Only)
-- [ ] Create backup service (infrastructure layer)
-- [ ] Implement JSON export format with metadata
-  - [ ] Metadata: version, export_date, device_id, total_records
-  - [ ] Data: all tables as JSON arrays
-  - [ ] Timestamps: created_at, updated_at for each record
-- [ ] Implement backup creation
-  - [ ] Export to JSON file
-  - [ ] Save to device storage (path_provider)
-  - [ ] Display last backup date/time
-- [ ] Implement restore functionality
-  - [ ] Parse JSON backup file
-  - [ ] Restore database from backup
-  - [ ] Verify data integrity
-  - [ ] Confirmation dialog (overwrites current data)
-- [ ] Write tests
-  - [ ] Integration tests for backup/restore
-  - [ ] Test JSON format compatibility
+- [x] Create backup service (infrastructure layer)
+- [x] Implement JSON export format with metadata
+  - [x] Metadata: version, export_date, device_id, total_records
+  - [x] Data: all tables as JSON arrays
+  - [x] Timestamps: created_at, updated_at for each record
+- [x] Implement backup creation
+  - [x] Export to JSON file
+  - [x] Save to device storage (path_provider)
+  - [x] Display last backup date/time
+- [x] Implement restore functionality
+  - [x] Parse JSON backup file
+  - [x] Restore database from backup
+  - [x] Verify data integrity
+  - [x] Confirmation dialog (overwrites current data)
+- [x] Write tests
+  - [x] Integration tests for backup/restore
+  - [x] Test JSON format compatibility
 
 ### 11. Optional Google Drive Sync
 - [ ] Set up Google Drive API integration
@@ -278,10 +278,10 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 - [x] Configure path_provider for file paths
 
 ### Database Setup
-- [ ] Initialize SQLite database
-- [ ] Create all tables with proper schema
-- [ ] Set up database migrations
-- [ ] Create indexes for performance
+- [x] Initialize SQLite database
+- [x] Create all tables with proper schema
+- [x] Set up database migrations
+- [x] Create indexes for performance
 
 ### Platform Configuration
 - [ ] Configure Windows build
@@ -298,8 +298,8 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 - [ ] All validation rules tested
 
 ### Integration Testing
-- [ ] Database operations (CRUD) tested
-- [ ] Backup/restore operations tested
+- [x] Database operations (CRUD) tested
+- [x] Backup/restore operations tested
 - [ ] Sync operations tested (if implemented)
 
 ### Widget Testing
@@ -312,11 +312,11 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 - [ ] Functional Windows desktop app (native Flutter, EXE)
 - [ ] Functional macOS desktop app (native Flutter, DMG)
 - [ ] Basic UI with essential screens (desktop-optimized)
-- [ ] Local data storage (SQLite on all platforms)
+- [x] Local data storage (SQLite on all platforms)
 - [ ] No authentication required for local usage
 - [ ] Optional Google Drive sync functionality (if time permits)
 - [ ] All tests passing with 80%+ coverage
-- [ ] Documentation updated
+- [x] Documentation updated
 
 ## Notes
 

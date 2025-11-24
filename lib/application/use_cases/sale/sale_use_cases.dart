@@ -49,8 +49,8 @@ class CreateSaleUseCase {
     this._validator, {
     _IdGenerator? idGenerator,
     _Clock? clock,
-  })  : _idGenerator = idGenerator ?? const Uuid().v4,
-        _clock = clock ?? (() => DateTime.now().toUtc());
+  }) : _idGenerator = idGenerator ?? const Uuid().v4,
+       _clock = clock ?? (() => DateTime.now().toUtc());
 
   final SaleRepository _repository;
   final SaleValidationService _validator;
@@ -79,11 +79,8 @@ class CreateSaleUseCase {
 }
 
 class UpdateSaleUseCase {
-  UpdateSaleUseCase(
-    this._repository,
-    this._validator, {
-    _Clock? clock,
-  }) : _clock = clock ?? (() => DateTime.now().toUtc());
+  UpdateSaleUseCase(this._repository, this._validator, {_Clock? clock})
+    : _clock = clock ?? (() => DateTime.now().toUtc());
 
   final SaleRepository _repository;
   final SaleValidationService _validator;

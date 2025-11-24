@@ -4,6 +4,7 @@ import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
+import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
 
 /// Root shell that hosts the primary Phase 1 screens via a navigation scaffold.
 class ShellScreen extends StatefulWidget {
@@ -55,6 +56,11 @@ class _ShellScreenState extends State<ShellScreen> {
                 selectedIcon: Icon(Icons.account_balance_wallet),
                 label: Text('Owners'),
               ),
+              NavigationRailDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: Text('Settings'),
+              ),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -67,6 +73,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 SalesManagementScreen(),
                 ExpensesManagementScreen(),
                 AccountOwnerManagementScreen(),
+                SettingsScreen(),
               ],
             ),
           ),

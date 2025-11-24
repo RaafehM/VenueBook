@@ -66,3 +66,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Basic backup/restore service implementation
 
+### 2025-11-24 — Phase 1: Local backup & restore
+- Branch: `feature/phase-1-backup-restore` (from `dev`)
+- Scope delivered: Domain backup entity/repository contracts, SQLite metadata repository, JSON backup service with device metadata, Riverpod-backed backup use cases/controller, settings screen with backup management UI, and unit/integration/widget tests covering create/delete/restore flows.
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Notification settings for missed days before optional sync work
+

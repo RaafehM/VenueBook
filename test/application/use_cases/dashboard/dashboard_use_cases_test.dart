@@ -31,12 +31,7 @@ void main() {
           createdAt: now,
           updatedAt: now,
         ),
-        ExpenseType(
-          id: 'rent',
-          name: 'Rent',
-          createdAt: now,
-          updatedAt: now,
-        ),
+        ExpenseType(id: 'rent', name: 'Rent', createdAt: now, updatedAt: now),
       ]);
       withdrawalRepository = InMemoryOwnerWithdrawalRepository();
 
@@ -65,11 +60,7 @@ void main() {
       );
 
       await withdrawalRepository.seed(
-        _withdrawal(
-          id: 'wd-1',
-          amount: 1200,
-          date: DateTime.utc(2025, 1, 10),
-        ),
+        _withdrawal(id: 'wd-1', amount: 1200, date: DateTime.utc(2025, 1, 10)),
       );
     });
 
@@ -82,10 +73,7 @@ void main() {
 
     test('GetTotalSalesForPeriodUseCase validates date ordering', () async {
       final useCase = GetTotalSalesForPeriodUseCase(saleRepository);
-      final result = await useCase.execute(
-        start: end,
-        end: start,
-      );
+      final result = await useCase.execute(start: end, end: start);
       expect(result.isSuccess, false);
     });
 
@@ -97,8 +85,7 @@ void main() {
     });
 
     test('GetTotalWithdrawalsForPeriodUseCase sums withdrawals', () async {
-      final useCase =
-          GetTotalWithdrawalsForPeriodUseCase(withdrawalRepository);
+      final useCase = GetTotalWithdrawalsForPeriodUseCase(withdrawalRepository);
       final result = await useCase.execute(start: start, end: end);
       expect(result.isSuccess, true);
       expect(result.data, closeTo(1200, 0.001));
@@ -106,20 +93,14 @@ void main() {
 
     test('GetNetProfitForPeriodUseCase computes difference', () {
       final useCase = GetNetProfitForPeriodUseCase();
-      final result = useCase.execute(
-        totalSales: 7500,
-        totalExpenses: 3000,
-      );
+      final result = useCase.execute(totalSales: 7500, totalExpenses: 3000);
       expect(result.isSuccess, true);
       expect(result.data, 4500);
     });
 
     test('GetProfitAfterWithdrawalsUseCase subtracts withdrawals', () {
       final useCase = GetProfitAfterWithdrawalsUseCase();
-      final result = useCase.execute(
-        netProfit: 4500,
-        totalWithdrawals: 1200,
-      );
+      final result = useCase.execute(netProfit: 4500, totalWithdrawals: 1200);
       expect(result.isSuccess, true);
       expect(result.data, 3300);
     });
@@ -211,4 +192,3 @@ OwnerWithdrawal _withdrawal({
     updatedAt: timestamp,
   );
 }
-

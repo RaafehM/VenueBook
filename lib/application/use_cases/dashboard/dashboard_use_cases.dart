@@ -168,30 +168,26 @@ class GetExpenseBreakdownUseCase {
     final expenseTypes = await _expenseTypeRepository.fetchTypes(
       includeInactive: true,
     );
-    final namesById = {
-      for (final type in expenseTypes) type.id: type.name,
-    };
+    final namesById = {for (final type in expenseTypes) type.id: type.name};
 
-    final breakdown = totalsByType.entries
-        .map(
-          (entry) => ExpenseBreakdownEntry(
-            expenseTypeId: entry.key,
-            expenseTypeName: namesById[entry.key] ?? 'Unknown type',
-            amount: entry.value,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.amount.compareTo(a.amount));
+    final breakdown =
+        totalsByType.entries
+            .map(
+              (entry) => ExpenseBreakdownEntry(
+                expenseTypeId: entry.key,
+                expenseTypeName: namesById[entry.key] ?? 'Unknown type',
+                amount: entry.value,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.amount.compareTo(a.amount));
 
     return UseCaseResult.success(List.unmodifiable(breakdown));
   }
 }
 
 class GetRecentTransactionsUseCase {
-  GetRecentTransactionsUseCase(
-    this._saleRepository,
-    this._expenseRepository,
-  );
+  GetRecentTransactionsUseCase(this._saleRepository, this._expenseRepository);
 
   final SaleRepository _saleRepository;
   final ExpenseRepository _expenseRepository;
@@ -238,4 +234,3 @@ class GetRecentTransactionsUseCase {
 }
 
 bool _isFinite(double value) => value.isFinite;
-
