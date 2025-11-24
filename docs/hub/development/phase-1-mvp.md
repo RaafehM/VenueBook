@@ -131,29 +131,29 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for UI
 
 ### 5. Basic Dashboard with Summary Cards
-- [ ] Create dashboard use cases (application layer)
-  - [ ] Get total sales for period use case
-  - [ ] Get total expenses for period use case
-  - [ ] Get net profit for period use case
-  - [ ] Get profit after withdrawals use case
-  - [ ] Get recent transactions use case
-- [ ] Build dashboard UI (presentation layer)
-  - [ ] Date range selector (default: current month)
-    - [ ] Quick filters: Today, Week, Month, Quarter, Year, Custom Range
-  - [ ] Summary cards
-    - [ ] Total Sales (large display)
-    - [ ] Total Expenses (large display, expandable breakdown)
-    - [ ] Net Profit (prominent display)
-    - [ ] Profit After Withdrawals (secondary, toggle view)
-  - [ ] Expense breakdown (expandable)
-    - [ ] Grouped by expense type
-    - [ ] Percentage of total expenses
-    - [ ] Visual indicators
-  - [ ] Quick action buttons (Add Sale, Add Expense)
-  - [ ] Recent transactions preview (last 5)
-- [ ] Write tests
-  - [ ] Unit tests for calculations
-  - [ ] Widget tests for dashboard
+- [x] Create dashboard use cases (application layer)
+  - [x] Get total sales for period use case
+  - [x] Get total expenses for period use case
+  - [x] Get net profit for period use case
+  - [x] Get profit after withdrawals use case
+  - [x] Get recent transactions use case
+- [x] Build dashboard UI (presentation layer)
+  - [x] Date range selector (default: current month)
+    - [x] Quick filters: Today, Week, Month, Quarter, Year, Custom Range
+  - [x] Summary cards
+    - [x] Total Sales (large display)
+    - [x] Total Expenses (large display, expandable breakdown)
+    - [x] Net Profit (prominent display)
+    - [x] Profit After Withdrawals (secondary, toggle view)
+  - [x] Expense breakdown (expandable)
+    - [x] Grouped by expense type
+    - [x] Percentage of total expenses
+    - [x] Visual indicators
+  - [x] Quick action buttons (Add Sale, Add Expense)
+  - [x] Recent transactions preview (last 5)
+- [x] Write tests
+  - [x] Unit tests for calculations
+  - [x] Widget tests for dashboard
 
 ### 6. Date Range Filtering
 - [ ] Implement date range filtering in use cases
