@@ -12,3 +12,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Application-layer location use cases
 
+### 2025-11-24 — Phase 1: Location use cases
+- Branch: `feature/phase-1-location-use-cases` (from `dev`)
+- Scope delivered: Create/Update/Delete/Get/Validation use cases with UUID generation, shared result wrapper, and unit tests
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Build location management UI screens
+
