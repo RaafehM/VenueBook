@@ -156,26 +156,26 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for dashboard
 
 ### 6. Date Range Filtering
-- [ ] Implement date range filtering in use cases
-- [ ] Add date range picker component
-- [ ] Integrate date filtering across all screens
-- [ ] Write tests for date range logic
+- [x] Implement date range filtering in use cases
+- [x] Add date range picker component
+- [x] Integrate date filtering across all screens
+- [x] Write tests for date range logic
 
 ### 7. Simple Profit Calculations
-- [ ] Implement profit calculator service (application layer)
-  - [ ] Daily profit calculation: SUM(sales) - SUM(expenses) for a date
-  - [ ] Period profit calculation: SUM(daily_profit) for date range
-  - [ ] Profit after withdrawals: Period Profit - SUM(withdrawals)
-  - [ ] Owner share profit: Location profit × (owner share % / 100)
-  - [ ] Net profit by owner: SUM(owner_share_profit) across locations
-- [ ] Ensure calculation order is correct:
+- [x] Implement profit calculator service (application layer)
+  - [x] Daily profit calculation: SUM(sales) - SUM(expenses) for a date
+  - [x] Period profit calculation: SUM(daily_profit) for date range
+  - [x] Profit after withdrawals: Period Profit - SUM(withdrawals)
+  - [x] Owner share profit: Location profit × (owner share % / 100)
+  - [x] Net profit by owner: SUM(owner_share_profit) across locations
+- [x] Ensure calculation order is correct:
   1. Calculate Period Profit (Sales - Expenses)
   2. Subtract Total Withdrawals → Profit After Withdrawals
   3. Calculate Owner Share Profit from Profit After Withdrawals
-- [ ] Write comprehensive tests
-  - [ ] Test all calculation formulas
-  - [ ] Test edge cases (zero values, negative profits)
-  - [ ] Test calculation accuracy
+- [x] Write comprehensive tests
+  - [x] Test all calculation formulas
+  - [x] Test edge cases (zero values, negative profits)
+  - [x] Test calculation accuracy
 
 ### 8. Local SQLite Database
 - [ ] Set up database helper (infrastructure layer)

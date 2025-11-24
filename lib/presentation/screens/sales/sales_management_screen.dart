@@ -4,6 +4,7 @@ import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_history_view.dart';
+import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 
 class SalesManagementScreen extends ConsumerWidget {
   const SalesManagementScreen({super.key});
@@ -37,6 +38,10 @@ class SalesManagementScreen extends ConsumerWidget {
               message: state.errorMessage!,
               onDismiss: controller.dismissError,
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: _SalesFilters(state: state, controller: controller),
+          ),
           Expanded(
             child: SalesHistoryView(
               sales: state.sales,
@@ -132,6 +137,82 @@ class _ErrorBanner extends StatelessWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
       ),
       actions: [TextButton(onPressed: onDismiss, child: const Text('DISMISS'))],
+    );
+  }
+}
+
+class _SalesFilters extends StatelessWidget {
+  const _SalesFilters({required this.state, required this.controller});
+
+  final SalesState state;
+  final SalesController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = resolveLocalRange(state.filterStart, state.filterEnd);
+
+    final locationItems = state.locationNames.entries
+        .map(
+          (entry) => DropdownMenuItem<String?>(
+            value: entry.key,
+            child: Text(entry.value),
+          ),
+        )
+        .toList(growable: false);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            DateRangeFilterChip(
+              range: range,
+              onRangeChanged: (picked) async {
+                controller.setFilters(
+                  start: rangeStartUtc(picked.start),
+                  end: rangeEndUtc(picked.end),
+                );
+                await controller.refresh();
+              },
+            ),
+            SizedBox(
+              width: 220,
+              child: DropdownButtonFormField<String?>(
+                value: state.locationId,
+                decoration: const InputDecoration(labelText: 'Location'),
+                isExpanded: true,
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('All locations'),
+                  ),
+                  ...locationItems,
+                ],
+                onChanged: (value) async {
+                  controller.setFilters(locationId: value);
+                  await controller.refresh();
+                },
+              ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reset filters'),
+              onPressed: () async {
+                final now = DateTime.now().toUtc();
+                controller.setFilters(
+                  start: now.subtract(const Duration(days: 7)),
+                  end: now,
+                  locationId: null,
+                );
+                await controller.refresh();
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

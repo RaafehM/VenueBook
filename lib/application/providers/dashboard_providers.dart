@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/services/profit_calculator_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 
 import 'account_owner_providers.dart';
 import 'expense_providers.dart';
+import 'location_providers.dart';
 import 'sale_providers.dart';
 
 final getTotalSalesForPeriodUseCaseProvider =
@@ -34,13 +36,14 @@ final getProfitAfterWithdrawalsUseCaseProvider =
       return GetProfitAfterWithdrawalsUseCase();
     });
 
-final getExpenseBreakdownUseCaseProvider =
-    Provider<GetExpenseBreakdownUseCase>((ref) {
-      return GetExpenseBreakdownUseCase(
-        ref.watch(expenseRepositoryProvider),
-        ref.watch(expenseTypeRepositoryProvider),
-      );
-    });
+final getExpenseBreakdownUseCaseProvider = Provider<GetExpenseBreakdownUseCase>(
+  (ref) {
+    return GetExpenseBreakdownUseCase(
+      ref.watch(expenseRepositoryProvider),
+      ref.watch(expenseTypeRepositoryProvider),
+    );
+  },
+);
 
 final getRecentTransactionsUseCaseProvider =
     Provider<GetRecentTransactionsUseCase>((ref) {
@@ -50,3 +53,13 @@ final getRecentTransactionsUseCaseProvider =
       );
     });
 
+final profitCalculatorServiceProvider = Provider<ProfitCalculatorService>((
+  ref,
+) {
+  return ProfitCalculatorService(
+    saleRepository: ref.watch(saleRepositoryProvider),
+    expenseRepository: ref.watch(expenseRepositoryProvider),
+    ownerWithdrawalRepository: ref.watch(ownerWithdrawalRepositoryProvider),
+    locationRepository: ref.watch(locationRepositoryProvider),
+  );
+});
