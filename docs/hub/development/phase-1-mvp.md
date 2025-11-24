@@ -68,38 +68,38 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for forms
 
 ### 3. Expense Entry and History
-- [ ] Create expense entity (domain layer)
-- [ ] Create expense type entity (domain layer)
-- [ ] Create expense repository interface (domain layer)
-- [ ] Implement SQLite expense repository (infrastructure layer)
-- [ ] Pre-populate expense types (Salary, Utility, Rent, Supplies, Maintenance, Marketing, Other)
-- [ ] Create expense use cases (application layer)
-  - [ ] Create expense use case
-  - [ ] Update expense use case
-  - [ ] Delete expense use case
-  - [ ] Get expenses by date range use case
-  - [ ] Get expenses by location use case
-  - [ ] Get expenses by type use case
-  - [ ] Validate expense (amount positive, type required, location required, description required)
-- [ ] Build expense UI (presentation layer)
-  - [ ] Quick expense entry form
-    - [ ] Date selector (default today, can backdate)
-    - [ ] Amount input (AED currency)
-    - [ ] Expense type dropdown (required)
-    - [ ] Location dropdown (required, searchable)
-    - [ ] Description field (required, max 500 chars)
-    - [ ] Submit button
-  - [ ] Expense history list screen
-    - [ ] Sortable table/list
-    - [ ] Filters (date range, location, expense type)
-    - [ ] Search by description
+- [x] Create expense entity (domain layer)
+- [x] Create expense type entity (domain layer)
+- [x] Create expense repository interface (domain layer)
+- [x] Implement SQLite expense repository (infrastructure layer)
+- [x] Pre-populate expense types (Salary, Utility, Rent, Supplies, Maintenance, Marketing, Other)
+- [x] Create expense use cases (application layer)
+  - [x] Create expense use case
+  - [x] Update expense use case
+  - [x] Delete expense use case
+  - [x] Get expenses by date range use case
+  - [x] Get expenses by location use case
+  - [x] Get expenses by type use case
+  - [x] Validate expense (amount positive, type required, location required, description required)
+- [x] Build expense UI (presentation layer)
+  - [x] Quick expense entry form
+    - [x] Date selector (default today, can backdate)
+    - [x] Amount input (AED currency)
+    - [x] Expense type dropdown (required)
+    - [x] Location dropdown (required, searchable)
+    - [x] Description field (required, max 500 chars)
+    - [x] Submit button
+  - [x] Expense history list screen
+    - [x] Sortable table/list
+    - [x] Filters (date range, location, expense type)
+    - [x] Search by description
     - [ ] Group by expense type option
-    - [ ] Edit/Delete actions
-    - [ ] Total sum display
-- [ ] Write tests
-  - [ ] Unit tests for use cases and validations
-  - [ ] Integration tests for repository
-  - [ ] Widget tests for forms
+    - [x] Edit/Delete actions
+    - [x] Total sum display
+- [x] Write tests
+  - [x] Unit tests for use cases and validations
+  - [x] Integration tests for repository
+  - [x] Widget tests for forms
 
 ### 4. Account Owner Management and Withdrawals
 - [ ] Create account owner entity (domain layer)

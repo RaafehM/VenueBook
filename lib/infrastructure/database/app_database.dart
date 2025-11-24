@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Centralized SQLite initializer that ensures a single database instance and
 /// schema creation across desktop and mobile platforms.
@@ -12,6 +12,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
+  static const int _dbVersion = 2;
 
   Database? _database;
 
@@ -34,18 +35,39 @@ class AppDatabase {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: _dbVersion,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
         onCreate: (db, version) async {
           await _createSchema(db);
         },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          await _upgradeSchema(db, oldVersion, newVersion);
+        },
       ),
     );
   }
 
   Future<void> _createSchema(Database db) async {
+    await _createLocationSchema(db);
+    await _createSalesSchema(db);
+    await _createExpenseTypeSchema(db);
+    await _createExpensesSchema(db);
+  }
+
+  Future<void> _upgradeSchema(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2 && newVersion >= 2) {
+      await _createExpenseTypeSchema(db);
+      await _createExpensesSchema(db);
+    }
+  }
+
+  Future<void> _createLocationSchema(Database db) async {
     await db.execute('''
       CREATE TABLE locations (
         id TEXT PRIMARY KEY,
@@ -70,7 +92,9 @@ class AppDatabase {
         CHECK (share_percentage >= 0 AND share_percentage <= 100)
       );
     ''');
+  }
 
+  Future<void> _createSalesSchema(Database db) async {
     await db.execute('''
       CREATE TABLE sales_categories (
         id TEXT PRIMARY KEY,
@@ -104,5 +128,72 @@ class AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_sales_date '
       'ON sales(transaction_date);',
     );
+  }
+
+  Future<void> _createExpenseTypeSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expense_types (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+    ''');
+    await _seedDefaultExpenseTypes(db);
+  }
+
+  Future<void> _createExpensesSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS expenses (
+        id TEXT PRIMARY KEY,
+        location_id TEXT NOT NULL,
+        expense_type_id TEXT NOT NULL,
+        amount REAL NOT NULL,
+        description TEXT NOT NULL,
+        transaction_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (location_id) REFERENCES locations(id),
+        FOREIGN KEY (expense_type_id) REFERENCES expense_types(id),
+        CHECK (amount >= 0)
+      );
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_expenses_location_date '
+      'ON expenses(location_id, transaction_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_expenses_date '
+      'ON expenses(transaction_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_expenses_type '
+      'ON expenses(expense_type_id);',
+    );
+  }
+
+  Future<void> _seedDefaultExpenseTypes(Database db) async {
+    const defaults = <MapEntry<String, String>>[
+      MapEntry('salary', 'Salary'),
+      MapEntry('utility', 'Utility'),
+      MapEntry('rent', 'Rent'),
+      MapEntry('supplies', 'Supplies'),
+      MapEntry('maintenance', 'Maintenance'),
+      MapEntry('marketing', 'Marketing'),
+      MapEntry('other', 'Other'),
+    ];
+    final now = DateTime.now().toUtc().toIso8601String();
+    final batch = db.batch();
+    for (final entry in defaults) {
+      batch.insert('expense_types', {
+        'id': entry.key,
+        'name': entry.value,
+        'created_at': now,
+        'updated_at': now,
+        'is_active': 1,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+    await batch.commit(noResult: true);
   }
 }

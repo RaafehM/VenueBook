@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:venuebook/application/providers/expense_providers.dart';
+import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/domain/entities/expense_type.dart';
+import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/ownership_share.dart';
+import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
+
+import '../../../support/in_memory_expense_repository.dart';
+import '../../../support/in_memory_expense_type_repository.dart';
+import '../../../support/in_memory_location_repository.dart';
+
+void main() {
+  group('ExpensesManagementScreen', () {
+    testWidgets('shows empty state when no expenses exist', (tester) async {
+      final expenseRepository = InMemoryExpenseRepository();
+      final typeRepository = InMemoryExpenseTypeRepository();
+      final locationRepository = InMemoryLocationRepository();
+      await _seedLocation(locationRepository, id: 'loc-1', name: 'Downtown');
+      await typeRepository.seed(_expenseType(id: 'salary', name: 'Salary'));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            expenseRepositoryProvider.overrideWithValue(expenseRepository),
+            expenseTypeRepositoryProvider.overrideWithValue(typeRepository),
+            locationRepositoryProvider.overrideWithValue(locationRepository),
+          ],
+          child: const MaterialApp(home: ExpensesManagementScreen()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('No expenses recorded'), findsOneWidget);
+      expect(find.text('Add Expense'), findsOneWidget);
+    });
+
+    testWidgets('renders list of expenses', (tester) async {
+      final expenseRepository = InMemoryExpenseRepository();
+      final typeRepository = InMemoryExpenseTypeRepository();
+      final locationRepository = InMemoryLocationRepository();
+      await _seedLocation(locationRepository, id: 'loc-1', name: 'Downtown');
+      await typeRepository.seed(_expenseType(id: 'salary', name: 'Salary'));
+      final now = DateTime.utc(2025, 11, 24);
+      await expenseRepository.seed(
+        Expense(
+          id: 'expense-1',
+          locationId: 'loc-1',
+          expenseTypeId: 'salary',
+          amount: 450,
+          description: 'Weekly payroll',
+          transactionDate: now,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            expenseRepositoryProvider.overrideWithValue(expenseRepository),
+            expenseTypeRepositoryProvider.overrideWithValue(typeRepository),
+            locationRepositoryProvider.overrideWithValue(locationRepository),
+          ],
+          child: const MaterialApp(home: ExpensesManagementScreen()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Downtown'), findsOneWidget);
+      expect(find.textContaining('Salary'), findsOneWidget);
+      expect(find.textContaining('450'), findsOneWidget);
+    });
+  });
+}
+
+Future<void> _seedLocation(
+  InMemoryLocationRepository repository, {
+  required String id,
+  required String name,
+}) async {
+  final now = DateTime.utc(2025, 11, 24);
+  await repository.seed(
+    Location(
+      id: id,
+      name: name,
+      description: '',
+      createdAt: now,
+      updatedAt: now,
+      isActive: true,
+      ownershipShares: [
+        OwnershipShare(
+          id: '${id}_share',
+          locationId: id,
+          ownerName: 'Owner',
+          sharePercentage: 100,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+    ),
+  );
+}
+
+ExpenseType _expenseType({required String id, required String name}) {
+  final now = DateTime.utc(2025, 11, 24);
+  return ExpenseType(id: id, name: name, createdAt: now, updatedAt: now);
+}
