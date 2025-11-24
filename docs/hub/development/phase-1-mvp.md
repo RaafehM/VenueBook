@@ -39,8 +39,8 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Widget tests for UI
 
 ### 2. Sales Entry and History
-- [ ] Create sale entity (domain layer)
-- [ ] Create sale repository interface (domain layer)
+- [x] Create sale entity (domain layer)
+- [x] Create sale repository interface (domain layer)
 - [ ] Implement SQLite sale repository (infrastructure layer)
 - [ ] Create sale use cases (application layer)
   - [ ] Create sale use case

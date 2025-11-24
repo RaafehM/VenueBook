@@ -24,3 +24,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Continue with sales entry flows
 
+### 2025-11-24 — Phase 1: Sales domain groundwork
+- Branch: `feature/phase-1-sales-domain` (from `dev`)
+- Scope delivered: Sale entity with validations, sale repository interface, and domain unit tests
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Implement SQLite sale repository + application use cases
+
