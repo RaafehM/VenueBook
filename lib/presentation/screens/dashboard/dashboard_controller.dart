@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/application/services/profit_calculator_service.dart';
+import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
+import 'package:venuebook/domain/repositories/missed_day_notification_repository.dart';
 
 class DashboardState {
   const DashboardState({
@@ -19,6 +23,7 @@ class DashboardState {
     required this.transactions,
     required this.locationNames,
     required this.expenseTypeNames,
+    required this.missedDayNotifications,
     this.errorMessage,
   });
 
@@ -32,6 +37,7 @@ class DashboardState {
     transactions: const [],
     locationNames: const {},
     expenseTypeNames: const {},
+    missedDayNotifications: const [],
   );
 
   final DateTimeRange range;
@@ -43,6 +49,7 @@ class DashboardState {
   final List<DashboardTransactionViewData> transactions;
   final Map<String, String> locationNames;
   final Map<String, String> expenseTypeNames;
+  final List<MissedDayNotification> missedDayNotifications;
   final String? errorMessage;
 
   DashboardState copyWith({
@@ -55,6 +62,7 @@ class DashboardState {
     List<DashboardTransactionViewData>? transactions,
     Map<String, String>? locationNames,
     Map<String, String>? expenseTypeNames,
+    List<MissedDayNotification>? missedDayNotifications,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -68,6 +76,8 @@ class DashboardState {
       transactions: transactions ?? this.transactions,
       locationNames: locationNames ?? this.locationNames,
       expenseTypeNames: expenseTypeNames ?? this.expenseTypeNames,
+      missedDayNotifications:
+          missedDayNotifications ?? this.missedDayNotifications,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -126,6 +136,8 @@ class DashboardController extends StateNotifier<DashboardState> {
     required this.getRecentTransactionsUseCase,
     required this.locationRepository,
     required this.expenseTypeRepository,
+    required this.missedDayDetectionService,
+    required this.missedDayNotificationRepository,
   }) : super(DashboardState.initial());
 
   final ProfitCalculatorService profitCalculatorService;
@@ -133,6 +145,8 @@ class DashboardController extends StateNotifier<DashboardState> {
   final GetRecentTransactionsUseCase getRecentTransactionsUseCase;
   final LocationRepository locationRepository;
   final ExpenseTypeRepository expenseTypeRepository;
+  final MissedDayDetectionService missedDayDetectionService;
+  final MissedDayNotificationRepository missedDayNotificationRepository;
 
   bool _initialized = false;
 
@@ -151,6 +165,14 @@ class DashboardController extends StateNotifier<DashboardState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
+      final detectionResult = await missedDayDetectionService.run();
+      if (!detectionResult.isSuccess) {
+        _emitError(detectionResult.error!);
+        return;
+      }
+      final notifications = detectionResult.data!;
+      state = state.copyWith(missedDayNotifications: notifications);
+
       final locationsFuture = locationRepository.fetchLocations(
         includeInactive: true,
       );
@@ -220,6 +242,7 @@ class DashboardController extends StateNotifier<DashboardState> {
         transactions: transactionViewModels,
         locationNames: locationNames,
         expenseTypeNames: expenseTypeNames,
+        missedDayNotifications: notifications,
         clearError: true,
       );
     } catch (_) {
@@ -253,8 +276,31 @@ class DashboardController extends StateNotifier<DashboardState> {
     }
   }
 
+  Future<void> dismissNotification(String id) async {
+    try {
+      await missedDayNotificationRepository.dismiss(id);
+      await _reloadMissedDayNotifications();
+    } catch (_) {
+      _emitError('Failed to dismiss notification. Please try again.');
+    }
+  }
+
+  Future<void> dismissAllNotifications() async {
+    try {
+      await missedDayNotificationRepository.dismissAll();
+      await _reloadMissedDayNotifications();
+    } catch (_) {
+      _emitError('Failed to dismiss notifications. Please try again.');
+    }
+  }
+
   void _emitError(String message) {
     state = state.copyWith(isLoading: false, errorMessage: message);
+  }
+
+  Future<void> _reloadMissedDayNotifications() async {
+    final notifications = await missedDayNotificationRepository.fetchActive();
+    state = state.copyWith(missedDayNotifications: notifications);
   }
 }
 
@@ -270,6 +316,10 @@ final dashboardControllerProvider =
         ),
         locationRepository: ref.watch(locationRepositoryProvider),
         expenseTypeRepository: ref.watch(expenseTypeRepositoryProvider),
+        missedDayDetectionService: ref.watch(missedDayDetectionServiceProvider),
+        missedDayNotificationRepository: ref.watch(
+          missedDayNotificationRepositoryProvider,
+        ),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

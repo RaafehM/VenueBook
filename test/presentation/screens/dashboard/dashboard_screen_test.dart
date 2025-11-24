@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
@@ -17,6 +19,7 @@ import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
+import '../../../support/in_memory_missed_day_notification_repository.dart';
 import '../../../support/in_memory_owner_withdrawal_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
 
@@ -37,6 +40,10 @@ void main() {
       ),
     ]);
     final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
+    final missedNotificationRepository =
+        InMemoryMissedDayNotificationRepository();
+    final fixedNow = DateTime.utc(2025, 11, 24);
+    var idCounter = 0;
 
     await locationRepository.seed(_location(id: 'loc-1', name: 'Main Cafe'));
 
@@ -77,6 +84,18 @@ void main() {
           ownerWithdrawalRepositoryProvider.overrideWithValue(
             withdrawalRepository,
           ),
+          missedDayNotificationRepositoryProvider.overrideWithValue(
+            missedNotificationRepository,
+          ),
+          missedDayDetectionServiceProvider.overrideWithValue(
+            MissedDayDetectionService(
+              saleRepository: saleRepository,
+              expenseRepository: expenseRepository,
+              notificationRepository: missedNotificationRepository,
+              nowProvider: () => fixedNow,
+              idGenerator: () => 'missed-${idCounter++}',
+            ),
+          ),
         ],
         child: const MaterialApp(home: DashboardScreen()),
       ),
@@ -89,6 +108,7 @@ void main() {
     expect(find.text('Total Sales'), findsWidgets);
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
+    expect(find.textContaining('You missed entries for'), findsOneWidget);
     final scrollableFinder = find
         .descendant(
           of: find.byType(DashboardScreen),

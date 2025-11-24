@@ -1,0 +1,161 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/domain/entities/missed_day_notification.dart';
+import 'package:venuebook/domain/entities/sale.dart';
+
+import '../../support/in_memory_expense_repository.dart';
+import '../../support/in_memory_missed_day_notification_repository.dart';
+import '../../support/in_memory_sale_repository.dart';
+
+void main() {
+  group('MissedDayDetectionService', () {
+    late InMemorySaleRepository saleRepository;
+    late InMemoryExpenseRepository expenseRepository;
+    late InMemoryMissedDayNotificationRepository notificationRepository;
+    late MissedDayDetectionService service;
+    final referenceDate = DateTime.utc(2023, 11, 24, 12);
+    var generated = 0;
+
+    setUp(() {
+      saleRepository = InMemorySaleRepository();
+      expenseRepository = InMemoryExpenseRepository();
+      notificationRepository = InMemoryMissedDayNotificationRepository();
+      generated = 0;
+      service = MissedDayDetectionService(
+        saleRepository: saleRepository,
+        expenseRepository: expenseRepository,
+        notificationRepository: notificationRepository,
+        idGenerator: () => 'notification-${generated++}',
+        nowProvider: () => referenceDate,
+      );
+    });
+
+    test('validates lookback range', () async {
+      final result = await service.run(lookbackDays: 0);
+      expect(result.isSuccess, false);
+      expect(result.error, contains('between'));
+    });
+
+    test('creates notifications for days missing sales or expenses', () async {
+      await saleRepository.seed(
+        _sale(
+          id: 'sale-1',
+          date: referenceDate.subtract(const Duration(days: 1)),
+        ),
+      );
+      await expenseRepository.seed(
+        _expense(
+          id: 'expense-1',
+          date: referenceDate.subtract(const Duration(days: 2)),
+        ),
+      );
+
+      final result = await service.run(lookbackDays: 3);
+
+      expect(result.isSuccess, true);
+      final notifications = result.data!;
+      expect(notifications, hasLength(3));
+      final today = DateTime.utc(
+        referenceDate.year,
+        referenceDate.month,
+        referenceDate.day,
+      );
+      final minusOne = referenceDate.subtract(const Duration(days: 1));
+      final minusTwo = referenceDate.subtract(const Duration(days: 2));
+      final latest = notifications.firstWhere((n) => n.missedDate == today);
+      expect(latest.missingSales, true);
+      expect(latest.missingExpenses, true);
+
+      final saleDay = notifications.firstWhere(
+        (n) =>
+            n.missedDate ==
+            DateTime.utc(minusOne.year, minusOne.month, minusOne.day),
+      );
+      expect(saleDay.missingSales, false);
+      expect(saleDay.missingExpenses, true);
+
+      final expenseDay = notifications.firstWhere(
+        (n) =>
+            n.missedDate ==
+            DateTime.utc(minusTwo.year, minusTwo.month, minusTwo.day),
+      );
+      expect(expenseDay.missingSales, true);
+      expect(expenseDay.missingExpenses, false);
+    });
+
+    test('removes notifications once entries exist', () async {
+      final missedDate = referenceDate;
+      await notificationRepository.seed(
+        MissedDayNotification(
+          id: 'notification-1',
+          missedDate: missedDate,
+          missingSales: true,
+          missingExpenses: true,
+          createdAt: referenceDate.subtract(const Duration(days: 1)),
+        ),
+      );
+
+      await saleRepository.seed(_sale(id: 'sale-fix', date: missedDate));
+      await expenseRepository.seed(
+        _expense(id: 'expense-fix', date: missedDate),
+      );
+
+      final result = await service.run(lookbackDays: 1);
+      expect(result.isSuccess, true);
+      expect(result.data, isEmpty);
+      final all = await notificationRepository.fetchAll();
+      expect(all, isEmpty);
+    });
+
+    test('retains dismissed state when regenerating entries', () async {
+      final missedDate = referenceDate;
+      await notificationRepository.seed(
+        MissedDayNotification(
+          id: 'notification-1',
+          missedDate: missedDate,
+          missingSales: true,
+          missingExpenses: false,
+          createdAt: referenceDate,
+          isDismissed: true,
+          dismissedAt: referenceDate,
+        ),
+      );
+
+      final result = await service.run(lookbackDays: 1);
+      expect(result.isSuccess, true);
+      expect(result.data, isEmpty);
+      final stored = await notificationRepository.fetchAll();
+      expect(stored.single.isDismissed, isTrue);
+      expect(stored.single.missingSales, isTrue);
+    });
+  });
+}
+
+Sale _sale({required String id, required DateTime date}) {
+  final timestamp = DateTime.utc(2023, 1, 1);
+  return Sale(
+    id: id,
+    locationId: 'loc-1',
+    amount: 100,
+    categoryId: null,
+    notes: null,
+    transactionDate: date,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  );
+}
+
+Expense _expense({required String id, required DateTime date}) {
+  final timestamp = DateTime.utc(2023, 1, 1);
+  return Expense(
+    id: id,
+    locationId: 'loc-1',
+    expenseTypeId: 'type',
+    amount: 50,
+    description: 'Test',
+    transactionDate: date,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  );
+}

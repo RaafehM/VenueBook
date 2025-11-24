@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
+import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
@@ -31,6 +32,17 @@ class DashboardScreen extends ConsumerWidget {
               message: state.errorMessage!,
               onDismiss: controller.dismissError,
             ),
+          if (state.missedDayNotifications.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _MissedDayNotificationPanel(
+                notifications: state.missedDayNotifications,
+                onDismissNotification: controller.dismissNotification,
+                onDismissAll: controller.dismissAllNotifications,
+                onOpenNotification: (notification) =>
+                    _handleNotificationTap(context, notification),
+              ),
+            ),
           if (state.isLoading) const LinearProgressIndicator(),
           Expanded(
             child: RefreshIndicator(
@@ -41,19 +53,14 @@ class DashboardScreen extends ConsumerWidget {
                   _QuickRangeSelector(
                     selectedRange: state.quickRange,
                     onSelected: (range) => controller.applyQuickRange(range),
-                    onPickCustomRange: () => _pickCustomRange(
-                      context,
-                      controller,
-                      state.range,
-                    ),
+                    onPickCustomRange: () =>
+                        _pickCustomRange(context, controller, state.range),
                     currentRange: state.range,
                   ),
                   const SizedBox(height: 16),
                   _QuickActions(
-                    onAddSale: () => _openQuickEntry(
-                      context,
-                      const SalesManagementScreen(),
-                    ),
+                    onAddSale: () =>
+                        _openQuickEntry(context, const SalesManagementScreen()),
                     onAddExpense: () => _openQuickEntry(
                       context,
                       const ExpensesManagementScreen(),
@@ -92,10 +99,197 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   void _openQuickEntry(BuildContext context, Widget screen) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => screen),
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _handleNotificationTap(
+    BuildContext context,
+    MissedDayNotification notification,
+  ) {
+    if (notification.missingBoth) {
+      _showEntryChoiceSheet(context, notification);
+      return;
+    }
+    if (notification.missingSales) {
+      _openQuickEntry(context, const SalesManagementScreen());
+    } else {
+      _openQuickEntry(context, const ExpensesManagementScreen());
+    }
+  }
+
+  Future<void> _showEntryChoiceSheet(
+    BuildContext context,
+    MissedDayNotification notification,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        final dateText = _formatNotificationDate(notification.missedDate);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text('Missing entries for $dateText'),
+                subtitle: const Text('Choose which entry to add'),
+              ),
+              if (notification.missingSales)
+                ListTile(
+                  leading: const Icon(Icons.trending_up),
+                  title: const Text('Add sale'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openQuickEntry(context, const SalesManagementScreen());
+                  },
+                ),
+              if (notification.missingExpenses)
+                ListTile(
+                  leading: const Icon(Icons.money_off),
+                  title: const Text('Add expense'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openQuickEntry(context, const ExpensesManagementScreen());
+                  },
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
+}
+
+class _MissedDayNotificationPanel extends StatelessWidget {
+  const _MissedDayNotificationPanel({
+    required this.notifications,
+    required this.onDismissNotification,
+    required this.onDismissAll,
+    required this.onOpenNotification,
+  });
+
+  final List<MissedDayNotification> notifications;
+  final ValueChanged<String> onDismissNotification;
+  final VoidCallback onDismissAll;
+  final ValueChanged<MissedDayNotification> onOpenNotification;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final summary = _summaryLabel();
+    return Card(
+      color: theme.colorScheme.secondaryContainer.withOpacity(0.6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(summary, style: theme.textTheme.titleMedium),
+                ),
+                TextButton(
+                  onPressed: onDismissAll,
+                  child: const Text('DISMISS ALL'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...notifications.map(
+              (notification) => _MissedDayNotificationRow(
+                notification: notification,
+                onDismiss: onDismissNotification,
+                onTap: onOpenNotification,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _summaryLabel() {
+    final count = notifications.length;
+    final noun = count == 1 ? 'day' : 'days';
+    return 'You missed entries for $count $noun.';
+  }
+}
+
+class _MissedDayNotificationRow extends StatelessWidget {
+  const _MissedDayNotificationRow({
+    required this.notification,
+    required this.onDismiss,
+    required this.onTap,
+  });
+
+  final MissedDayNotification notification;
+  final ValueChanged<String> onDismiss;
+  final ValueChanged<MissedDayNotification> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: () => onTap(notification),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _formatNotificationDate(notification.missedDate),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _missingDescription(notification),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => onDismiss(notification.id),
+              child: const Text('DISMISS'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _missingDescription(MissedDayNotification notification) {
+    if (notification.missingBoth) {
+      return 'Sales and expenses are missing';
+    }
+    if (notification.missingSales) {
+      return 'Sales missing';
+    }
+    return 'Expenses missing';
+  }
+}
+
+String _formatNotificationDate(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final month = months[date.month - 1];
+  return '$month ${date.day}, ${date.year}';
 }
 
 class _QuickRangeSelector extends StatelessWidget {
@@ -224,8 +418,8 @@ class _SummaryGrid extends StatelessWidget {
         final crossAxisCount = isWide
             ? 3
             : isTablet
-                ? 2
-                : 1;
+            ? 2
+            : 1;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -237,8 +431,8 @@ class _SummaryGrid extends StatelessWidget {
             childAspectRatio: isWide
                 ? 1.8
                 : isTablet
-                    ? 1.7
-                    : 2.4,
+                ? 1.7
+                : 2.4,
           ),
           itemBuilder: (context, index) => _SummaryCard(entry: cards[index]),
         );
@@ -246,8 +440,7 @@ class _SummaryGrid extends StatelessWidget {
     );
   }
 
-  String _formatCurrency(double amount) =>
-      '${amount.toStringAsFixed(2)} AED';
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
 }
 
 class _SummaryEntry {
@@ -299,15 +492,12 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               entry.value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(
-              entry.subtitle,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Text(entry.subtitle, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
       ),
@@ -316,10 +506,7 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({
-    required this.onAddSale,
-    required this.onAddExpense,
-  });
+  const _QuickActions({required this.onAddSale, required this.onAddExpense});
 
   final VoidCallback onAddSale;
   final VoidCallback onAddExpense;
@@ -381,8 +568,9 @@ class _ExpenseBreakdownCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     entry.expenseTypeName,
-                                    style:
-                                        Theme.of(context).textTheme.bodyMedium,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium,
                                   ),
                                   const SizedBox(height: 4),
                                   LinearProgressIndicator(
@@ -439,8 +627,8 @@ class _RecentTransactionsCard extends StatelessWidget {
                               : Icons.money_off,
                           color:
                               transaction.type == DashboardTransactionType.sale
-                                  ? Colors.green
-                                  : Colors.red,
+                              ? Colors.green
+                              : Colors.red,
                         ),
                         title: Text(
                           '${transaction.locationName} · '
@@ -502,13 +690,7 @@ class _ErrorBanner extends StatelessWidget {
         message,
         style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
       ),
-      actions: [
-        TextButton(
-          onPressed: onDismiss,
-          child: const Text('DISMISS'),
-        ),
-      ],
+      actions: [TextButton(onPressed: onDismiss, child: const Text('DISMISS'))],
     );
   }
 }
-
