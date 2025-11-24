@@ -1,14 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
+import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 
-/// Root shell that hosts the current active feature screen. As more sections are
-/// implemented (sales, expenses, dashboard, etc.) this shell will evolve into a
-/// multi-destination navigation scaffold.
-class ShellScreen extends StatelessWidget {
+/// Root shell that hosts the primary Phase 1 screens via a navigation scaffold.
+class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
 
   @override
+  State<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends State<ShellScreen> {
+  int _index = 0;
+
+  @override
   Widget build(BuildContext context) {
-    return const LocationManagementScreen();
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _index,
+            onDestinationSelected: (value) {
+              setState(() {
+                _index = value;
+              });
+            },
+            labelType: NavigationRailLabelType.selected,
+            destinations: const [
+              NavigationRailDestination(
+                icon: Icon(Icons.store_outlined),
+                selectedIcon: Icon(Icons.store),
+                label: Text('Locations'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: Text('Sales'),
+              ),
+            ],
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: const [
+                LocationManagementScreen(),
+                SalesManagementScreen(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

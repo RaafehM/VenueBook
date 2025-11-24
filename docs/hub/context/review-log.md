@@ -36,3 +36,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Sales application use cases & UI
 
+### 2025-11-24 — Phase 1: Sales UI & use cases
+- Branch: `feature/phase-1-sales-ui` (from `dev`)
+- Scope delivered: Sale creation/update/delete use cases, Riverpod controller, quick entry form, history list, and widget coverage
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Begin expenses feature stack
+

@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
+import 'package:venuebook/domain/entities/sale.dart';
+
+Future<SaleInput?> showSaleFormDialog({
+  required BuildContext context,
+  Sale? initialSale,
+  Map<String, String> locationNames = const {},
+}) {
+  return showDialog<SaleInput>(
+    context: context,
+    builder: (context) =>
+        _SaleFormDialog(initialSale: initialSale, locationNames: locationNames),
+  );
+}
+
+class _SaleFormDialog extends StatefulWidget {
+  const _SaleFormDialog({this.initialSale, required this.locationNames});
+
+  final Sale? initialSale;
+  final Map<String, String> locationNames;
+
+  bool get isEditing => initialSale != null;
+
+  @override
+  State<_SaleFormDialog> createState() => _SaleFormDialogState();
+}
+
+class _SaleFormDialogState extends State<_SaleFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _amountController;
+  late final TextEditingController _notesController;
+  late DateTime _transactionDate;
+  late String _selectedLocationId;
+
+  @override
+  void initState() {
+    super.initState();
+    final sale = widget.initialSale;
+    _amountController = TextEditingController(
+      text: sale?.amount.toStringAsFixed(2) ?? '',
+    );
+    _notesController = TextEditingController(text: sale?.notes ?? '');
+    _transactionDate = sale?.transactionDate ?? DateTime.now();
+    _selectedLocationId =
+        sale?.locationId ?? widget.locationNames.keys.firstOrNull ?? '';
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.isEditing ? 'Edit Sale' : 'Add Sale'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: _selectedLocationId.isEmpty
+                      ? null
+                      : _selectedLocationId,
+                  decoration: const InputDecoration(labelText: 'Location'),
+                  items: widget.locationNames.entries
+                      .map(
+                        (entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
+                      )
+                      .toList(),
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Select a location'
+                      : null,
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _selectedLocationId = value;
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _amountController,
+                  decoration: const InputDecoration(labelText: 'Amount (AED)'),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    final parsed = double.tryParse(value ?? '');
+                    if (parsed == null || parsed <= 0) {
+                      return 'Enter a positive amount';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                _DatePickerField(
+                  label: 'Transaction date',
+                  date: _transactionDate,
+                  onChanged: (value) =>
+                      setState(() => _transactionDate = value),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notesController,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                  ),
+                  maxLines: 3,
+                  maxLength: Sale.maxNotesLength,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(widget.isEditing ? 'Save' : 'Create'),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    Navigator.of(context).pop(
+      SaleInput(
+        locationId: _selectedLocationId,
+        amount: double.parse(_amountController.text),
+        transactionDate: _transactionDate,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      ),
+    );
+  }
+}
+
+class _DatePickerField extends StatelessWidget {
+  const _DatePickerField({
+    required this.label,
+    required this.date,
+    required this.onChanged,
+  });
+
+  final String label;
+  final DateTime date;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: date,
+          firstDate: DateTime(2015),
+          lastDate: DateTime.now(),
+        );
+        if (picked != null) {
+          onChanged(picked);
+        }
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_today, size: 18),
+            const SizedBox(width: 8),
+            Text(date.toLocal().toString().split(' ').first),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+extension<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
+}
