@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/backup_providers.dart';
+import 'package:venuebook/application/results/use_case_result.dart';
+import 'package:venuebook/application/services/backup_service.dart';
+import 'package:venuebook/application/use_cases/backup/backup_use_cases.dart';
+import 'package:venuebook/domain/entities/backup_record.dart';
+import 'package:venuebook/domain/repositories/backup_repository.dart';
+import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('shows backups and triggers actions', (tester) async {
+    final getUseCase = _TestGetBackupsUseCase(sampleRecords);
+    final createUseCase = _TestCreateBackupUseCase();
+    final deleteUseCase = _TestDeleteBackupUseCase();
+    final restoreUseCase = _TestRestoreBackupUseCase();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          getBackupsUseCaseProvider.overrideWithValue(getUseCase),
+          createBackupUseCaseProvider.overrideWithValue(createUseCase),
+          deleteBackupUseCaseProvider.overrideWithValue(deleteUseCase),
+          restoreBackupUseCaseProvider.overrideWithValue(restoreUseCase),
+        ],
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Local backups'), findsOneWidget);
+    expect(find.textContaining('Last backup:'), findsOneWidget);
+
+    await tester.tap(find.text('Create backup'));
+    await tester.pump();
+    expect(createUseCase.called, isTrue);
+
+    await tester.tap(find.byTooltip('Restore').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Restore'));
+    await tester.pumpAndSettle();
+    expect(restoreUseCase.calledWithId, 'b1');
+
+    await tester.tap(find.byTooltip('Delete').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(deleteUseCase.deletedId, 'b1');
+  });
+}
+
+final sampleRecords = [
+  BackupRecord(
+    id: 'b1',
+    backupPath: '/tmp/b1.json',
+    backupDate: DateTime.utc(2025, 1, 1, 10),
+    fileSize: 1024,
+  ),
+];
+
+class _StubBackupRepository implements BackupRepository {
+  @override
+  Future<BackupRecord> create(BackupRecord record) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> delete(String id) => throw UnimplementedError();
+
+  @override
+  Future<List<BackupRecord>> fetchAll() => throw UnimplementedError();
+
+  @override
+  Future<BackupRecord?> fetchById(String id) => throw UnimplementedError();
+
+  @override
+  Future<BackupRecord?> fetchLatest() => throw UnimplementedError();
+}
+
+class _StubBackupService implements BackupService {
+  @override
+  Future<BackupSummary> createBackup({String backupType = 'manual'}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteBackupFile(String filePath) => throw UnimplementedError();
+
+  @override
+  Future<void> restoreFromFile(String filePath) => throw UnimplementedError();
+}
+
+class _TestGetBackupsUseCase extends GetBackupsUseCase {
+  _TestGetBackupsUseCase(this.records)
+    : super(backupRepository: _StubBackupRepository());
+
+  final List<BackupRecord> records;
+
+  @override
+  Future<UseCaseResult<List<BackupRecord>>> execute() async {
+    return UseCaseResult.success(records);
+  }
+}
+
+class _TestCreateBackupUseCase extends CreateBackupUseCase {
+  _TestCreateBackupUseCase()
+    : super(
+        backupRepository: _StubBackupRepository(),
+        backupService: _StubBackupService(),
+      );
+
+  bool called = false;
+
+  @override
+  Future<UseCaseResult<BackupRecord>> execute({
+    String backupType = 'manual',
+  }) async {
+    called = true;
+    return UseCaseResult.success(sampleRecords.first);
+  }
+}
+
+class _TestDeleteBackupUseCase extends DeleteBackupUseCase {
+  _TestDeleteBackupUseCase()
+    : super(
+        backupRepository: _StubBackupRepository(),
+        backupService: _StubBackupService(),
+      );
+
+  String? deletedId;
+
+  @override
+  Future<UseCaseResult<void>> execute(String backupId) async {
+    deletedId = backupId;
+    return UseCaseResult.success(null);
+  }
+}
+
+class _TestRestoreBackupUseCase extends RestoreBackupUseCase {
+  _TestRestoreBackupUseCase()
+    : super(
+        backupRepository: _StubBackupRepository(),
+        backupService: _StubBackupService(),
+      );
+
+  String? calledWithId;
+
+  @override
+  Future<UseCaseResult<void>> execute({
+    String? backupId,
+    String? filePath,
+  }) async {
+    calledWithId = backupId;
+    return UseCaseResult.success(null);
+  }
+}

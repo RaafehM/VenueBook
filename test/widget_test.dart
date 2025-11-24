@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/app/venue_book_app.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
+import 'package:venuebook/application/providers/backup_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/application/services/backup_service.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
+import 'package:venuebook/domain/entities/backup_record.dart';
+import 'package:venuebook/domain/repositories/backup_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
 import 'support/in_memory_expense_repository.dart';
@@ -32,6 +36,9 @@ void main() {
     ]);
     final missedNotificationRepository =
         InMemoryMissedDayNotificationRepository();
+    final backupRepository = _MemoryBackupRepository();
+    final backupService = _FakeBackupService();
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -58,6 +65,8 @@ void main() {
               nowProvider: () => now,
             ),
           ),
+          backupRepositoryProvider.overrideWithValue(backupRepository),
+          backupServiceProvider.overrideWithValue(backupService),
         ],
         child: const VenueBookApp(),
       ),
@@ -88,4 +97,59 @@ void main() {
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
   });
+}
+
+class _MemoryBackupRepository implements BackupRepository {
+  final List<BackupRecord> _records = [];
+
+  @override
+  Future<BackupRecord> create(BackupRecord record) async {
+    _records.add(record);
+    return record;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    _records.removeWhere((element) => element.id == id);
+  }
+
+  @override
+  Future<List<BackupRecord>> fetchAll() async => List.unmodifiable(_records);
+
+  @override
+  Future<BackupRecord?> fetchById(String id) async {
+    try {
+      return _records.firstWhere((element) => element.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<BackupRecord?> fetchLatest() async {
+    if (_records.isEmpty) {
+      return null;
+    }
+    return _records.reduce(
+      (a, b) => a.backupDate.isAfter(b.backupDate) ? a : b,
+    );
+  }
+}
+
+class _FakeBackupService implements BackupService {
+  @override
+  Future<BackupSummary> createBackup({String backupType = 'manual'}) async {
+    return BackupSummary(
+      filePath: '/tmp/$backupType.json',
+      fileSize: 1,
+      createdAt: DateTime.utc(2025, 1, 1),
+      metadata: const {},
+    );
+  }
+
+  @override
+  Future<void> deleteBackupFile(String filePath) async {}
+
+  @override
+  Future<void> restoreFromFile(String filePath) async {}
 }
