@@ -70,5 +70,39 @@ class AppDatabase {
         CHECK (share_percentage >= 0 AND share_percentage <= 100)
       );
     ''');
+
+    await db.execute('''
+      CREATE TABLE sales_categories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales (
+        id TEXT PRIMARY KEY,
+        location_id TEXT NOT NULL,
+        amount REAL NOT NULL,
+        category_id TEXT,
+        notes TEXT,
+        transaction_date TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (location_id) REFERENCES locations(id),
+        FOREIGN KEY (category_id) REFERENCES sales_categories(id),
+        CHECK (amount >= 0)
+      );
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sales_location_date '
+      'ON sales(location_id, transaction_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sales_date '
+      'ON sales(transaction_date);',
+    );
   }
 }

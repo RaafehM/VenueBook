@@ -30,3 +30,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Implement SQLite sale repository + application use cases
 
+### 2025-11-24 — Phase 1: SQLite sale repository
+- Branch: `feature/phase-1-sales-repo` (from `dev`)
+- Scope delivered: SQLite-backed sale repository with date/location queries, schema updates, and integration tests
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Sales application use cases & UI
+
