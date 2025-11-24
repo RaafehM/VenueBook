@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:venuebook/application/providers/account_owner_providers.dart';
+import 'package:venuebook/application/providers/expense_providers.dart';
+import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/domain/entities/expense_type.dart';
+import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/owner_withdrawal.dart';
+import 'package:venuebook/domain/entities/ownership_share.dart';
+import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
+import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
+
+import '../../../support/in_memory_expense_repository.dart';
+import '../../../support/in_memory_expense_type_repository.dart';
+import '../../../support/in_memory_location_repository.dart';
+import '../../../support/in_memory_owner_withdrawal_repository.dart';
+import '../../../support/in_memory_sale_repository.dart';
+
+void main() {
+  testWidgets('DashboardScreen renders summary cards and transactions', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final locationRepository = InMemoryLocationRepository();
+    final saleRepository = InMemorySaleRepository();
+    final expenseRepository = InMemoryExpenseRepository();
+    final expenseTypeRepository = InMemoryExpenseTypeRepository([
+      ExpenseType(
+        id: 'salary',
+        name: 'Salary',
+        createdAt: DateTime.utc(2025, 1, 1),
+        updatedAt: DateTime.utc(2025, 1, 1),
+      ),
+    ]);
+    final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
+
+    await locationRepository.seed(_location(id: 'loc-1', name: 'Main Cafe'));
+
+    await saleRepository.seed(
+      _sale(
+        id: 'sale-1',
+        amount: 5000,
+        date: now.subtract(const Duration(days: 1)),
+      ),
+    );
+
+    await expenseRepository.seed(
+      _expense(
+        id: 'expense-1',
+        amount: 1500,
+        typeId: 'salary',
+        date: now.subtract(const Duration(days: 1)),
+      ),
+    );
+
+    await withdrawalRepository.seed(
+      _withdrawal(
+        id: 'wd-1',
+        amount: 500,
+        date: now.subtract(const Duration(days: 1)),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          locationRepositoryProvider.overrideWithValue(locationRepository),
+          saleRepositoryProvider.overrideWithValue(saleRepository),
+          expenseRepositoryProvider.overrideWithValue(expenseRepository),
+          expenseTypeRepositoryProvider.overrideWithValue(
+            expenseTypeRepository,
+          ),
+          ownerWithdrawalRepositoryProvider.overrideWithValue(
+            withdrawalRepository,
+          ),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dashboard'), findsWidgets);
+    expect(find.text('Total Sales'), findsWidgets);
+    expect(find.text('Add Sale'), findsOneWidget);
+    expect(find.text('Add Expense'), findsOneWidget);
+    final scrollableFinder = find
+        .descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final expenseBreakdownFinder = find.text('Expense Breakdown');
+    await tester.scrollUntilVisible(
+      expenseBreakdownFinder,
+      200,
+      scrollable: scrollableFinder,
+    );
+
+    final recentTransactionsFinder = find.text('Recent Transactions');
+    await tester.scrollUntilVisible(
+      recentTransactionsFinder,
+      200,
+      scrollable: scrollableFinder,
+    );
+
+    final saleRowFinder = find.text('Main Cafe · Sale');
+    await tester.scrollUntilVisible(
+      saleRowFinder,
+      200,
+      scrollable: scrollableFinder,
+    );
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    final summary = container.read(dashboardControllerProvider).summary;
+    expect(summary.totalSales, closeTo(5000, 0.001));
+    expect(summary.totalExpenses, closeTo(1500, 0.001));
+    expect(summary.totalWithdrawals, closeTo(500, 0.001));
+  });
+}
+
+Location _location({required String id, required String name}) {
+  final now = DateTime.now();
+  return Location(
+    id: id,
+    name: name,
+    description: null,
+    createdAt: now,
+    updatedAt: now,
+    ownershipShares: [
+      OwnershipShare(
+        id: '$id-share',
+        locationId: id,
+        ownerName: 'Owner',
+        sharePercentage: 100,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ],
+  );
+}
+
+Sale _sale({
+  required String id,
+  required double amount,
+  required DateTime date,
+}) {
+  final timestamp = DateTime.now();
+  return Sale(
+    id: id,
+    locationId: 'loc-1',
+    amount: amount,
+    categoryId: null,
+    notes: 'Busy day',
+    transactionDate: date,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  );
+}
+
+Expense _expense({
+  required String id,
+  required double amount,
+  required String typeId,
+  required DateTime date,
+}) {
+  final timestamp = DateTime.now();
+  return Expense(
+    id: id,
+    locationId: 'loc-1',
+    expenseTypeId: typeId,
+    amount: amount,
+    description: 'Payroll',
+    transactionDate: date,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  );
+}
+
+OwnerWithdrawal _withdrawal({
+  required String id,
+  required double amount,
+  required DateTime date,
+}) {
+  final timestamp = DateTime.now();
+  return OwnerWithdrawal(
+    id: id,
+    accountOwnerId: 'owner-1',
+    amount: amount,
+    purpose: 'Personal',
+    withdrawalDate: date,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  );
+}

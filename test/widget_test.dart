@@ -16,9 +16,7 @@ import 'support/in_memory_owner_withdrawal_repository.dart';
 import 'support/in_memory_sale_repository.dart';
 
 void main() {
-  testWidgets('renders location management shell with empty state', (
-    tester,
-  ) async {
+  testWidgets('renders dashboard shell with quick actions', (tester) async {
     final repository = InMemoryLocationRepository();
     final saleRepository = InMemorySaleRepository();
     final expenseRepository = InMemoryExpenseRepository();
@@ -51,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBar), findsOneWidget);
-    expect(find.text('Location Management'), findsOneWidget);
-    expect(find.text('No locations yet'), findsOneWidget);
+    expect(find.text('Add Sale'), findsOneWidget);
+    expect(find.text('Add Expense'), findsOneWidget);
   });
 }

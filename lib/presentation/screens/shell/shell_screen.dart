@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_management_screen.dart';
+import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
@@ -30,6 +31,11 @@ class _ShellScreenState extends State<ShellScreen> {
             labelType: NavigationRailLabelType.selected,
             destinations: const [
               NavigationRailDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard),
+                label: Text('Dashboard'),
+              ),
+              NavigationRailDestination(
                 icon: Icon(Icons.store_outlined),
                 selectedIcon: Icon(Icons.store),
                 label: Text('Locations'),
@@ -56,6 +62,7 @@ class _ShellScreenState extends State<ShellScreen> {
             child: IndexedStack(
               index: _index,
               children: const [
+                DashboardScreen(),
                 LocationManagementScreen(),
                 SalesManagementScreen(),
                 ExpensesManagementScreen(),
