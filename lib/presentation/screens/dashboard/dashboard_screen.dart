@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
@@ -9,6 +10,9 @@ import 'package:venuebook/presentation/screens/expenses/expenses_management_scre
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
+import 'package:venuebook/presentation/widgets/charts/category_breakdown_pie_chart.dart';
+import 'package:venuebook/presentation/widgets/charts/profit_by_location_bar_chart.dart';
+import 'package:venuebook/presentation/widgets/charts/sales_expense_line_chart.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -87,6 +91,15 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   _SummaryGrid(summary: state.summary),
+                  const SizedBox(height: 24),
+                  _DashboardCharts(
+                    state: state,
+                    onChartSelected: controller.selectChart,
+                    onTrendPointSelected: controller.highlightTrendPoint,
+                    onLocationSelected: controller.highlightLocationEntry,
+                    onExpenseSliceSelected: controller.highlightExpenseSlice,
+                    onSalesSliceSelected: controller.highlightSalesSlice,
+                  ),
                   const SizedBox(height: 24),
                   _ExpenseBreakdownCard(entries: state.expenseBreakdown),
                   const SizedBox(height: 24),
@@ -607,6 +620,283 @@ class _SummaryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DashboardCharts extends StatelessWidget {
+  const _DashboardCharts({
+    required this.state,
+    required this.onChartSelected,
+    required this.onTrendPointSelected,
+    required this.onLocationSelected,
+    required this.onExpenseSliceSelected,
+    required this.onSalesSliceSelected,
+  });
+
+  final DashboardState state;
+  final ValueChanged<DashboardChartType> onChartSelected;
+  final ValueChanged<SalesExpenseTrendPoint?> onTrendPointSelected;
+  final ValueChanged<LocationProfitChartEntry?> onLocationSelected;
+  final ValueChanged<CategoryBreakdownSlice?> onExpenseSliceSelected;
+  final ValueChanged<CategoryBreakdownSlice?> onSalesSliceSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chart = _buildChart();
+    final summaryRows = _buildSummaryRows();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Analytics', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: DashboardChartType.values
+                  .map(
+                    (type) => ChoiceChip(
+                      label: Text(_labelFor(type)),
+                      selected: state.selectedChart == type,
+                      onSelected: (_) => onChartSelected(type),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 16),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: chart,
+            ),
+            const SizedBox(height: 16),
+            _ChartSummaryTable(rows: summaryRows),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChart() {
+    switch (state.selectedChart) {
+      case DashboardChartType.salesVsExpenses:
+        return SalesExpenseLineChart(
+          key: const ValueKey('sales-expense-chart'),
+          points: state.chartData.salesExpenseTrend,
+          onPointSelected: onTrendPointSelected,
+        );
+      case DashboardChartType.profitByLocation:
+        return ProfitByLocationBarChart(
+          key: const ValueKey('location-profit-chart'),
+          entries: state.chartData.locationProfits,
+          onBarSelected: onLocationSelected,
+        );
+      case DashboardChartType.expenseBreakdown:
+        return ExpenseBreakdownPieChart(
+          key: const ValueKey('expense-breakdown-chart'),
+          slices: state.chartData.expenseBreakdown,
+          onSliceSelected: onExpenseSliceSelected,
+        );
+      case DashboardChartType.salesBreakdown:
+        return SalesBreakdownPieChart(
+          key: const ValueKey('sales-breakdown-chart'),
+          slices: state.chartData.salesBreakdown,
+          onSliceSelected: onSalesSliceSelected,
+        );
+    }
+  }
+
+  List<_ChartSummaryRow> _buildSummaryRows() {
+    switch (state.selectedChart) {
+      case DashboardChartType.salesVsExpenses:
+        final data = state.chartData;
+        final highlight = state.highlightedTrendPoint;
+        final rows = <_ChartSummaryRow>[
+          _ChartSummaryRow(
+            label: 'Total Sales',
+            value: _formatCurrency(data.totalSales),
+          ),
+          _ChartSummaryRow(
+            label: 'Total Expenses',
+            value: _formatCurrency(data.totalExpenses),
+          ),
+          _ChartSummaryRow(
+            label: 'Net Profit',
+            value: _formatCurrency(data.netProfit),
+          ),
+        ];
+        if (highlight != null) {
+          rows.insert(
+            0,
+            _ChartSummaryRow(
+              label: 'Selected ${_formatDate(highlight.date)}',
+              value: 'Sales ${_formatCurrency(highlight.totalSales)}',
+              secondary:
+                  'Expenses ${_formatCurrency(highlight.totalExpenses)} · '
+                  'Profit ${_formatCurrency(highlight.profit)}',
+            ),
+          );
+        }
+        return rows;
+      case DashboardChartType.profitByLocation:
+        final entries = state.chartData.locationProfits;
+        final target =
+            state.highlightedLocationEntry ??
+            (entries.isNotEmpty ? entries.first : null);
+        final rows = <_ChartSummaryRow>[];
+        if (target != null) {
+          rows.add(
+            _ChartSummaryRow(
+              label: state.highlightedLocationEntry != null
+                  ? 'Selected Location'
+                  : 'Top Location',
+              value:
+                  '${target.locationName}: ${_formatCurrency(target.netProfit)}',
+              secondary:
+                  'Sales ${_formatCurrency(target.totalSales)} · '
+                  'Expenses ${_formatCurrency(target.totalExpenses)}',
+            ),
+          );
+        }
+        rows.add(
+          _ChartSummaryRow(
+            label: 'Locations Tracked',
+            value: entries.length.toString(),
+          ),
+        );
+        return rows;
+      case DashboardChartType.expenseBreakdown:
+      case DashboardChartType.salesBreakdown:
+        final isExpense =
+            state.selectedChart == DashboardChartType.expenseBreakdown;
+        final slices = isExpense
+            ? state.chartData.expenseBreakdown
+            : state.chartData.salesBreakdown;
+        final total = isExpense
+            ? state.chartData.totalExpenses
+            : state.chartData.totalSales;
+        final highlight = isExpense
+            ? state.highlightedExpenseSlice
+            : state.highlightedSalesSlice;
+        final fallback = slices.isNotEmpty ? slices.first : null;
+        final target = highlight ?? fallback;
+        final rows = <_ChartSummaryRow>[];
+        if (target != null) {
+          final percentage = total == 0 ? 0 : (target.amount / total) * 100;
+          rows.add(
+            _ChartSummaryRow(
+              label: state.selectedChart == DashboardChartType.expenseBreakdown
+                  ? 'Top Expense'
+                  : 'Top Category',
+              value: '${target.label}: ${_formatCurrency(target.amount)}',
+              secondary: '${percentage.toStringAsFixed(1)}% of total',
+            ),
+          );
+        }
+        rows.add(
+          _ChartSummaryRow(
+            label: 'Categories',
+            value: slices.length.toString(),
+          ),
+        );
+        rows.add(
+          _ChartSummaryRow(label: 'Total', value: _formatCurrency(total)),
+        );
+        return rows;
+    }
+  }
+
+  String _labelFor(DashboardChartType type) {
+    switch (type) {
+      case DashboardChartType.salesVsExpenses:
+        return 'Sales vs Expenses';
+      case DashboardChartType.profitByLocation:
+        return 'Profit by Location';
+      case DashboardChartType.expenseBreakdown:
+        return 'Expense Breakdown';
+      case DashboardChartType.salesBreakdown:
+        return 'Sales by Category';
+    }
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/'
+      '${date.year}';
+}
+
+class _ChartSummaryTable extends StatelessWidget {
+  const _ChartSummaryTable({required this.rows});
+
+  final List<_ChartSummaryRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) {
+      return const Text('No data available for the selected chart.');
+    }
+    final theme = Theme.of(context);
+    return Table(
+      columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: rows
+          .map(
+            (row) => TableRow(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 4,
+                  ),
+                  child: Text(
+                    row.label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 4,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(row.value, style: theme.textTheme.bodyMedium),
+                      if (row.secondary != null)
+                        Text(
+                          row.secondary!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.textTheme.bodySmall?.color
+                                ?.withOpacity(0.7),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class _ChartSummaryRow {
+  const _ChartSummaryRow({
+    required this.label,
+    required this.value,
+    this.secondary,
+  });
+
+  final String label;
+  final String value;
+  final String? secondary;
 }
 
 class _QuickActions extends StatelessWidget {

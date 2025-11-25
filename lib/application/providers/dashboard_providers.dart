@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/services/profit_calculator_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 
@@ -6,6 +7,7 @@ import 'account_owner_providers.dart';
 import 'expense_providers.dart';
 import 'location_providers.dart';
 import 'sale_providers.dart';
+import 'sales_category_providers.dart';
 
 final getTotalSalesForPeriodUseCaseProvider =
     Provider<GetTotalSalesForPeriodUseCase>((ref) {
@@ -61,5 +63,17 @@ final profitCalculatorServiceProvider = Provider<ProfitCalculatorService>((
     expenseRepository: ref.watch(expenseRepositoryProvider),
     ownerWithdrawalRepository: ref.watch(ownerWithdrawalRepositoryProvider),
     locationRepository: ref.watch(locationRepositoryProvider),
+  );
+});
+
+final chartDataServiceProvider = Provider<ChartDataService>((ref) {
+  return ChartDataService(
+    getSalesByDateRangeUseCase: ref.watch(getSalesByDateRangeUseCaseProvider),
+    getExpensesByDateRangeUseCase: ref.watch(
+      getExpensesByDateRangeUseCaseProvider,
+    ),
+    getExpenseBreakdownUseCase: ref.watch(getExpenseBreakdownUseCaseProvider),
+    getLocationsUseCase: ref.watch(getLocationsUseCaseProvider),
+    getSalesCategoriesUseCase: ref.watch(getSalesCategoriesUseCaseProvider),
   );
 });

@@ -137,6 +137,13 @@ void main() {
     expect(find.text('Total Sales'), findsWidgets);
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Analytics'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Sales vs Expenses'), findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DashboardScreen)),
