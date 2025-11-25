@@ -11,6 +11,7 @@ class LocationDetailsPanel extends StatelessWidget {
     this.isCompact = false,
     this.onEdit,
     this.onArchive,
+    this.onViewReport,
   });
 
   final Location? location;
@@ -18,6 +19,7 @@ class LocationDetailsPanel extends StatelessWidget {
   final bool isCompact;
   final VoidCallback? onEdit;
   final VoidCallback? onArchive;
+  final VoidCallback? onViewReport;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +76,12 @@ class LocationDetailsPanel extends StatelessWidget {
                 icon: const Icon(Icons.archive_outlined),
                 label: const Text('Archive'),
               ),
+              if (onViewReport != null)
+                OutlinedButton.icon(
+                  onPressed: isProcessing ? null : onViewReport,
+                  icon: const Icon(Icons.insights_outlined),
+                  label: const Text('View report'),
+                ),
             ],
           ),
         ],

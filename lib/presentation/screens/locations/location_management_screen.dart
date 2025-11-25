@@ -7,6 +7,7 @@ import 'package:venuebook/presentation/screens/locations/location_controller.dar
 import 'package:venuebook/presentation/screens/locations/widgets/location_details_panel.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_form_dialog.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_list_view.dart';
+import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
 
 class LocationManagementScreen extends ConsumerWidget {
   const LocationManagementScreen({super.key});
@@ -79,6 +80,12 @@ class LocationManagementScreen extends ConsumerWidget {
                                   controller,
                                   state.selectedLocation!,
                                 ),
+                          onViewReport: state.selectedLocation == null
+                              ? null
+                              : () => _openLocationReport(
+                                  context,
+                                  state.selectedLocation!,
+                                ),
                         ),
                       ),
                     ],
@@ -114,6 +121,12 @@ class LocationManagementScreen extends ConsumerWidget {
                             : () => _handleArchiveLocation(
                                 context,
                                 controller,
+                                state.selectedLocation!,
+                              ),
+                        onViewReport: state.selectedLocation == null
+                            ? null
+                            : () => _openLocationReport(
+                                context,
                                 state.selectedLocation!,
                               ),
                       ),
@@ -231,6 +244,17 @@ class LocationManagementScreen extends ConsumerWidget {
     } else if (result.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(result.error!)));
     }
+  }
+
+  Future<void> _openLocationReport(
+    BuildContext context,
+    Location location,
+  ) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LocationReportScreen(initialLocationId: location.id),
+      ),
+    );
   }
 }
 

@@ -89,20 +89,20 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Widget tests
 
 ### 5. Location-Specific Reports
-- [ ] Create location report use cases (application layer)
-  - [ ] Get location sales for period
-  - [ ] Get location expenses for period
-  - [ ] Get location profit for period
-  - [ ] Get location profit breakdown by owner
-- [ ] Build location report UI (presentation layer)
-  - [ ] Location report screen
-  - [ ] Sales summary for location
-  - [ ] Expenses summary for location
-  - [ ] Profit summary for location
-  - [ ] Ownership share profit distribution
-- [ ] Write tests
-  - [ ] Unit tests for location calculations
-  - [ ] Widget tests
+- [x] Create location report use cases (application layer)
+  - [x] Get location sales for period
+  - [x] Get location expenses for period
+  - [x] Get location profit for period
+  - [x] Get location profit breakdown by owner
+- [x] Build location report UI (presentation layer)
+  - [x] Location report screen
+  - [x] Sales summary for location
+  - [x] Expenses summary for location
+  - [x] Profit summary for location
+  - [x] Ownership share profit distribution
+- [x] Write tests
+  - [x] Unit tests for location calculations
+  - [x] Widget tests
 
 ### 6. Profit Calculation with Ownership Share Distribution
 - [ ] Enhance profit calculator (application layer)
