@@ -49,6 +49,7 @@ class ExpensesManagementScreen extends ConsumerWidget {
           Expanded(
             child: ExpensesHistoryView(
               expenses: state.expenses,
+              groupByType: state.groupByType,
               isLoading: state.isLoading,
               locationNameResolver: state.locationNameFor,
               typeNameResolver: state.expenseTypeNameFor,
@@ -247,6 +248,13 @@ class _ExpensesFilters extends StatelessWidget {
               selected: {state.sortDirection},
               onSelectionChanged: (selection) {
                 controller.setSortDirection(selection.first);
+              },
+            ),
+            FilterChip(
+              label: const Text('Group by Type'),
+              selected: state.groupByType,
+              onSelected: (selected) {
+                controller.toggleGrouping(selected);
               },
             ),
             TextButton.icon(

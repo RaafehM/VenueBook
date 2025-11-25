@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "venuebook" "\0"
+            VALUE "CompanyName", "com.venuebook" "\0"
+            VALUE "FileDescription", "VenueBook Application" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "venuebook" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2025 com.venuebook. All rights reserved." "\0"
             VALUE "OriginalFilename", "venuebook.exe" "\0"
-            VALUE "ProductName", "venuebook" "\0"
+            VALUE "ProductName", "VenueBook" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

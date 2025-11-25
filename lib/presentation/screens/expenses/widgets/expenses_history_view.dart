@@ -10,6 +10,7 @@ class ExpensesHistoryView extends StatelessWidget {
     required this.isLoading,
     required this.onEdit,
     required this.onDelete,
+    this.groupByType = false,
     this.locationNameResolver,
     this.typeNameResolver,
   });
@@ -18,6 +19,7 @@ class ExpensesHistoryView extends StatelessWidget {
   final bool isLoading;
   final ExpenseCallback onEdit;
   final ExpenseCallback onDelete;
+  final bool groupByType;
   final String? Function(String id)? locationNameResolver;
   final String? Function(String id)? typeNameResolver;
 
@@ -30,71 +32,166 @@ class ExpensesHistoryView extends StatelessWidget {
       return const _EmptyExpensesState();
     }
 
+    if (groupByType) {
+      return _GroupedExpensesList(
+        expenses: expenses,
+        onEdit: onEdit,
+        onDelete: onDelete,
+        locationNameResolver: locationNameResolver,
+        typeNameResolver: typeNameResolver,
+      );
+    }
+
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: expenses.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final expense = expenses[index];
-        final locationName =
-            locationNameResolver?.call(expense.locationId) ??
-            expense.locationId;
-        final typeName =
-            typeNameResolver?.call(expense.expenseTypeId) ??
-            expense.expenseTypeId;
-        return Card(
-          child: ListTile(
-            title: Text(
-              '$locationName · $typeName',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _formatDate(expense.transactionDate),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    expense.description,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _formatCurrency(expense.amount),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(width: 12),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Edit expense',
-                  onPressed: () => onEdit(expense),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Delete expense',
-                  onPressed: () => onDelete(expense),
-                ),
-              ],
-            ),
-          ),
+        return _ExpenseCard(
+          expense: expenses[index],
+          onEdit: onEdit,
+          onDelete: onDelete,
+          locationNameResolver: locationNameResolver,
+          typeNameResolver: typeNameResolver,
         );
       },
     );
   }
+}
 
-  String _formatDate(DateTime date) =>
-      date.toLocal().toString().split(' ').first;
+class _ExpenseCard extends StatelessWidget {
+  const _ExpenseCard({
+    required this.expense,
+    required this.onEdit,
+    required this.onDelete,
+    this.locationNameResolver,
+    this.typeNameResolver,
+  });
 
-  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+  final Expense expense;
+  final ExpenseCallback onEdit;
+  final ExpenseCallback onDelete;
+  final String? Function(String id)? locationNameResolver;
+  final String? Function(String id)? typeNameResolver;
+
+  @override
+  Widget build(BuildContext context) {
+    final locationName =
+        locationNameResolver?.call(expense.locationId) ?? expense.locationId;
+    final typeName =
+        typeNameResolver?.call(expense.expenseTypeId) ?? expense.expenseTypeId;
+
+    return Card(
+      child: ListTile(
+        title: Text(
+          '$locationName · $typeName',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              expense.transactionDate.toLocal().toString().split(' ').first,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                expense.description,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${expense.amount.toStringAsFixed(2)} AED',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(width: 12),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit expense',
+              onPressed: () => onEdit(expense),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete expense',
+              onPressed: () => onDelete(expense),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupedExpensesList extends StatelessWidget {
+  const _GroupedExpensesList({
+    required this.expenses,
+    required this.onEdit,
+    required this.onDelete,
+    this.locationNameResolver,
+    this.typeNameResolver,
+  });
+
+  final List<Expense> expenses;
+  final ExpenseCallback onEdit;
+  final ExpenseCallback onDelete;
+  final String? Function(String id)? locationNameResolver;
+  final String? Function(String id)? typeNameResolver;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String, List<Expense>>{};
+    for (final expense in expenses) {
+      final typeName =
+          typeNameResolver?.call(expense.expenseTypeId) ??
+          expense.expenseTypeId;
+      groups.putIfAbsent(typeName, () => []).add(expense);
+    }
+
+    final sortedKeys = groups.keys.toList()..sort();
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: sortedKeys.length,
+      itemBuilder: (context, index) {
+        final typeName = sortedKeys[index];
+        final groupExpenses = groups[typeName]!;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Text(
+                typeName,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            ...groupExpenses.map(
+              (expense) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _ExpenseCard(
+                  expense: expense,
+                  onEdit: onEdit,
+                  onDelete: onDelete,
+                  locationNameResolver: locationNameResolver,
+                  typeNameResolver: typeNameResolver,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _EmptyExpensesState extends StatelessWidget {

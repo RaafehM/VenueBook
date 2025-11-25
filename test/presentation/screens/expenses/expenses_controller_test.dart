@@ -80,4 +80,20 @@ void main() {
       expect(controller.state.sortDirection, SortDirection.descending);
     });
   });
+
+  group('ExpensesController grouping', () {
+    late ExpensesController controller;
+
+    setUp(() {
+      controller = _buildController();
+    });
+
+    test('toggles grouping state', () {
+      expect(controller.state.groupByType, isFalse);
+      controller.toggleGrouping(true);
+      expect(controller.state.groupByType, isTrue);
+      controller.toggleGrouping(false);
+      expect(controller.state.groupByType, isFalse);
+    });
+  });
 }

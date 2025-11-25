@@ -18,6 +18,7 @@ class ExpensesState {
     required this.locationNames,
     required this.expenseTypeNames,
     required this.sortDirection,
+    this.groupByType = false,
     this.errorMessage,
     this.filterStart,
     this.filterEnd,
@@ -34,6 +35,7 @@ class ExpensesState {
       locationNames: const {},
       expenseTypeNames: const {},
       sortDirection: SortDirection.descending,
+      groupByType: false,
       filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
       filterEnd: rangeEndUtc(now),
     );
@@ -45,6 +47,7 @@ class ExpensesState {
   final Map<String, String> locationNames;
   final Map<String, String> expenseTypeNames;
   final SortDirection sortDirection;
+  final bool groupByType;
   final String? errorMessage;
   final DateTime? filterStart;
   final DateTime? filterEnd;
@@ -58,6 +61,7 @@ class ExpensesState {
     Map<String, String>? locationNames,
     Map<String, String>? expenseTypeNames,
     SortDirection? sortDirection,
+    bool? groupByType,
     String? errorMessage,
     bool clearError = false,
     DateTime? filterStart,
@@ -72,6 +76,7 @@ class ExpensesState {
       locationNames: locationNames ?? this.locationNames,
       expenseTypeNames: expenseTypeNames ?? this.expenseTypeNames,
       sortDirection: sortDirection ?? this.sortDirection,
+      groupByType: groupByType ?? this.groupByType,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       filterStart: filterStart ?? this.filterStart,
       filterEnd: filterEnd ?? this.filterEnd,
@@ -215,6 +220,10 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     }
     final sorted = _sortExpenses(state.expenses, direction: direction);
     state = state.copyWith(sortDirection: direction, expenses: sorted);
+  }
+
+  void toggleGrouping(bool value) {
+    state = state.copyWith(groupByType: value);
   }
 
   void dismissError() {
