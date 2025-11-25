@@ -8,6 +8,7 @@ import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
@@ -25,6 +26,7 @@ import '../../../support/in_memory_location_repository.dart';
 import '../../../support/in_memory_missed_day_notification_repository.dart';
 import '../../../support/in_memory_owner_withdrawal_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
+import '../../../support/in_memory_sales_category_repository.dart';
 
 void main() {
   testWidgets('DashboardScreen renders summary cards and transactions', (
@@ -86,6 +88,8 @@ void main() {
 
     final appSettings = _FakeAppSettingsRepository();
 
+    final salesCategoryRepository = InMemorySalesCategoryRepository();
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -98,6 +102,9 @@ void main() {
           ),
           ownerWithdrawalRepositoryProvider.overrideWithValue(
             withdrawalRepository,
+          ),
+          salesCategoryRepositoryProvider.overrideWithValue(
+            salesCategoryRepository,
           ),
           missedDayNotificationRepositoryProvider.overrideWithValue(
             missedNotificationRepository,

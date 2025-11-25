@@ -7,6 +7,7 @@ import 'package:venuebook/application/providers/backup_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
+import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/providers/app_settings_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
@@ -23,6 +24,7 @@ import 'support/in_memory_account_owner_repository.dart';
 import 'support/in_memory_location_repository.dart';
 import 'support/in_memory_owner_withdrawal_repository.dart';
 import 'support/in_memory_sale_repository.dart';
+import 'support/in_memory_sales_category_repository.dart';
 import 'support/in_memory_missed_day_notification_repository.dart';
 
 void main() {
@@ -40,6 +42,7 @@ void main() {
         InMemoryMissedDayNotificationRepository();
     final backupRepository = _MemoryBackupRepository();
     final backupService = _FakeBackupService();
+    final salesCategoryRepository = InMemorySalesCategoryRepository();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -58,6 +61,9 @@ void main() {
           ),
           missedDayNotificationRepositoryProvider.overrideWithValue(
             missedNotificationRepository,
+          ),
+          salesCategoryRepositoryProvider.overrideWithValue(
+            salesCategoryRepository,
           ),
           missedDayDetectionServiceProvider.overrideWithValue(
             MissedDayDetectionService(

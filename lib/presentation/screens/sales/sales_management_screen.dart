@@ -67,6 +67,7 @@ class SalesManagementScreen extends ConsumerWidget {
     final result = await showSaleFormDialog(
       context: context,
       locationNames: state.locationNames,
+      categoryNames: state.categoryNames,
     );
     if (result != null) {
       await controller.createSale(result);
@@ -83,6 +84,7 @@ class SalesManagementScreen extends ConsumerWidget {
       context: context,
       initialSale: sale,
       locationNames: state.locationNames,
+      categoryNames: state.categoryNames,
     );
     if (result != null) {
       await controller.updateSale(sale.id, result);

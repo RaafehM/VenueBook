@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
@@ -10,12 +11,14 @@ import 'package:venuebook/presentation/screens/sales/sales_management_screen.dar
 
 import '../../../support/in_memory_location_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
+import '../../../support/in_memory_sales_category_repository.dart';
 
 void main() {
   group('SalesManagementScreen', () {
     testWidgets('shows empty state when no sales exist', (tester) async {
       final saleRepository = InMemorySaleRepository();
       final locationRepository = InMemoryLocationRepository();
+      final salesCategoryRepository = InMemorySalesCategoryRepository();
       await locationRepository.seed(_location('loc-1', 'Downtown'));
 
       await tester.pumpWidget(
@@ -23,6 +26,9 @@ void main() {
           overrides: [
             saleRepositoryProvider.overrideWithValue(saleRepository),
             locationRepositoryProvider.overrideWithValue(locationRepository),
+            salesCategoryRepositoryProvider.overrideWithValue(
+              salesCategoryRepository,
+            ),
           ],
           child: const MaterialApp(home: SalesManagementScreen()),
         ),
@@ -39,6 +45,7 @@ void main() {
     testWidgets('renders list of sales', (tester) async {
       final saleRepository = InMemorySaleRepository();
       final locationRepository = InMemoryLocationRepository();
+      final salesCategoryRepository = InMemorySalesCategoryRepository();
       await locationRepository.seed(_location('loc-1', 'Downtown'));
       await saleRepository.seed(
         Sale(
@@ -56,6 +63,9 @@ void main() {
           overrides: [
             saleRepositoryProvider.overrideWithValue(saleRepository),
             locationRepositoryProvider.overrideWithValue(locationRepository),
+            salesCategoryRepositoryProvider.overrideWithValue(
+              salesCategoryRepository,
+            ),
           ],
           child: const MaterialApp(home: SalesManagementScreen()),
         ),

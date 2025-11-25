@@ -36,7 +36,7 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Add location screen with ownership shares form
   - [x] Edit location screen
   - [x] Location details screen with ownership breakdown
-- [ ] Write tests
+- [x] Write tests
   - [x] Unit tests for use cases
   - [x] Integration tests for repository
   - [x] Widget tests for UI

@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
+import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
@@ -15,6 +17,7 @@ class SalesState {
     required this.isLoading,
     required this.isSaving,
     required this.locationNames,
+    required this.categoryNames,
     required this.sortDirection,
     this.errorMessage,
     this.filterStart,
@@ -29,6 +32,7 @@ class SalesState {
       isLoading: false,
       isSaving: false,
       locationNames: const {},
+      categoryNames: const {},
       sortDirection: SortDirection.descending,
       filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
       filterEnd: rangeEndUtc(now),
@@ -39,6 +43,7 @@ class SalesState {
   final bool isLoading;
   final bool isSaving;
   final Map<String, String> locationNames;
+  final Map<String, String> categoryNames;
   final SortDirection sortDirection;
   final String? errorMessage;
   final DateTime? filterStart;
@@ -50,6 +55,7 @@ class SalesState {
     bool? isLoading,
     bool? isSaving,
     Map<String, String>? locationNames,
+    Map<String, String>? categoryNames,
     SortDirection? sortDirection,
     String? errorMessage,
     bool clearError = false,
@@ -62,6 +68,7 @@ class SalesState {
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       locationNames: locationNames ?? this.locationNames,
+      categoryNames: categoryNames ?? this.categoryNames,
       sortDirection: sortDirection ?? this.sortDirection,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       filterStart: filterStart ?? this.filterStart,
@@ -71,6 +78,7 @@ class SalesState {
   }
 
   String? locationNameFor(String id) => locationNames[id];
+  String? categoryNameFor(String? id) => id != null ? categoryNames[id] : null;
 }
 
 class SalesController extends StateNotifier<SalesState> {
@@ -80,6 +88,7 @@ class SalesController extends StateNotifier<SalesState> {
     required this.deleteSaleUseCase,
     required this.getSalesByDateRangeUseCase,
     required this.locationRepository,
+    required this.getSalesCategoriesUseCase,
     required this.dataRefreshNotifier,
   }) : super(SalesState.initial());
 
@@ -88,6 +97,7 @@ class SalesController extends StateNotifier<SalesState> {
   final DeleteSaleUseCase deleteSaleUseCase;
   final GetSalesByDateRangeUseCase getSalesByDateRangeUseCase;
   final LocationRepository locationRepository;
+  final GetSalesCategoriesUseCase getSalesCategoriesUseCase;
   final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
@@ -113,14 +123,23 @@ class SalesController extends StateNotifier<SalesState> {
       final locations = await locationRepository.fetchLocations(
         includeInactive: true,
       );
-      final names = {
+      final locationNames = {
         for (final location in locations) location.id: location.name,
       };
+      final categoriesResult =
+          await getSalesCategoriesUseCase.execute(includeInactive: false);
+      final categoryNames = categoriesResult.isSuccess
+          ? {
+              for (final category in categoriesResult.data!)
+                category.id: category.name,
+            }
+          : <String, String>{};
       state = state.copyWith(
         sales: _sortSales(result.data!),
         isLoading: false,
         isSaving: false,
-        locationNames: names,
+        locationNames: locationNames,
+        categoryNames: categoryNames,
       );
     } else {
       state = state.copyWith(
@@ -216,6 +235,7 @@ final salesControllerProvider =
           getSalesByDateRangeUseCaseProvider,
         ),
         locationRepository: ref.watch(locationRepositoryProvider),
+        getSalesCategoriesUseCase: ref.watch(getSalesCategoriesUseCaseProvider),
         dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(controller.ensureLoaded);
