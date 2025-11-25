@@ -1,0 +1,172 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:venuebook/application/dashboard/chart_data_service.dart';
+
+import 'chart_empty_view.dart';
+
+class ProfitByLocationBarChart extends StatelessWidget {
+  const ProfitByLocationBarChart({
+    super.key,
+    required this.entries,
+    this.height = 320,
+    this.onBarSelected,
+  });
+
+  final List<LocationProfitChartEntry> entries;
+  final double height;
+  final ValueChanged<LocationProfitChartEntry?>? onBarSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty) {
+      return const ChartEmptyView(
+        message: 'No location data available for this range.',
+      );
+    }
+    final theme = Theme.of(context);
+    var maxValue = entries.first.netProfit;
+    var minValue = entries.first.netProfit;
+    for (final entry in entries.skip(1)) {
+      maxValue = math.max(maxValue, entry.netProfit);
+      minValue = math.min(minValue, entry.netProfit);
+    }
+    final maxY = maxValue <= 0 ? 100.0 : maxValue * 1.15;
+    final minY = minValue >= 0 ? 0.0 : minValue * 1.1;
+
+    return SizedBox(
+      height: height,
+      child: BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          minY: minY,
+          maxY: maxY,
+          barGroups: _buildGroups(theme),
+          gridData: FlGridData(
+            show: true,
+            drawHorizontalLine: true,
+            horizontalInterval: math.max((maxY - minY).abs() / 4, 1),
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+              strokeWidth: 0.8,
+            ),
+          ),
+          borderData: FlBorderData(
+            show: true,
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+            ),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 52,
+                getTitlesWidget: (value, meta) => SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  child: Text(
+                    value.toStringAsFixed(0),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 48,
+                getTitlesWidget: (value, meta) {
+                  final index = value.toInt();
+                  if (index < 0 || index >= entries.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return SideTitleWidget(
+                    axisSide: meta.axisSide,
+                    space: 12,
+                    child: Text(
+                      _abbreviate(entries[index].locationName),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barTouchData: BarTouchData(
+            enabled: true,
+            touchCallback: (event, response) {
+              if (!event.isInterestedForInteractions ||
+                  response?.spot == null) {
+                onBarSelected?.call(null);
+                return;
+              }
+              final index = response!.spot!.touchedBarGroupIndex;
+              if (index >= 0 && index < entries.length) {
+                onBarSelected?.call(entries[index]);
+              }
+            },
+            touchTooltipData: BarTouchTooltipData(
+              tooltipBgColor: theme.colorScheme.surfaceVariant,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                final entry = entries[groupIndex];
+                final value = entry.netProfit;
+                return BarTooltipItem(
+                  '${entry.locationName}\n${value.toStringAsFixed(2)}',
+                  theme.textTheme.bodyMedium!,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<BarChartGroupData> _buildGroups(ThemeData theme) {
+    return List<BarChartGroupData>.generate(entries.length, (index) {
+      final entry = entries[index];
+      final positive = entry.netProfit >= 0;
+      final color = positive
+          ? theme.colorScheme.primary
+          : theme.colorScheme.error;
+      return BarChartGroupData(
+        x: index,
+        barRods: [
+          BarChartRodData(
+            toY: entry.netProfit,
+            color: color,
+            width: 18,
+            borderRadius: positive
+                ? const BorderRadius.only(
+                    topLeft: Radius.circular(6),
+                    topRight: Radius.circular(6),
+                  )
+                : const BorderRadius.only(
+                    bottomLeft: Radius.circular(6),
+                    bottomRight: Radius.circular(6),
+                  ),
+            backDrawRodData: BackgroundBarChartRodData(
+              show: true,
+              toY: 0,
+              color: theme.colorScheme.secondary.withOpacity(0.15),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  String _abbreviate(String name) {
+    if (name.length <= 10) {
+      return name;
+    }
+    return '${name.substring(0, 9)}…';
+  }
+}

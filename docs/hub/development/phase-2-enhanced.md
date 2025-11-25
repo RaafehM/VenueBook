@@ -59,20 +59,20 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Widget tests for attachment UI
 
 ### 3. Enhanced Dashboard with Charts
-- [ ] Integrate fl_chart library
-- [ ] Create chart data preparation service (application layer)
-- [ ] Build chart components (presentation layer)
-  - [ ] Line chart: Sales vs Expenses over time
-  - [ ] Bar chart: Profit by location
-  - [ ] Pie chart: Expense breakdown by type
-  - [ ] Pie chart: Sales breakdown by category
-- [ ] Add charts to dashboard
-  - [ ] Toggle between chart types
-  - [ ] Interactive charts (tap/click for details)
-  - [ ] Numerical data table below charts
-- [ ] Write tests
-  - [ ] Unit tests for chart data preparation
-  - [ ] Widget tests for chart components
+- [x] Integrate fl_chart library
+- [x] Create chart data preparation service (application layer)
+- [x] Build chart components (presentation layer)
+  - [x] Line chart: Sales vs Expenses over time
+  - [x] Bar chart: Profit by location
+  - [x] Pie chart: Expense breakdown by type
+  - [x] Pie chart: Sales breakdown by category
+- [x] Add charts to dashboard
+  - [x] Toggle between chart types
+  - [x] Interactive charts (tap/click for details)
+  - [x] Numerical data table below charts
+- [x] Write tests
+  - [x] Unit tests for chart data preparation
+  - [x] Widget tests for chart components
 
 ### 4. Expense Breakdown Views
 - [ ] Create expense breakdown use cases (application layer)

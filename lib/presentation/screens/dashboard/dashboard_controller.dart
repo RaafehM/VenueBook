@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/controllers/notification_settings_controller.dart';
+import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
@@ -27,6 +28,12 @@ class DashboardState {
     required this.locationNames,
     required this.expenseTypeNames,
     required this.missedDayNotifications,
+    required this.chartData,
+    required this.selectedChart,
+    this.highlightedTrendPoint,
+    this.highlightedLocationEntry,
+    this.highlightedExpenseSlice,
+    this.highlightedSalesSlice,
     this.errorMessage,
   });
 
@@ -41,6 +48,12 @@ class DashboardState {
     locationNames: const {},
     expenseTypeNames: const {},
     missedDayNotifications: const [],
+    chartData: DashboardChartData.empty(),
+    selectedChart: DashboardChartType.salesVsExpenses,
+    highlightedTrendPoint: null,
+    highlightedLocationEntry: null,
+    highlightedExpenseSlice: null,
+    highlightedSalesSlice: null,
   );
 
   final DateTimeRange range;
@@ -53,6 +66,12 @@ class DashboardState {
   final Map<String, String> locationNames;
   final Map<String, String> expenseTypeNames;
   final List<MissedDayNotification> missedDayNotifications;
+  final DashboardChartData chartData;
+  final DashboardChartType selectedChart;
+  final SalesExpenseTrendPoint? highlightedTrendPoint;
+  final LocationProfitChartEntry? highlightedLocationEntry;
+  final CategoryBreakdownSlice? highlightedExpenseSlice;
+  final CategoryBreakdownSlice? highlightedSalesSlice;
   final String? errorMessage;
 
   DashboardState copyWith({
@@ -66,6 +85,16 @@ class DashboardState {
     Map<String, String>? locationNames,
     Map<String, String>? expenseTypeNames,
     List<MissedDayNotification>? missedDayNotifications,
+    DashboardChartData? chartData,
+    DashboardChartType? selectedChart,
+    SalesExpenseTrendPoint? highlightedTrendPoint,
+    LocationProfitChartEntry? highlightedLocationEntry,
+    CategoryBreakdownSlice? highlightedExpenseSlice,
+    CategoryBreakdownSlice? highlightedSalesSlice,
+    bool updateTrendPoint = false,
+    bool updateLocationEntry = false,
+    bool updateExpenseSlice = false,
+    bool updateSalesSlice = false,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -81,6 +110,20 @@ class DashboardState {
       expenseTypeNames: expenseTypeNames ?? this.expenseTypeNames,
       missedDayNotifications:
           missedDayNotifications ?? this.missedDayNotifications,
+      chartData: chartData ?? this.chartData,
+      selectedChart: selectedChart ?? this.selectedChart,
+      highlightedTrendPoint: updateTrendPoint
+          ? highlightedTrendPoint
+          : this.highlightedTrendPoint,
+      highlightedLocationEntry: updateLocationEntry
+          ? highlightedLocationEntry
+          : this.highlightedLocationEntry,
+      highlightedExpenseSlice: updateExpenseSlice
+          ? highlightedExpenseSlice
+          : this.highlightedExpenseSlice,
+      highlightedSalesSlice: updateSalesSlice
+          ? highlightedSalesSlice
+          : this.highlightedSalesSlice,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -132,6 +175,13 @@ class DashboardTransactionViewData {
 
 enum DashboardQuickRange { today, week, month, quarter, year, custom }
 
+enum DashboardChartType {
+  salesVsExpenses,
+  profitByLocation,
+  expenseBreakdown,
+  salesBreakdown,
+}
+
 class DashboardController extends StateNotifier<DashboardState> {
   DashboardController({
     required this.ref,
@@ -142,6 +192,7 @@ class DashboardController extends StateNotifier<DashboardState> {
     required this.expenseTypeRepository,
     required this.missedDayDetectionService,
     required this.missedDayNotificationRepository,
+    required this.chartDataService,
   }) : super(DashboardState.initial());
 
   final StateNotifierProviderRef<DashboardController, DashboardState> ref;
@@ -152,6 +203,7 @@ class DashboardController extends StateNotifier<DashboardState> {
   final ExpenseTypeRepository expenseTypeRepository;
   final MissedDayDetectionService missedDayDetectionService;
   final MissedDayNotificationRepository missedDayNotificationRepository;
+  final ChartDataService chartDataService;
 
   bool _initialized = false;
   bool _refreshInProgress = false;
@@ -219,6 +271,15 @@ class DashboardController extends StateNotifier<DashboardState> {
         return;
       }
 
+      final chartDataResult = await chartDataService.load(
+        start: start,
+        end: end,
+      );
+      if (!chartDataResult.isSuccess) {
+        _emitError(chartDataResult.error!);
+        return;
+      }
+
       final locations = await locationsFuture;
       final expenseTypes = await expenseTypesFuture;
       final locationNames = {
@@ -258,6 +319,15 @@ class DashboardController extends StateNotifier<DashboardState> {
         locationNames: locationNames,
         expenseTypeNames: expenseTypeNames,
         missedDayNotifications: notifications,
+        chartData: chartDataResult.data!,
+        highlightedTrendPoint: null,
+        highlightedLocationEntry: null,
+        highlightedExpenseSlice: null,
+        highlightedSalesSlice: null,
+        updateTrendPoint: true,
+        updateLocationEntry: true,
+        updateExpenseSlice: true,
+        updateSalesSlice: true,
         clearError: true,
       );
     } catch (_) {
@@ -291,6 +361,41 @@ class DashboardController extends StateNotifier<DashboardState> {
     if (state.errorMessage != null) {
       state = state.copyWith(clearError: true);
     }
+  }
+
+  void selectChart(DashboardChartType chart) {
+    if (state.selectedChart == chart) {
+      return;
+    }
+    state = state.copyWith(selectedChart: chart);
+  }
+
+  void highlightTrendPoint(SalesExpenseTrendPoint? point) {
+    state = state.copyWith(
+      highlightedTrendPoint: point,
+      updateTrendPoint: true,
+    );
+  }
+
+  void highlightLocationEntry(LocationProfitChartEntry? entry) {
+    state = state.copyWith(
+      highlightedLocationEntry: entry,
+      updateLocationEntry: true,
+    );
+  }
+
+  void highlightExpenseSlice(CategoryBreakdownSlice? slice) {
+    state = state.copyWith(
+      highlightedExpenseSlice: slice,
+      updateExpenseSlice: true,
+    );
+  }
+
+  void highlightSalesSlice(CategoryBreakdownSlice? slice) {
+    state = state.copyWith(
+      highlightedSalesSlice: slice,
+      updateSalesSlice: true,
+    );
   }
 
   Future<void> dismissNotification(String id) async {
@@ -338,6 +443,7 @@ final dashboardControllerProvider =
         missedDayNotificationRepository: ref.watch(
           missedDayNotificationRepositoryProvider,
         ),
+        chartDataService: ref.watch(chartDataServiceProvider),
       );
       Future.microtask(controller.ensureLoaded);
       ref.listen<DataRefreshEvent?>(dataRefreshProvider, (_, event) {
