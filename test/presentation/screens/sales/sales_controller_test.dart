@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
+import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/domain/repositories/sale_repository.dart';
@@ -9,6 +10,7 @@ import 'package:venuebook/presentation/shared/sort_direction.dart';
 
 import '../../../support/in_memory_location_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
+import '../../../support/in_memory_sales_category_repository.dart';
 
 void main() {
   Sale _buildSale({required String id, required DateTime transactionDate}) {
@@ -28,12 +30,16 @@ void main() {
     required LocationRepository locationRepository,
   }) {
     final validation = SaleValidationService();
+    final salesCategoryRepository = InMemorySalesCategoryRepository();
     return SalesController(
       createSaleUseCase: CreateSaleUseCase(saleRepository, validation),
       updateSaleUseCase: UpdateSaleUseCase(saleRepository, validation),
       deleteSaleUseCase: DeleteSaleUseCase(saleRepository),
       getSalesByDateRangeUseCase: GetSalesByDateRangeUseCase(saleRepository),
       locationRepository: locationRepository,
+      getSalesCategoriesUseCase: GetSalesCategoriesUseCase(
+        salesCategoryRepository,
+      ),
       dataRefreshNotifier: DataRefreshNotifier(),
     );
   }

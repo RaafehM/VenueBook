@@ -11,6 +11,8 @@ import 'package:venuebook/domain/entities/missed_day_notification_settings.dart'
 import 'package:venuebook/domain/entities/theme_preference.dart';
 import 'package:venuebook/infrastructure/sync/drive_remote_data_source.dart';
 import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
+import 'package:venuebook/presentation/screens/expense_types/expense_type_management_screen.dart';
+import 'package:venuebook/presentation/screens/sales_categories/sales_category_management_screen.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -52,6 +54,11 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: themeController.setTheme,
             ),
             const SizedBox(height: 24),
+            _ManagementLinksCard(
+              onOpenSalesCategories: () => _openSalesCategories(context),
+              onOpenExpenseTypes: () => _openExpenseTypes(context),
+            ),
+            const SizedBox(height: 24),
             _MissedDaySettingsCard(
               state: notificationSettingsState,
               controller: notificationSettingsController,
@@ -84,6 +91,22 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _openSalesCategories(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const SalesCategoryManagementScreen(),
+      ),
+    );
+  }
+
+  void _openExpenseTypes(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const ExpenseTypeManagementScreen(),
       ),
     );
   }
@@ -523,6 +546,56 @@ class _MissedDaySettingsCard extends StatelessWidget {
         context,
       ).showSnackBar(SnackBar(content: Text(result.error!)));
     }
+  }
+}
+
+class _ManagementLinksCard extends StatelessWidget {
+  const _ManagementLinksCard({
+    required this.onOpenSalesCategories,
+    required this.onOpenExpenseTypes,
+  });
+
+  final VoidCallback onOpenSalesCategories;
+  final VoidCallback onOpenExpenseTypes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Manage Categories',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Configure sales categories and expense types used throughout the app.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                FilledButton.icon(
+                  onPressed: onOpenSalesCategories,
+                  icon: const Icon(Icons.category_outlined),
+                  label: const Text('Sales Categories'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onOpenExpenseTypes,
+                  icon: const Icon(Icons.money_off_outlined),
+                  label: const Text('Expense Types'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

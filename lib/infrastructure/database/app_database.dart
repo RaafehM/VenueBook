@@ -13,7 +13,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   Database? _database;
   String? _databasePath;
@@ -86,6 +86,9 @@ class AppDatabase {
       await _createBackupsSchema(db);
       await _createAttachmentsSchema(db);
     }
+    if (oldVersion < 5 && newVersion >= 5) {
+      await _upgradeSalesCategoriesSchema(db);
+    }
   }
 
   Future<void> _createLocationSchema(Database db) async {
@@ -120,7 +123,9 @@ class AppDatabase {
       CREATE TABLE sales_categories (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL UNIQUE,
+        description TEXT,
         created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1
       );
     ''');
@@ -289,6 +294,28 @@ class AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_attachments_reference '
       'ON attachments(reference_type, reference_id);',
     );
+  }
+
+  Future<void> _upgradeSalesCategoriesSchema(Database db) async {
+    // Add description and updated_at columns to sales_categories table
+    try {
+      await db.execute(
+        'ALTER TABLE sales_categories ADD COLUMN description TEXT;',
+      );
+    } catch (e) {
+      // Column might already exist, ignore
+    }
+    try {
+      await db.execute(
+        'ALTER TABLE sales_categories ADD COLUMN updated_at TEXT;',
+      );
+      // Set updated_at to created_at for existing records
+      await db.execute(
+        'UPDATE sales_categories SET updated_at = created_at WHERE updated_at IS NULL;',
+      );
+    } catch (e) {
+      // Column might already exist, ignore
+    }
   }
 
   Future<void> _seedDefaultExpenseTypes(Database db) async {

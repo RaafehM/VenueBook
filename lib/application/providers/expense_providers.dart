@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
+import 'package:venuebook/application/use_cases/expense_type/expense_type_use_cases.dart';
 import 'package:venuebook/domain/repositories/expense_repository.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/infrastructure/database/sqlite_expense_repository.dart';
@@ -55,4 +56,23 @@ final getExpensesByTypeUseCaseProvider = Provider<GetExpensesByTypeUseCase>((
   ref,
 ) {
   return GetExpensesByTypeUseCase(ref.watch(expenseRepositoryProvider));
+});
+
+final createExpenseTypeUseCaseProvider =
+    Provider<CreateExpenseTypeUseCase>((ref) {
+  return CreateExpenseTypeUseCase(ref.watch(expenseTypeRepositoryProvider));
+});
+
+final updateExpenseTypeUseCaseProvider =
+    Provider<UpdateExpenseTypeUseCase>((ref) {
+  return UpdateExpenseTypeUseCase(ref.watch(expenseTypeRepositoryProvider));
+});
+
+final archiveExpenseTypeUseCaseProvider =
+    Provider<ArchiveExpenseTypeUseCase>((ref) {
+  return ArchiveExpenseTypeUseCase(ref.watch(expenseTypeRepositoryProvider));
+});
+
+final getExpenseTypesUseCaseProvider = Provider<GetExpenseTypesUseCase>((ref) {
+  return GetExpenseTypesUseCase(ref.watch(expenseTypeRepositoryProvider));
 });

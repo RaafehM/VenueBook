@@ -6,19 +6,28 @@ Future<SaleInput?> showSaleFormDialog({
   required BuildContext context,
   Sale? initialSale,
   Map<String, String> locationNames = const {},
+  Map<String, String> categoryNames = const {},
 }) {
   return showDialog<SaleInput>(
     context: context,
-    builder: (context) =>
-        _SaleFormDialog(initialSale: initialSale, locationNames: locationNames),
+    builder: (context) => _SaleFormDialog(
+      initialSale: initialSale,
+      locationNames: locationNames,
+      categoryNames: categoryNames,
+    ),
   );
 }
 
 class _SaleFormDialog extends StatefulWidget {
-  const _SaleFormDialog({this.initialSale, required this.locationNames});
+  const _SaleFormDialog({
+    this.initialSale,
+    required this.locationNames,
+    required this.categoryNames,
+  });
 
   final Sale? initialSale;
   final Map<String, String> locationNames;
+  final Map<String, String> categoryNames;
 
   bool get isEditing => initialSale != null;
 
@@ -32,6 +41,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
   late final TextEditingController _notesController;
   late DateTime _transactionDate;
   late String _selectedLocationId;
+  String? _selectedCategoryId;
 
   @override
   void initState() {
@@ -44,6 +54,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
     _transactionDate = sale?.transactionDate ?? DateTime.now();
     _selectedLocationId =
         sale?.locationId ?? widget.locationNames.keys.firstOrNull ?? '';
+    _selectedCategoryId = sale?.categoryId;
   }
 
   @override
@@ -104,6 +115,32 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
                     return null;
                   },
                 ),
+                if (widget.categoryNames.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _selectedCategoryId,
+                    decoration: const InputDecoration(
+                      labelText: 'Category (optional)',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: null,
+                        child: Text('None'),
+                      ),
+                      ...widget.categoryNames.entries.map(
+                        (entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedCategoryId = value;
+                      });
+                    },
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _DatePickerField(
                   label: 'Transaction date',
@@ -147,6 +184,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
         locationId: _selectedLocationId,
         amount: double.parse(_amountController.text),
         transactionDate: _transactionDate,
+        categoryId: _selectedCategoryId,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),

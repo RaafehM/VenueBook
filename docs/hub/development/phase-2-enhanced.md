@@ -12,29 +12,29 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
 ## Core Features
 
 ### 1. Sales and Expense Categories (Customizable)
-- [ ] Create sales category management
-  - [ ] Sales category entity (domain layer)
-  - [ ] Sales category repository (infrastructure layer)
-  - [ ] Sales category use cases (application layer)
-    - [ ] Create category
-    - [ ] Update category
-    - [ ] Archive category (soft delete)
-    - [ ] Get all categories
-  - [ ] Sales category UI (presentation layer)
-    - [ ] Category list screen
-    - [ ] Add/edit category screen
-    - [ ] Archive functionality
-- [ ] Update sales entry to include category
-  - [ ] Add category dropdown to sale form
-  - [ ] Update sale entity to include category_id
-  - [ ] Update database schema
-- [ ] Expense types already exist, enhance management
-  - [ ] Expense type management UI
-  - [ ] Add/edit/archive expense types
-- [ ] Write tests
-  - [ ] Unit tests for category management
-  - [ ] Integration tests
-  - [ ] Widget tests
+- [x] Create sales category management
+  - [x] Sales category entity (domain layer)
+  - [x] Sales category repository (infrastructure layer)
+  - [x] Sales category use cases (application layer)
+    - [x] Create category
+    - [x] Update category
+    - [x] Archive category (soft delete)
+    - [x] Get all categories
+  - [x] Sales category UI (presentation layer)
+    - [x] Category list screen
+    - [x] Add/edit category screen
+    - [x] Archive functionality
+- [x] Update sales entry to include category
+  - [x] Add category dropdown to sale form
+  - [x] Update sale entity to include category_id
+  - [x] Update database schema
+- [x] Expense types already exist, enhance management
+  - [x] Expense type management UI
+  - [x] Add/edit/archive expense types
+- [x] Write tests
+  - [x] Unit tests for category management
+  - [x] Integration tests
+  - [x] Widget tests
 
 ### 2. Attachment Support (Photos/Receipts)
 - [ ] Create attachment entity (domain layer)
