@@ -11,6 +11,8 @@ import 'package:venuebook/presentation/screens/expenses/expenses_management_scre
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_controller.dart';
+import 'package:venuebook/presentation/screens/location_report/location_report_controller.dart';
+import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
@@ -53,6 +55,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 label: Text('Locations'),
               ),
               NavigationRailDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights),
+                label: Text('Location Reports'),
+              ),
+              NavigationRailDestination(
                 icon: Icon(Icons.receipt_long_outlined),
                 selectedIcon: Icon(Icons.receipt_long),
                 label: Text('Sales'),
@@ -86,6 +93,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
               children: const [
                 DashboardScreen(),
                 LocationManagementScreen(),
+                LocationReportScreen(),
                 SalesManagementScreen(),
                 ExpensesManagementScreen(),
                 ExpenseBreakdownScreen(),
@@ -108,19 +116,22 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ref.read(locationControllerProvider.notifier).refresh();
         break;
       case 2:
-        ref.read(salesControllerProvider.notifier).refresh();
+        ref.read(locationReportControllerProvider(null).notifier).refresh();
         break;
       case 3:
-        ref.read(expensesControllerProvider.notifier).refresh();
+        ref.read(salesControllerProvider.notifier).refresh();
         break;
       case 4:
-        ref.read(expenseBreakdownControllerProvider.notifier).refresh();
+        ref.read(expensesControllerProvider.notifier).refresh();
         break;
       case 5:
+        ref.read(expenseBreakdownControllerProvider.notifier).refresh();
+        break;
+      case 6:
         ref.read(accountOwnersControllerProvider.notifier).refresh();
         ref.read(ownerWithdrawalsControllerProvider.notifier).refresh();
         break;
-      case 6:
+      case 7:
         ref.read(backupControllerProvider.notifier).refresh();
         break;
     }
