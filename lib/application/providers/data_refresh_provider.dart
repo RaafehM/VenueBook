@@ -4,10 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum DataRefreshTopic { sales, expenses, withdrawals }
 
 class DataRefreshEvent {
-  const DataRefreshEvent({
-    required this.topic,
-    required this.timestamp,
-  });
+  const DataRefreshEvent({required this.topic, required this.timestamp});
 
   final DataRefreshTopic topic;
   final DateTime timestamp;
@@ -23,6 +20,5 @@ class DataRefreshNotifier extends StateNotifier<DataRefreshEvent?> {
 
 final dataRefreshProvider =
     StateNotifierProvider<DataRefreshNotifier, DataRefreshEvent?>(
-  (ref) => DataRefreshNotifier(),
-);
-
+      (ref) => DataRefreshNotifier(),
+    );

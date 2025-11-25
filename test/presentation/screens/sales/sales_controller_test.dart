@@ -11,10 +11,7 @@ import '../../../support/in_memory_location_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
 
 void main() {
-  Sale _buildSale({
-    required String id,
-    required DateTime transactionDate,
-  }) {
+  Sale _buildSale({required String id, required DateTime transactionDate}) {
     final now = DateTime.now().toUtc();
     return Sale(
       id: id,
@@ -55,14 +52,8 @@ void main() {
       );
       controller.state = controller.state.copyWith(
         sales: [
-          _buildSale(
-            id: 'newer',
-            transactionDate: DateTime.utc(2025, 11, 24),
-          ),
-          _buildSale(
-            id: 'older',
-            transactionDate: DateTime.utc(2025, 11, 22),
-          ),
+          _buildSale(id: 'newer', transactionDate: DateTime.utc(2025, 11, 24)),
+          _buildSale(id: 'older', transactionDate: DateTime.utc(2025, 11, 22)),
         ],
       );
     });
@@ -83,5 +74,3 @@ void main() {
     });
   });
 }
-
-

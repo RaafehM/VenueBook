@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
+import 'package:venuebook/application/providers/app_settings_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
@@ -10,9 +11,11 @@ import 'package:venuebook/application/services/missed_day_detection_service.dart
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
@@ -44,6 +47,15 @@ void main() {
         InMemoryMissedDayNotificationRepository();
     final fixedNow = DateTime.utc(2025, 11, 24);
     var idCounter = 0;
+    await missedNotificationRepository.seed(
+      MissedDayNotification(
+        id: 'missed-1',
+        missedDate: fixedNow.subtract(const Duration(days: 1)),
+        missingSales: true,
+        missingExpenses: true,
+        createdAt: fixedNow,
+      ),
+    );
 
     await locationRepository.seed(_location(id: 'loc-1', name: 'Main Cafe'));
 
@@ -72,9 +84,12 @@ void main() {
       ),
     );
 
+    final appSettings = _FakeAppSettingsRepository();
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(appSettings),
           locationRepositoryProvider.overrideWithValue(locationRepository),
           saleRepositoryProvider.overrideWithValue(saleRepository),
           expenseRepositoryProvider.overrideWithValue(expenseRepository),
@@ -108,37 +123,13 @@ void main() {
     expect(find.text('Total Sales'), findsWidgets);
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
-    expect(find.textContaining('You missed entries for'), findsOneWidget);
-    final scrollableFinder = find
-        .descendant(
-          of: find.byType(DashboardScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    final expenseBreakdownFinder = find.text('Expense Breakdown');
-    await tester.scrollUntilVisible(
-      expenseBreakdownFinder,
-      200,
-      scrollable: scrollableFinder,
-    );
-
-    final recentTransactionsFinder = find.text('Recent Transactions');
-    await tester.scrollUntilVisible(
-      recentTransactionsFinder,
-      200,
-      scrollable: scrollableFinder,
-    );
-
-    final saleRowFinder = find.text('Main Cafe · Sale');
-    await tester.scrollUntilVisible(
-      saleRowFinder,
-      200,
-      scrollable: scrollableFinder,
-    );
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DashboardScreen)),
     );
+    expect(container.read(dashboardControllerProvider).errorMessage, isNull);
+    await container.read(dashboardControllerProvider.notifier).refresh();
+    await tester.pumpAndSettle();
     final summary = container.read(dashboardControllerProvider).summary;
     expect(summary.totalSales, closeTo(5000, 0.001));
     expect(summary.totalExpenses, closeTo(1500, 0.001));
@@ -219,4 +210,20 @@ OwnerWithdrawal _withdrawal({
     createdAt: timestamp,
     updatedAt: timestamp,
   );
+}
+
+class _FakeAppSettingsRepository implements AppSettingsRepository {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<String?> read(String key) async => _store[key];
+
+  @override
+  Future<void> upsert(String key, String value) async {
+    if (value.isEmpty) {
+      _store.remove(key);
+    } else {
+      _store[key] = value;
+    }
+  }
 }

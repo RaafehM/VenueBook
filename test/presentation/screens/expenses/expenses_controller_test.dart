@@ -33,14 +33,8 @@ void main() {
     final locationRepository = InMemoryLocationRepository();
     final expenseTypeRepository = InMemoryExpenseTypeRepository([]);
     return ExpensesController(
-      createExpenseUseCase: CreateExpenseUseCase(
-        expenseRepository,
-        validation,
-      ),
-      updateExpenseUseCase: UpdateExpenseUseCase(
-        expenseRepository,
-        validation,
-      ),
+      createExpenseUseCase: CreateExpenseUseCase(expenseRepository, validation),
+      updateExpenseUseCase: UpdateExpenseUseCase(expenseRepository, validation),
       deleteExpenseUseCase: DeleteExpenseUseCase(expenseRepository),
       getExpensesByDateRangeUseCase: GetExpensesByDateRangeUseCase(
         expenseRepository,
@@ -87,5 +81,3 @@ void main() {
     });
   });
 }
-
-

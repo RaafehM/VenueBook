@@ -189,10 +189,7 @@ class SalesController extends StateNotifier<SalesState> {
     }
   }
 
-  List<Sale> _sortSales(
-    List<Sale> sales, {
-    SortDirection? direction,
-  }) {
+  List<Sale> _sortSales(List<Sale> sales, {SortDirection? direction}) {
     final effectiveDirection = direction ?? state.sortDirection;
     final sorted = [...sales]
       ..sort((a, b) {

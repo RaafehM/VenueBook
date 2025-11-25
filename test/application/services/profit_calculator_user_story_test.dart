@@ -80,7 +80,11 @@ void main() {
         );
       }
 
-      Future<void> addWithdrawal(String id, double amount, DateTime date) async {
+      Future<void> addWithdrawal(
+        String id,
+        double amount,
+        DateTime date,
+      ) async {
         await withdrawalRepository.create(
           OwnerWithdrawal(
             id: id,
@@ -125,5 +129,3 @@ void main() {
     });
   });
 }
-
-

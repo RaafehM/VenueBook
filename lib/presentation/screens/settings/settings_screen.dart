@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/controllers/notification_settings_controller.dart';
+import 'package:venuebook/application/controllers/sync_controller.dart';
+import 'package:venuebook/application/providers/notification_settings_providers.dart';
+import 'package:venuebook/application/providers/sync_providers.dart';
 import 'package:venuebook/application/providers/theme_providers.dart';
+import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
+import 'package:venuebook/domain/entities/missed_day_notification_settings.dart';
 import 'package:venuebook/domain/entities/theme_preference.dart';
+import 'package:venuebook/infrastructure/sync/drive_remote_data_source.dart';
+import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -14,6 +22,14 @@ class SettingsScreen extends ConsumerWidget {
     final controller = ref.read(backupControllerProvider.notifier);
     final themePreference = ref.watch(themeControllerProvider);
     final themeController = ref.read(themeControllerProvider.notifier);
+    final notificationSettingsState = ref.watch(
+      notificationSettingsControllerProvider,
+    );
+    final notificationSettingsController = ref.read(
+      notificationSettingsControllerProvider.notifier,
+    );
+    final syncState = ref.watch(syncControllerProvider);
+    final syncController = ref.read(syncControllerProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -35,6 +51,13 @@ class SettingsScreen extends ConsumerWidget {
               preference: themePreference,
               onChanged: themeController.setTheme,
             ),
+            const SizedBox(height: 24),
+            _MissedDaySettingsCard(
+              state: notificationSettingsState,
+              controller: notificationSettingsController,
+            ),
+            const SizedBox(height: 24),
+            _CloudSyncCard(state: syncState, controller: syncController),
             const SizedBox(height: 24),
             if (state.errorMessage != null)
               _ErrorBanner(
@@ -394,10 +417,7 @@ class _AppearanceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Appearance',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('Appearance', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             SegmentedButton<ThemePreference>(
               segments: const [
@@ -424,6 +444,348 @@ class _AppearanceCard extends StatelessWidget {
   }
 }
 
+class _MissedDaySettingsCard extends StatelessWidget {
+  const _MissedDaySettingsCard({required this.state, required this.controller});
+
+  final NotificationSettingsState state;
+  final NotificationSettingsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = state.settings;
+    final controlsDisabled = state.isLoading || state.isSaving;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Missed day notifications',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Switch.adaptive(
+                  value: settings.isEnabled,
+                  onChanged: controlsDisabled
+                      ? null
+                      : (value) =>
+                            _runAction(context, controller.setEnabled(value)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Checks recent days for missing sales/expenses and surfaces '
+              'reminders on the dashboard.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            if (state.isLoading) const LinearProgressIndicator(),
+            if (!state.isLoading) ...[
+              _LookbackControl(
+                settings: settings,
+                disabled: controlsDisabled || !settings.isEnabled,
+                onChanged: (days) =>
+                    _runAction(context, controller.setLookbackDays(days)),
+              ),
+              const Divider(height: 32),
+              _EntryTypeToggles(
+                settings: settings,
+                disabled: controlsDisabled || !settings.isEnabled,
+                onRequireSalesChanged: (value) =>
+                    _runAction(context, controller.setRequireSales(value)),
+                onRequireExpensesChanged: (value) =>
+                    _runAction(context, controller.setRequireExpenses(value)),
+              ),
+            ],
+            if (state.errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Text(state.errorMessage!, style: TextStyle(color: scheme.error)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _runAction(
+    BuildContext context,
+    Future<UseCaseResult<MissedDayNotificationSettings>> future,
+  ) async {
+    final result = await future;
+    if (!result.isSuccess && result.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+}
+
+class _LookbackControl extends StatelessWidget {
+  const _LookbackControl({
+    required this.settings,
+    required this.disabled,
+    required this.onChanged,
+  });
+
+  final MissedDayNotificationSettings settings;
+  final bool disabled;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final divisions =
+        MissedDayNotificationSettings.maxLookbackDays -
+        MissedDayNotificationSettings.minLookbackDays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Lookback window',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text('${settings.lookbackDays} day(s)'),
+          ],
+        ),
+        Slider(
+          min: MissedDayNotificationSettings.minLookbackDays.toDouble(),
+          max: MissedDayNotificationSettings.maxLookbackDays.toDouble(),
+          divisions: divisions,
+          value: settings.lookbackDays.toDouble(),
+          onChanged: disabled ? null : (value) => onChanged(value.round()),
+        ),
+      ],
+    );
+  }
+}
+
+class _EntryTypeToggles extends StatelessWidget {
+  const _EntryTypeToggles({
+    required this.settings,
+    required this.disabled,
+    required this.onRequireSalesChanged,
+    required this.onRequireExpensesChanged,
+  });
+
+  final MissedDayNotificationSettings settings;
+  final bool disabled;
+  final ValueChanged<bool> onRequireSalesChanged;
+  final ValueChanged<bool> onRequireExpensesChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SwitchListTile(
+          value: settings.requireSales,
+          onChanged: disabled ? null : onRequireSalesChanged,
+          title: const Text('Require sales entries'),
+          subtitle: const Text(
+            'Mark a day missing if no sales exist in the window.',
+          ),
+        ),
+        SwitchListTile(
+          value: settings.requireExpenses,
+          onChanged: disabled ? null : onRequireExpensesChanged,
+          title: const Text('Require expense entries'),
+          subtitle: const Text(
+            'Mark a day missing if no expenses exist in the window.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CloudSyncCard extends StatelessWidget {
+  const _CloudSyncCard({required this.state, required this.controller});
+
+  final SyncState state;
+  final SyncController controller;
+
+  bool get _isBusy => state.isSigningIn || state.isSyncing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lastSyncText = state.lastSyncedAt == null
+        ? 'Never synced'
+        : 'Last sync: ${_formatDateTime(state.lastSyncedAt!)}';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Cloud sync (Google Drive)',
+                  style: theme.textTheme.titleMedium,
+                ),
+                Switch.adaptive(
+                  value: state.isEnabled,
+                  onChanged: _isBusy
+                      ? null
+                      : (value) => _handleToggle(context, value),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Synchronize backups with your Google Drive app storage. '
+              'Requires a desktop client ID configured via environment variables.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            Text(lastSyncText),
+            if (state.statusMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(state.statusMessage!, style: theme.textTheme.bodySmall),
+            ],
+            if (state.errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                state.errorMessage!,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ],
+            if (_isBusy) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                FilledButton.icon(
+                  onPressed: (!state.isEnabled || _isBusy)
+                      ? null
+                      : () => _runSync(context, DriveSyncDirection.upload),
+                  icon: const Icon(Icons.cloud_upload),
+                  label: const Text('Sync now'),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton(
+                  onPressed: (!state.isEnabled || _isBusy)
+                      ? null
+                      : () => _handleToggle(context, false),
+                  child: const Text('Disable'),
+                ),
+              ],
+            ),
+            if (state.pendingConflict != null) ...[
+              const SizedBox(height: 16),
+              _ConflictBanner(
+                metadata: state.pendingConflict!,
+                disabled: _isBusy,
+                onKeepLocal: () =>
+                    _resolveConflict(context, DriveSyncDirection.upload),
+                onUseCloud: () =>
+                    _resolveConflict(context, DriveSyncDirection.download),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleToggle(BuildContext context, bool enable) async {
+    final result = enable
+        ? await controller.enableSync()
+        : await controller.disableSync();
+    if (!result.isSuccess && result.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+
+  Future<void> _runSync(
+    BuildContext context,
+    DriveSyncDirection direction,
+  ) async {
+    final result = await controller.syncNow(direction: direction);
+    if (!result.isSuccess && result.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+
+  Future<void> _resolveConflict(
+    BuildContext context,
+    DriveSyncDirection direction,
+  ) async {
+    final result = await controller.resolveConflict(direction);
+    if (!result.isSuccess && result.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+}
+
+class _ConflictBanner extends StatelessWidget {
+  const _ConflictBanner({
+    required this.metadata,
+    required this.disabled,
+    required this.onKeepLocal,
+    required this.onUseCloud,
+  });
+
+  final DriveFileMetadata metadata;
+  final bool disabled;
+  final VoidCallback onKeepLocal;
+  final VoidCallback onUseCloud;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceVariant,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Cloud backup detected (${_formatDateTime(metadata.modifiedTime)}). '
+            'Choose which data to keep.',
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                onPressed: disabled ? null : onKeepLocal,
+                child: const Text('Keep local data'),
+              ),
+              OutlinedButton(
+                onPressed: disabled ? null : onUseCloud,
+                child: const Text('Use cloud data'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String _formatDate(DateTime value) {
   final local = value.toLocal();
   final month = local.month.toString().padLeft(2, '0');
@@ -431,6 +793,14 @@ String _formatDate(DateTime value) {
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
   return '${local.year}-$month-$day $hour:$minute';
+}
+
+String _formatDateTime(DateTime value) {
+  final local = value.toLocal();
+  return '${local.year}-${local.month.toString().padLeft(2, '0')}-'
+      '${local.day.toString().padLeft(2, '0')} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
 }
 
 String _formatFileSize(int bytes) {

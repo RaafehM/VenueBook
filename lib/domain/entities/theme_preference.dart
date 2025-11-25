@@ -10,5 +10,3 @@ extension ThemePreferenceStorage on ThemePreference {
     return ThemePreference.light;
   }
 }
-
-

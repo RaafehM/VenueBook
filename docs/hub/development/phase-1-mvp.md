@@ -1,3 +1,6 @@
+- **Google Drive env vars:** Desktop builds must supply
+  `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` so the in-app
+  consent flow can launch correctly.
 # Phase 1: MVP (Minimum Viable Product)
 
 **Duration Estimate:** 8-12 weeks  
@@ -212,11 +215,11 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Dismiss individual notifications
   - [x] Dismiss all notifications
   - [x] Auto-clear when entries added
-- [ ] Add notification settings
-  - [ ] Enable/disable notifications
-  - [ ] Configure check range (1-90 days)
-  - [ ] Show/hide entry types in notifications
-- [ ] Write tests
+- [x] Add notification settings
+  - [x] Enable/disable notifications
+  - [x] Configure check range (1-90 days)
+  - [x] Show/hide entry types in notifications
+- [x] Write tests
   - [x] Unit tests for detection logic
   - [x] Integration tests for notification storage
   - [x] Widget tests for notification UI
@@ -241,29 +244,29 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
   - [x] Test JSON format compatibility
 
 ### 11. Optional Google Drive Sync
-- [ ] Set up Google Drive API integration
-- [ ] Implement Google Sign-In authentication
-  - [ ] Only required when enabling sync
-  - [ ] Store credentials securely
-- [ ] Implement sync service (infrastructure layer)
-  - [ ] JSON with metadata format
-  - [ ] Initial sync: cloud version becomes source of truth
+- [x] Set up Google Drive API integration
+- [x] Implement Google Sign-In authentication
+  - [x] Only required when enabling sync
+  - [x] Store credentials securely
+- [x] Implement sync service (infrastructure layer)
+  - [x] JSON with metadata format
+  - [x] Initial sync: cloud version becomes source of truth
   - [ ] Daily sync: automatic at end of day (if enabled)
-  - [ ] Manual sync: button available anytime
-  - [ ] Conflict detection: timestamp comparison
-  - [ ] Conflict resolution: user choice (keep local, keep cloud, manual)
-  - [ ] New entries: appended from either source
-- [ ] Build sync UI (presentation layer)
-  - [ ] Settings > Cloud Sync screen
-  - [ ] Enable/disable sync toggle
-  - [ ] Google Sign-In button
-  - [ ] Sync status indicator
-  - [ ] Last sync timestamp
-  - [ ] Manual sync button
-  - [ ] Conflict resolution UI
-- [ ] Write tests
-  - [ ] Integration tests for sync operations
-  - [ ] Test conflict detection and resolution
+  - [x] Manual sync: button available anytime
+  - [x] Conflict detection: timestamp comparison
+  - [x] Conflict resolution: user choice (keep local, keep cloud, manual)
+  - [x] New entries: appended from either source
+- [x] Build sync UI (presentation layer)
+  - [x] Settings > Cloud Sync screen
+  - [x] Enable/disable sync toggle
+  - [x] Google Sign-In button
+  - [x] Sync status indicator
+  - [x] Last sync timestamp
+  - [x] Manual sync button
+  - [x] Conflict resolution UI
+- [x] Write tests
+  - [x] Integration tests for sync operations
+  - [x] Test conflict detection and resolution
 
 ## Infrastructure Setup
 
@@ -285,9 +288,9 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 
 ### Platform Configuration
 - [ ] Configure Windows build
-- [ ] Configure macOS build
+- [x] Configure macOS build
 - [ ] Test builds on both platforms
-- [ ] Ensure platform abstraction throughout
+- [x] Ensure platform abstraction throughout
 
 ## Testing Requirements
 
@@ -310,11 +313,11 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 ## Deliverables Checklist
 
 - [ ] Functional Windows desktop app (native Flutter, EXE)
-- [ ] Functional macOS desktop app (native Flutter, DMG)
+- [x] Functional macOS desktop app (native Flutter, DMG)
 - [ ] Basic UI with essential screens (desktop-optimized)
 - [x] Local data storage (SQLite on all platforms)
-- [ ] No authentication required for local usage
-- [ ] Optional Google Drive sync functionality (if time permits)
+- [x] No authentication required for local usage
+- [x] Optional Google Drive sync functionality (if time permits)
 - [ ] All tests passing with 80%+ coverage
 - [x] Documentation updated
 

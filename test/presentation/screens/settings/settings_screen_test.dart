@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +9,9 @@ import 'package:venuebook/application/providers/app_settings_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/services/backup_service.dart';
 import 'package:venuebook/application/use_cases/backup/backup_use_cases.dart';
+import 'package:venuebook/application/providers/sync_providers.dart';
+import 'package:venuebook/infrastructure/sync/drive_remote_data_source.dart';
+import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
 import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/domain/repositories/backup_repository.dart';
@@ -15,10 +21,25 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('shows backups and triggers actions', (tester) async {
+    final binding = tester.binding;
+    binding.window.physicalSizeTestValue = const Size(1400, 2000);
+    binding.window.devicePixelRatioTestValue = 1.0;
+    addTearDown(() {
+      binding.window.clearPhysicalSizeTestValue();
+      binding.window.clearDevicePixelRatioTestValue();
+    });
+
     final getUseCase = _TestGetBackupsUseCase(sampleRecords);
     final createUseCase = _TestCreateBackupUseCase();
     final deleteUseCase = _TestDeleteBackupUseCase();
     final restoreUseCase = _TestRestoreBackupUseCase();
+    final appSettings = _FakeAppSettingsRepository();
+    final remote = _FakeDriveRemoteDataSource();
+    final syncBackupService = _FakeBackupServiceForSync();
+    final driveSyncService = DriveSyncService(
+      backupService: syncBackupService,
+      remoteDataSource: remote,
+    );
 
     await tester.pumpWidget(
       ProviderScope(
@@ -27,9 +48,9 @@ void main() {
           createBackupUseCaseProvider.overrideWithValue(createUseCase),
           deleteBackupUseCaseProvider.overrideWithValue(deleteUseCase),
           restoreBackupUseCaseProvider.overrideWithValue(restoreUseCase),
-          appSettingsRepositoryProvider.overrideWithValue(
-            _FakeAppSettingsRepository(),
-          ),
+          appSettingsRepositoryProvider.overrideWithValue(appSettings),
+          driveRemoteDataSourceProvider.overrideWithValue(remote),
+          driveSyncServiceProvider.overrideWithValue(driveSyncService),
         ],
         child: const MaterialApp(home: SettingsScreen()),
       ),
@@ -38,6 +59,16 @@ void main() {
 
     expect(find.text('Local backups'), findsOneWidget);
     expect(find.textContaining('Last backup:'), findsOneWidget);
+    expect(find.text('Missed day notifications'), findsOneWidget);
+    expect(find.text('Cloud sync (Google Drive)'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+
+    final storedSettings = await appSettings.read(
+      'missed_day_notification_settings',
+    );
+    expect(storedSettings, contains('"enabled":false'));
 
     await tester.tap(find.text('Create backup'));
     await tester.pump();
@@ -171,4 +202,61 @@ class _FakeAppSettingsRepository implements AppSettingsRepository {
   Future<void> upsert(String key, String value) async {
     _store[key] = value;
   }
+}
+
+class _FakeDriveRemoteDataSource implements DriveRemoteDataSource {
+  DriveFileMetadata? metadata;
+  Uint8List data = Uint8List(0);
+
+  @override
+  Future<Uint8List> downloadFile(String fileId) async => data;
+
+  @override
+  Future<DriveFileMetadata?> fetchLatest() async => metadata;
+
+  @override
+  Future<bool> get isSignedIn async => true;
+
+  @override
+  Future<void> signIn() async {}
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Future<DriveFileMetadata> uploadBytes({
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    data = bytes;
+    metadata = DriveFileMetadata(
+      id: 'fake',
+      name: fileName,
+      modifiedTime: DateTime.utc(2024, 1, 1),
+      sizeBytes: bytes.length,
+    );
+    return metadata!;
+  }
+}
+
+class _FakeBackupServiceForSync implements BackupService {
+  @override
+  Future<BackupSummary> createBackup({String backupType = 'manual'}) async {
+    final file = await File(
+      '${Directory.systemTemp.path}/fake-backup-${DateTime.now().millisecondsSinceEpoch}.json',
+    ).create(recursive: true);
+    await file.writeAsBytes(const [1, 2, 3]);
+    return BackupSummary(
+      filePath: file.path,
+      fileSize: await file.length(),
+      createdAt: DateTime.utc(2024, 1, 1),
+      metadata: const {},
+    );
+  }
+
+  @override
+  Future<void> deleteBackupFile(String filePath) async {}
+
+  @override
+  Future<void> restoreFromFile(String filePath) async {}
 }

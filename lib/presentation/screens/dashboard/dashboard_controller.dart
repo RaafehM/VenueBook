@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/controllers/notification_settings_controller.dart';
 import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
@@ -8,6 +9,7 @@ import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/application/services/profit_calculator_service.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/application/providers/notification_settings_providers.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
@@ -132,6 +134,7 @@ enum DashboardQuickRange { today, week, month, quarter, year, custom }
 
 class DashboardController extends StateNotifier<DashboardState> {
   DashboardController({
+    required this.ref,
     required this.profitCalculatorService,
     required this.getExpenseBreakdownUseCase,
     required this.getRecentTransactionsUseCase,
@@ -141,6 +144,7 @@ class DashboardController extends StateNotifier<DashboardState> {
     required this.missedDayNotificationRepository,
   }) : super(DashboardState.initial());
 
+  final StateNotifierProviderRef<DashboardController, DashboardState> ref;
   final ProfitCalculatorService profitCalculatorService;
   final GetExpenseBreakdownUseCase getExpenseBreakdownUseCase;
   final GetRecentTransactionsUseCase getRecentTransactionsUseCase;
@@ -171,7 +175,12 @@ class DashboardController extends StateNotifier<DashboardState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final detectionResult = await missedDayDetectionService.run();
+      final notificationSettings = ref
+          .read(notificationSettingsControllerProvider)
+          .settings;
+      final detectionResult = await missedDayDetectionService.run(
+        settings: notificationSettings,
+      );
       if (!detectionResult.isSuccess) {
         _emitError(detectionResult.error!);
         return;
@@ -315,6 +324,7 @@ class DashboardController extends StateNotifier<DashboardState> {
 final dashboardControllerProvider =
     StateNotifierProvider<DashboardController, DashboardState>((ref) {
       final controller = DashboardController(
+        ref: ref,
         profitCalculatorService: ref.watch(profitCalculatorServiceProvider),
         getExpenseBreakdownUseCase: ref.watch(
           getExpenseBreakdownUseCaseProvider,
@@ -330,18 +340,28 @@ final dashboardControllerProvider =
         ),
       );
       Future.microtask(controller.ensureLoaded);
-      ref.listen<DataRefreshEvent?>(
-        dataRefreshProvider,
-        (_, event) {
-          if (event == null || !controller.mounted) {
+      ref.listen<DataRefreshEvent?>(dataRefreshProvider, (_, event) {
+        if (event == null || !controller.mounted) {
+          return;
+        }
+        switch (event.topic) {
+          case DataRefreshTopic.sales:
+          case DataRefreshTopic.expenses:
+          case DataRefreshTopic.withdrawals:
+            controller.refresh();
+        }
+      });
+      ref.listen<NotificationSettingsState>(
+        notificationSettingsControllerProvider,
+        (previous, next) {
+          if (next.isLoading || !controller.mounted) {
             return;
           }
-          switch (event.topic) {
-            case DataRefreshTopic.sales:
-            case DataRefreshTopic.expenses:
-            case DataRefreshTopic.withdrawals:
-              controller.refresh();
+          final prevSettings = previous?.settings;
+          if (prevSettings == next.settings) {
+            return;
           }
+          controller.refresh();
         },
       );
       return controller;

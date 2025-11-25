@@ -21,10 +21,14 @@ class DashboardScreen extends ConsumerWidget {
       salesControllerProvider.select((salesState) => salesState.locationNames),
     );
     final expenseLocationNames = ref.watch(
-      expensesControllerProvider.select((expensesState) => expensesState.locationNames),
+      expensesControllerProvider.select(
+        (expensesState) => expensesState.locationNames,
+      ),
     );
     final expenseTypeNames = ref.watch(
-      expensesControllerProvider.select((expensesState) => expensesState.expenseTypeNames),
+      expensesControllerProvider.select(
+        (expensesState) => expensesState.expenseTypeNames,
+      ),
     );
 
     return Scaffold(
@@ -128,10 +132,7 @@ class DashboardScreen extends ConsumerWidget {
       names = ref.read(salesControllerProvider).locationNames;
     }
     if (names.isEmpty) {
-      _showPrerequisiteSnack(
-        context,
-        'Add a location before recording sales.',
-      );
+      _showPrerequisiteSnack(context, 'Add a location before recording sales.');
       return;
     }
     final controller = ref.read(salesControllerProvider.notifier);
@@ -200,7 +201,9 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   void _showPrerequisiteSnack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleNotificationTap(

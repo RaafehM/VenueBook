@@ -30,4 +30,3 @@ class ThemeController extends StateNotifier<ThemePreference> {
     await settingsRepository.upsert(_themeKey, preference.storageValue);
   }
 }
-

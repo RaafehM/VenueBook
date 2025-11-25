@@ -8,5 +8,3 @@ final themeControllerProvider =
       final repository = ref.watch(appSettingsRepositoryProvider);
       return ThemeController(settingsRepository: repository);
     });
-
-

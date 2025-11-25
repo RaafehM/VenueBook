@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
+import 'package:venuebook/domain/entities/missed_day_notification_settings.dart';
 import 'package:venuebook/domain/repositories/expense_repository.dart';
 import 'package:venuebook/domain/repositories/missed_day_notification_repository.dart';
 import 'package:venuebook/domain/repositories/sale_repository.dart';
@@ -16,10 +17,6 @@ class MissedDayDetectionService {
   }) : _idGenerator = idGenerator ?? const Uuid().v4,
        _nowProvider = nowProvider ?? DateTime.now;
 
-  static const int minLookbackDays = 1;
-  static const int maxLookbackDays = 90;
-  static const int defaultLookbackDays = 5;
-
   final SaleRepository saleRepository;
   final ExpenseRepository expenseRepository;
   final MissedDayNotificationRepository notificationRepository;
@@ -27,13 +24,10 @@ class MissedDayDetectionService {
   final DateTime Function() _nowProvider;
 
   Future<UseCaseResult<List<MissedDayNotification>>> run({
-    int lookbackDays = defaultLookbackDays,
+    MissedDayNotificationSettings? settings,
   }) async {
-    if (lookbackDays < minLookbackDays || lookbackDays > maxLookbackDays) {
-      return UseCaseResult.failure(
-        'Lookback days must be between $minLookbackDays and $maxLookbackDays.',
-      );
-    }
+    final effectiveSettings = settings ?? const MissedDayNotificationSettings();
+    final lookbackDays = effectiveSettings.lookbackDays;
 
     try {
       final reference = _nowProvider().toUtc();
@@ -76,10 +70,18 @@ class MissedDayDetectionService {
       }
 
       var cursor = startBoundary;
+      if (!effectiveSettings.isEnabled) {
+        // When disabled we still clean up anything outside the current window.
+        await _cleanupObsoleteNotifications(startBoundary);
+        return UseCaseResult.success(const []);
+      }
+
       while (!cursor.isAfter(iterationEnd)) {
         final key = _dateKey(cursor);
-        final missingSales = !salesDates.contains(key);
-        final missingExpenses = !expenseDates.contains(key);
+        final missingSales =
+            effectiveSettings.requireSales && !salesDates.contains(key);
+        final missingExpenses =
+            effectiveSettings.requireExpenses && !expenseDates.contains(key);
         final existingNotification = existingByDate[key];
 
         if (missingSales || missingExpenses) {
@@ -129,5 +131,14 @@ class MissedDayDetectionService {
   String _dateKey(DateTime value) {
     final normalized = _startOfDay(value.toUtc());
     return normalized.toIso8601String();
+  }
+
+  Future<void> _cleanupObsoleteNotifications(DateTime threshold) async {
+    final notifications = await notificationRepository.fetchAll();
+    for (final notification in notifications) {
+      if (notification.missedDate.isBefore(threshold)) {
+        await notificationRepository.deleteByDate(notification.missedDate);
+      }
+    }
   }
 }

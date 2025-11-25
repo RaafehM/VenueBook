@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
+import 'package:venuebook/domain/entities/missed_day_notification_settings.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 
 import '../../support/in_memory_expense_repository.dart';
@@ -31,12 +32,6 @@ void main() {
       );
     });
 
-    test('validates lookback range', () async {
-      final result = await service.run(lookbackDays: 0);
-      expect(result.isSuccess, false);
-      expect(result.error, contains('between'));
-    });
-
     test('creates notifications for days missing sales or expenses', () async {
       await saleRepository.seed(
         _sale(
@@ -51,7 +46,9 @@ void main() {
         ),
       );
 
-      final result = await service.run(lookbackDays: 3);
+      final result = await service.run(
+        settings: const MissedDayNotificationSettings(lookbackDays: 3),
+      );
 
       expect(result.isSuccess, true);
       final notifications = result.data!;
@@ -101,7 +98,9 @@ void main() {
         _expense(id: 'expense-fix', date: missedDate),
       );
 
-      final result = await service.run(lookbackDays: 1);
+      final result = await service.run(
+        settings: const MissedDayNotificationSettings(lookbackDays: 1),
+      );
       expect(result.isSuccess, true);
       expect(result.data, isEmpty);
       final all = await notificationRepository.fetchAll();
@@ -122,12 +121,38 @@ void main() {
         ),
       );
 
-      final result = await service.run(lookbackDays: 1);
+      final result = await service.run(
+        settings: const MissedDayNotificationSettings(lookbackDays: 1),
+      );
       expect(result.isSuccess, true);
       expect(result.data, isEmpty);
       final stored = await notificationRepository.fetchAll();
       expect(stored.single.isDismissed, isTrue);
       expect(stored.single.missingSales, isTrue);
+    });
+
+    test('skips detection entirely when disabled', () async {
+      final result = await service.run(
+        settings: const MissedDayNotificationSettings(isEnabled: false),
+      );
+      expect(result.isSuccess, isTrue);
+      expect(result.data, isEmpty);
+      final stored = await notificationRepository.fetchAll();
+      expect(stored, isEmpty);
+    });
+
+    test('respects entry type toggles', () async {
+      await saleRepository.seed(_sale(id: 's1', date: referenceDate));
+      final expensesOnly = await service.run(
+        settings: const MissedDayNotificationSettings(
+          lookbackDays: 2,
+          requireSales: false,
+          requireExpenses: true,
+        ),
+      );
+      expect(expensesOnly.isSuccess, isTrue);
+      expect(expensesOnly.data!.first.missingSales, isFalse);
+      expect(expensesOnly.data!.first.missingExpenses, isTrue);
     });
   });
 }
