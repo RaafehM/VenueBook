@@ -123,24 +123,24 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Test calculation accuracy
 
 ### 7. Data Export (CSV, Excel)
-- [ ] Create export service (infrastructure layer)
-- [ ] Implement CSV export
-  - [ ] Export sales data
-  - [ ] Export expense data
-  - [ ] Export complete financial report
-- [ ] Implement Excel export (XLSX)
-  - [ ] Use xlsx package
-  - [ ] Export with formatting
-  - [ ] Multiple sheets if needed
-- [ ] Build export UI (presentation layer)
-  - [ ] Export screen
-  - [ ] Export options (sales, expenses, complete report)
-  - [ ] Date range selector
-  - [ ] Format selector (CSV, Excel)
-  - [ ] Share/email exported file
-- [ ] Write tests
-  - [ ] Integration tests for export functionality
-  - [ ] Test file format correctness
+- [x] Create export service (infrastructure layer)
+- [x] Implement CSV export
+  - [x] Export sales data
+  - [x] Export expense data
+  - [x] Export complete financial report
+- [x] Implement Excel export (XLSX)
+  - [x] Use xlsx package
+  - [x] Export with formatting
+  - [x] Multiple sheets if needed
+- [x] Build export UI (presentation layer)
+  - [x] Export screen
+  - [x] Export options (sales, expenses, complete report)
+  - [x] Date range selector
+  - [x] Format selector (CSV, Excel)
+  - [x] Share/email exported file
+- [x] Write tests
+  - [x] Integration tests for export functionality
+  - [x] Test file format correctness
 
 ### 8. Enhanced Missed Day Notification Features
 - [ ] Add notification history
