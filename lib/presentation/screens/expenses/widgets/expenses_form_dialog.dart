@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_picker_field.dart';
 
-Future<ExpenseInput?> showExpenseFormDialog({
+class ExpenseFormResult {
+  ExpenseFormResult({
+    required this.input,
+    required this.attachments,
+  });
+
+  final ExpenseInput input;
+  final List<AttachmentDraft> attachments;
+}
+
+Future<ExpenseFormResult?> showExpenseFormDialog({
   required BuildContext context,
   Expense? initialExpense,
   Map<String, String> locationNames = const {},
   Map<String, String> expenseTypeNames = const {},
 }) {
-  return showDialog<ExpenseInput>(
+  return showDialog<ExpenseFormResult>(
     context: context,
     builder: (context) => _ExpenseFormDialog(
       initialExpense: initialExpense,
@@ -42,6 +54,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   late DateTime _transactionDate;
   late String _selectedLocationId;
   late String _selectedExpenseTypeId;
+  final List<AttachmentDraft> _attachments = [];
 
   @override
   void initState() {
@@ -162,6 +175,17 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
                     return null;
                   },
                 ),
+                const SizedBox(height: 12),
+                AttachmentPickerField(
+                  attachments: _attachments,
+                  onChanged: (updated) {
+                    setState(() {
+                      _attachments
+                        ..clear()
+                        ..addAll(updated);
+                    });
+                  },
+                ),
               ],
             ),
           ),
@@ -184,13 +208,17 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    Navigator.of(context).pop(
-      ExpenseInput(
+    final input = ExpenseInput(
         locationId: _selectedLocationId,
         expenseTypeId: _selectedExpenseTypeId,
         amount: double.parse(_amountController.text),
         transactionDate: _transactionDate,
         description: _descriptionController.text.trim(),
+    );
+    Navigator.of(context).pop(
+      ExpenseFormResult(
+        input: input,
+        attachments: List.unmodifiable(_attachments),
       ),
     );
   }

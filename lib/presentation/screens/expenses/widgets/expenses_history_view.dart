@@ -13,6 +13,7 @@ class ExpensesHistoryView extends StatelessWidget {
     this.groupByType = false,
     this.locationNameResolver,
     this.typeNameResolver,
+    this.onManageAttachments,
   });
 
   final List<Expense> expenses;
@@ -22,6 +23,7 @@ class ExpensesHistoryView extends StatelessWidget {
   final bool groupByType;
   final String? Function(String id)? locationNameResolver;
   final String? Function(String id)? typeNameResolver;
+  final ExpenseCallback? onManageAttachments;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,7 @@ class ExpensesHistoryView extends StatelessWidget {
           onDelete: onDelete,
           locationNameResolver: locationNameResolver,
           typeNameResolver: typeNameResolver,
+          onManageAttachments: onManageAttachments,
         );
       },
     );
@@ -66,6 +69,7 @@ class _ExpenseCard extends StatelessWidget {
     required this.onDelete,
     this.locationNameResolver,
     this.typeNameResolver,
+    this.onManageAttachments,
   });
 
   final Expense expense;
@@ -73,6 +77,7 @@ class _ExpenseCard extends StatelessWidget {
   final ExpenseCallback onDelete;
   final String? Function(String id)? locationNameResolver;
   final String? Function(String id)? typeNameResolver;
+  final ExpenseCallback? onManageAttachments;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +112,14 @@ class _ExpenseCard extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (onManageAttachments != null) ...[
+              IconButton(
+                icon: const Icon(Icons.attach_file_outlined),
+                tooltip: 'Manage attachments',
+                onPressed: () => onManageAttachments!(expense),
+              ),
+              const SizedBox(width: 8),
+            ],
             Text(
               '${expense.amount.toStringAsFixed(2)} AED',
               style: Theme.of(context).textTheme.titleMedium,

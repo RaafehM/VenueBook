@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
+import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
 
+import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
@@ -32,6 +35,8 @@ void main() {
     final validation = ExpenseValidationService();
     final locationRepository = InMemoryLocationRepository();
     final expenseTypeRepository = InMemoryExpenseTypeRepository([]);
+    final attachmentStorage = AttachmentFileStorage();
+    final attachmentValidator = AttachmentValidationService();
     return ExpensesController(
       createExpenseUseCase: CreateExpenseUseCase(expenseRepository, validation),
       updateExpenseUseCase: UpdateExpenseUseCase(expenseRepository, validation),
@@ -42,6 +47,15 @@ void main() {
       locationRepository: locationRepository,
       expenseTypeRepository: expenseTypeRepository,
       dataRefreshNotifier: DataRefreshNotifier(),
+      createAttachmentUseCase: CreateAttachmentUseCase(
+        InMemoryAttachmentRepository(),
+        attachmentStorage,
+        attachmentValidator,
+      ),
+      deleteAttachmentsForReferenceUseCase: DeleteAttachmentsForReferenceUseCase(
+        InMemoryAttachmentRepository(),
+        attachmentStorage,
+      ),
     );
   }
 

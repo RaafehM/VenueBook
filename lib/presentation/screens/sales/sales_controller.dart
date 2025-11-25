@@ -1,13 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
+import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
 import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
+import 'package:venuebook/domain/entities/attachment.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
+import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
 
@@ -90,6 +95,8 @@ class SalesController extends StateNotifier<SalesState> {
     required this.locationRepository,
     required this.getSalesCategoriesUseCase,
     required this.dataRefreshNotifier,
+    required this.createAttachmentUseCase,
+    required this.deleteAttachmentsForReferenceUseCase,
   }) : super(SalesState.initial());
 
   final CreateSaleUseCase createSaleUseCase;
@@ -99,6 +106,9 @@ class SalesController extends StateNotifier<SalesState> {
   final LocationRepository locationRepository;
   final GetSalesCategoriesUseCase getSalesCategoriesUseCase;
   final DataRefreshNotifier dataRefreshNotifier;
+  final CreateAttachmentUseCase createAttachmentUseCase;
+  final DeleteAttachmentsForReferenceUseCase
+      deleteAttachmentsForReferenceUseCase;
 
   bool _loaded = false;
 
@@ -150,10 +160,17 @@ class SalesController extends StateNotifier<SalesState> {
     }
   }
 
-  Future<UseCaseResult<Sale>> createSale(SaleInput input) async {
+  Future<UseCaseResult<Sale>> createSale(SaleFormResult submission) async {
     state = state.copyWith(isSaving: true, clearError: true);
-    final result = await createSaleUseCase.execute(input);
+    final result = await createSaleUseCase.execute(submission.input);
     if (result.isSuccess) {
+      final attachmentError = await _saveAttachments(
+        result.data!,
+        submission.attachments,
+      );
+      if (attachmentError != null) {
+        state = state.copyWith(errorMessage: attachmentError);
+      }
       dataRefreshNotifier.emit(DataRefreshTopic.sales);
       await refresh();
     } else {
@@ -162,10 +179,23 @@ class SalesController extends StateNotifier<SalesState> {
     return result;
   }
 
-  Future<UseCaseResult<Sale>> updateSale(String id, SaleInput input) async {
+  Future<UseCaseResult<Sale>> updateSale(
+    String id,
+    SaleFormResult submission,
+  ) async {
     state = state.copyWith(isSaving: true, clearError: true);
-    final result = await updateSaleUseCase.execute(saleId: id, input: input);
+    final result = await updateSaleUseCase.execute(
+      saleId: id,
+      input: submission.input,
+    );
     if (result.isSuccess) {
+      final attachmentError = await _saveAttachments(
+        result.data!,
+        submission.attachments,
+      );
+      if (attachmentError != null) {
+        state = state.copyWith(errorMessage: attachmentError);
+      }
       dataRefreshNotifier.emit(DataRefreshTopic.sales);
       await refresh();
     } else {
@@ -178,6 +208,10 @@ class SalesController extends StateNotifier<SalesState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await deleteSaleUseCase.execute(id);
     if (result.isSuccess) {
+      await deleteAttachmentsForReferenceUseCase.execute(
+        referenceType: AttachmentReferenceType.sale,
+        referenceId: id,
+      );
       dataRefreshNotifier.emit(DataRefreshTopic.sales);
       await refresh();
     } else {
@@ -223,6 +257,30 @@ class SalesController extends StateNotifier<SalesState> {
     }
     return sorted;
   }
+
+  Future<String?> _saveAttachments(
+    Sale sale,
+    List<AttachmentDraft> attachments,
+  ) async {
+    if (attachments.isEmpty) {
+      return null;
+    }
+    for (final draft in attachments) {
+      final result = await createAttachmentUseCase.execute(
+        AttachmentFileInput(
+          referenceType: AttachmentReferenceType.sale,
+          referenceId: sale.id,
+          originalFileName: draft.fileName,
+          mimeType: draft.mimeType,
+          bytes: draft.bytes,
+        ),
+      );
+      if (!result.isSuccess) {
+        return result.error ?? 'Failed to save attachment.';
+      }
+    }
+    return null;
+  }
 }
 
 final salesControllerProvider =
@@ -237,6 +295,10 @@ final salesControllerProvider =
         locationRepository: ref.watch(locationRepositoryProvider),
         getSalesCategoriesUseCase: ref.watch(getSalesCategoriesUseCaseProvider),
         dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
+        createAttachmentUseCase: ref.watch(createAttachmentUseCaseProvider),
+        deleteAttachmentsForReferenceUseCase: ref.watch(
+          deleteAttachmentsForReferenceUseCaseProvider,
+        ),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

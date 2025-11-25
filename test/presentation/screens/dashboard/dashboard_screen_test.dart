@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/providers/app_settings_providers.dart';
+import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/application/providers/sales_category_providers.dart';
+import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
@@ -20,6 +22,7 @@ import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
+import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
@@ -89,6 +92,8 @@ void main() {
     final appSettings = _FakeAppSettingsRepository();
 
     final salesCategoryRepository = InMemorySalesCategoryRepository();
+    final attachmentRepository = InMemoryAttachmentRepository();
+    final attachmentStorage = AttachmentFileStorage();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -118,6 +123,8 @@ void main() {
               idGenerator: () => 'missed-${idCounter++}',
             ),
           ),
+          attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
+          attachmentStorageProvider.overrideWithValue(attachmentStorage),
         ],
         child: const MaterialApp(home: DashboardScreen()),
       ),

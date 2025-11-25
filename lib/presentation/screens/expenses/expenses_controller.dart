@@ -1,14 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
+import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
+import 'package:venuebook/domain/entities/attachment.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
+import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
 
 class ExpensesState {
   const ExpensesState({
@@ -99,6 +104,8 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     required this.locationRepository,
     required this.expenseTypeRepository,
     required this.dataRefreshNotifier,
+    required this.createAttachmentUseCase,
+    required this.deleteAttachmentsForReferenceUseCase,
   }) : super(ExpensesState.initial());
 
   final CreateExpenseUseCase createExpenseUseCase;
@@ -108,6 +115,9 @@ class ExpensesController extends StateNotifier<ExpensesState> {
   final LocationRepository locationRepository;
   final ExpenseTypeRepository expenseTypeRepository;
   final DataRefreshNotifier dataRefreshNotifier;
+  final CreateAttachmentUseCase createAttachmentUseCase;
+  final DeleteAttachmentsForReferenceUseCase
+      deleteAttachmentsForReferenceUseCase;
 
   bool _loaded = false;
 
@@ -158,10 +168,17 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     }
   }
 
-  Future<UseCaseResult<Expense>> createExpense(ExpenseInput input) async {
+  Future<UseCaseResult<Expense>> createExpense(ExpenseFormResult submission) async {
     state = state.copyWith(isSaving: true, clearError: true);
-    final result = await createExpenseUseCase.execute(input);
+    final result = await createExpenseUseCase.execute(submission.input);
     if (result.isSuccess) {
+      final attachmentError = await _saveAttachments(
+        result.data!,
+        submission.attachments,
+      );
+      if (attachmentError != null) {
+        state = state.copyWith(errorMessage: attachmentError);
+      }
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
@@ -172,14 +189,21 @@ class ExpensesController extends StateNotifier<ExpensesState> {
 
   Future<UseCaseResult<Expense>> updateExpense(
     String id,
-    ExpenseInput input,
+    ExpenseFormResult submission,
   ) async {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await updateExpenseUseCase.execute(
       expenseId: id,
-      input: input,
+      input: submission.input,
     );
     if (result.isSuccess) {
+      final attachmentError = await _saveAttachments(
+        result.data!,
+        submission.attachments,
+      );
+      if (attachmentError != null) {
+        state = state.copyWith(errorMessage: attachmentError);
+      }
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
@@ -192,6 +216,10 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await deleteExpenseUseCase.execute(id);
     if (result.isSuccess) {
+      await deleteAttachmentsForReferenceUseCase.execute(
+        referenceType: AttachmentReferenceType.expense,
+        referenceId: id,
+      );
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
@@ -250,6 +278,30 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     }
     return sorted;
   }
+
+  Future<String?> _saveAttachments(
+    Expense expense,
+    List<AttachmentDraft> attachments,
+  ) async {
+    if (attachments.isEmpty) {
+      return null;
+    }
+    for (final draft in attachments) {
+      final result = await createAttachmentUseCase.execute(
+        AttachmentFileInput(
+          referenceType: AttachmentReferenceType.expense,
+          referenceId: expense.id,
+          originalFileName: draft.fileName,
+          mimeType: draft.mimeType,
+          bytes: draft.bytes,
+        ),
+      );
+      if (!result.isSuccess) {
+        return result.error ?? 'Failed to save attachment.';
+      }
+    }
+    return null;
+  }
 }
 
 final expensesControllerProvider =
@@ -264,6 +316,10 @@ final expensesControllerProvider =
         locationRepository: ref.watch(locationRepositoryProvider),
         expenseTypeRepository: ref.watch(expenseTypeRepositoryProvider),
         dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
+        createAttachmentUseCase: ref.watch(createAttachmentUseCaseProvider),
+        deleteAttachmentsForReferenceUseCase: ref.watch(
+          deleteAttachmentsForReferenceUseCaseProvider,
+        ),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

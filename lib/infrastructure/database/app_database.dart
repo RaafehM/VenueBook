@@ -13,7 +13,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 5;
+  static const int _dbVersion = 6;
 
   Database? _database;
   String? _databasePath;
@@ -88,6 +88,9 @@ class AppDatabase {
     }
     if (oldVersion < 5 && newVersion >= 5) {
       await _upgradeSalesCategoriesSchema(db);
+    }
+    if (oldVersion < 6 && newVersion >= 6) {
+      await _recreateAttachmentsSchema(db);
     }
   }
 
@@ -281,11 +284,11 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS attachments (
         id TEXT PRIMARY KEY,
-        reference_type TEXT NOT NULL,
+        reference_type TEXT NOT NULL CHECK(reference_type IN ('sale','expense')),
         reference_id TEXT NOT NULL,
         file_path TEXT NOT NULL,
         file_name TEXT NOT NULL,
-        file_size INTEGER,
+        file_size INTEGER NOT NULL CHECK(file_size > 0),
         mime_type TEXT,
         created_at TEXT NOT NULL
       );
@@ -354,5 +357,64 @@ class AppDatabase {
       _databasePath = null;
       _activeFactory = null;
     }
+  }
+
+  Future<void> _recreateAttachmentsSchema(Database db) async {
+    final existing = await db.rawQuery(
+      '''
+      SELECT name FROM sqlite_master
+      WHERE type = 'table' AND name = 'attachments'
+      ''',
+    );
+    if (existing.isEmpty) {
+      await _createAttachmentsSchema(db);
+      return;
+    }
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS attachments_new (
+        id TEXT PRIMARY KEY,
+        reference_type TEXT NOT NULL CHECK(reference_type IN ('sale','expense')),
+        reference_id TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        file_size INTEGER NOT NULL CHECK(file_size > 0),
+        mime_type TEXT,
+        created_at TEXT NOT NULL
+      );
+    ''');
+
+    await db.execute('''
+      INSERT INTO attachments_new (
+        id,
+        reference_type,
+        reference_id,
+        file_path,
+        file_name,
+        file_size,
+        mime_type,
+        created_at
+      )
+      SELECT
+        id,
+        reference_type,
+        reference_id,
+        file_path,
+        file_name,
+        CASE
+          WHEN file_size IS NULL OR file_size <= 0 THEN 1
+          ELSE file_size
+        END,
+        mime_type,
+        created_at
+      FROM attachments;
+    ''');
+
+    await db.execute('DROP TABLE attachments;');
+    await db.execute('ALTER TABLE attachments_new RENAME TO attachments;');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_attachments_reference '
+      'ON attachments(reference_type, reference_id);',
+    );
   }
 }

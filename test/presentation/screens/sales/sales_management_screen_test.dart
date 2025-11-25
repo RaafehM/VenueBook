@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 
+import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
 import '../../../support/in_memory_sale_repository.dart';
 import '../../../support/in_memory_sales_category_repository.dart';
@@ -19,6 +22,8 @@ void main() {
       final saleRepository = InMemorySaleRepository();
       final locationRepository = InMemoryLocationRepository();
       final salesCategoryRepository = InMemorySalesCategoryRepository();
+      final attachmentRepository = InMemoryAttachmentRepository();
+      final attachmentStorage = AttachmentFileStorage();
       await locationRepository.seed(_location('loc-1', 'Downtown'));
 
       await tester.pumpWidget(
@@ -29,6 +34,8 @@ void main() {
             salesCategoryRepositoryProvider.overrideWithValue(
               salesCategoryRepository,
             ),
+            attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
+            attachmentStorageProvider.overrideWithValue(attachmentStorage),
           ],
           child: const MaterialApp(home: SalesManagementScreen()),
         ),
@@ -46,6 +53,8 @@ void main() {
       final saleRepository = InMemorySaleRepository();
       final locationRepository = InMemoryLocationRepository();
       final salesCategoryRepository = InMemorySalesCategoryRepository();
+      final attachmentRepository = InMemoryAttachmentRepository();
+      final attachmentStorage = AttachmentFileStorage();
       await locationRepository.seed(_location('loc-1', 'Downtown'));
       await saleRepository.seed(
         Sale(
@@ -66,6 +75,8 @@ void main() {
             salesCategoryRepositoryProvider.overrideWithValue(
               salesCategoryRepository,
             ),
+            attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
+            attachmentStorageProvider.overrideWithValue(attachmentStorage),
           ],
           child: const MaterialApp(home: SalesManagementScreen()),
         ),

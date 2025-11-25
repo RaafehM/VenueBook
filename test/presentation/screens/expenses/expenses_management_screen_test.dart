@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
+import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 
+import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
@@ -19,6 +22,8 @@ void main() {
       final expenseRepository = InMemoryExpenseRepository();
       final typeRepository = InMemoryExpenseTypeRepository();
       final locationRepository = InMemoryLocationRepository();
+      final attachmentRepository = InMemoryAttachmentRepository();
+      final attachmentStorage = AttachmentFileStorage();
       await _seedLocation(locationRepository, id: 'loc-1', name: 'Downtown');
       await typeRepository.seed(_expenseType(id: 'salary', name: 'Salary'));
 
@@ -28,6 +33,8 @@ void main() {
             expenseRepositoryProvider.overrideWithValue(expenseRepository),
             expenseTypeRepositoryProvider.overrideWithValue(typeRepository),
             locationRepositoryProvider.overrideWithValue(locationRepository),
+            attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
+            attachmentStorageProvider.overrideWithValue(attachmentStorage),
           ],
           child: const MaterialApp(home: ExpensesManagementScreen()),
         ),
@@ -46,6 +53,8 @@ void main() {
       final expenseRepository = InMemoryExpenseRepository();
       final typeRepository = InMemoryExpenseTypeRepository();
       final locationRepository = InMemoryLocationRepository();
+      final attachmentRepository = InMemoryAttachmentRepository();
+      final attachmentStorage = AttachmentFileStorage();
       await _seedLocation(locationRepository, id: 'loc-1', name: 'Downtown');
       await typeRepository.seed(_expenseType(id: 'salary', name: 'Salary'));
       final now = DateTime.utc(2025, 11, 24);
@@ -68,6 +77,8 @@ void main() {
             expenseRepositoryProvider.overrideWithValue(expenseRepository),
             expenseTypeRepositoryProvider.overrideWithValue(typeRepository),
             locationRepositoryProvider.overrideWithValue(locationRepository),
+            attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
+            attachmentStorageProvider.overrideWithValue(attachmentStorage),
           ],
           child: const MaterialApp(home: ExpensesManagementScreen()),
         ),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/domain/entities/attachment.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_history_view.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_manager_sheet.dart';
 
 class ExpensesManagementScreen extends ConsumerWidget {
   const ExpensesManagementScreen({super.key});
@@ -57,6 +59,8 @@ class ExpensesManagementScreen extends ConsumerWidget {
                   _showEditDialog(context, controller, state, expense),
               onDelete: (expense) =>
                   _confirmDelete(context, controller, expense),
+              onManageAttachments: (expense) =>
+                  _showAttachments(context, expense),
             ),
           ),
         ],
@@ -126,6 +130,16 @@ class ExpensesManagementScreen extends ConsumerWidget {
     if (confirm) {
       await controller.deleteExpense(expense.id);
     }
+  }
+
+  Future<void> _showAttachments(BuildContext context, Expense expense) {
+    final dateText = expense.transactionDate.toLocal().toString().split(' ').first;
+    return AttachmentManagerSheet.show(
+      context,
+      referenceType: AttachmentReferenceType.expense,
+      referenceId: expense.id,
+      title: 'Expense attachments · $dateText',
+    );
   }
 }
 

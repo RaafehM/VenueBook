@@ -136,19 +136,19 @@ class DashboardScreen extends ConsumerWidget {
       return;
     }
     final controller = ref.read(salesControllerProvider.notifier);
-    final input = await showSaleFormDialog(
+    final result = await showSaleFormDialog(
       context: context,
       locationNames: names,
     );
-    if (input == null) {
+    if (result == null) {
       return;
     }
-    final result = await controller.createSale(input);
+    final outcome = await controller.createSale(result);
     final messenger = ScaffoldMessenger.of(context);
-    if (result.isSuccess) {
+    if (outcome.isSuccess) {
       messenger.showSnackBar(const SnackBar(content: Text('Sale recorded.')));
-    } else if (result.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+    } else if (outcome.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
   }
 
@@ -181,22 +181,22 @@ class DashboardScreen extends ConsumerWidget {
       return;
     }
     final controller = ref.read(expensesControllerProvider.notifier);
-    final input = await showExpenseFormDialog(
+    final result = await showExpenseFormDialog(
       context: context,
       locationNames: locations,
       expenseTypeNames: types,
     );
-    if (input == null) {
+    if (result == null) {
       return;
     }
-    final result = await controller.createExpense(input);
+    final outcome = await controller.createExpense(result);
     final messenger = ScaffoldMessenger.of(context);
-    if (result.isSuccess) {
+    if (outcome.isSuccess) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Expense recorded.')),
       );
-    } else if (result.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+    } else if (outcome.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
   }
 

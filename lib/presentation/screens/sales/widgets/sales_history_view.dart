@@ -11,6 +11,7 @@ class SalesHistoryView extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.locationNameResolver,
+    this.onManageAttachments,
   });
 
   final List<Sale> sales;
@@ -18,6 +19,7 @@ class SalesHistoryView extends StatelessWidget {
   final SaleCallback onEdit;
   final SaleCallback onDelete;
   final String? Function(String id)? locationNameResolver;
+  final SaleCallback? onManageAttachments;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,14 @@ class SalesHistoryView extends StatelessWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (onManageAttachments != null) ...[
+                  IconButton(
+                    icon: const Icon(Icons.attach_file_outlined),
+                    tooltip: 'Manage attachments',
+                    onPressed: () => onManageAttachments!(sale),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Text(
                   _formatCurrency(sale.amount),
                   style: Theme.of(context).textTheme.titleMedium,

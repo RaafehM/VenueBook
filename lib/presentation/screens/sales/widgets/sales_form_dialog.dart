@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
 import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_picker_field.dart';
 
-Future<SaleInput?> showSaleFormDialog({
+class SaleFormResult {
+  SaleFormResult({
+    required this.input,
+    required this.attachments,
+  });
+
+  final SaleInput input;
+  final List<AttachmentDraft> attachments;
+}
+
+Future<SaleFormResult?> showSaleFormDialog({
   required BuildContext context,
   Sale? initialSale,
   Map<String, String> locationNames = const {},
   Map<String, String> categoryNames = const {},
 }) {
-  return showDialog<SaleInput>(
+  return showDialog<SaleFormResult>(
     context: context,
     builder: (context) => _SaleFormDialog(
       initialSale: initialSale,
@@ -42,6 +54,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
   late DateTime _transactionDate;
   late String _selectedLocationId;
   String? _selectedCategoryId;
+  final List<AttachmentDraft> _attachments = [];
 
   @override
   void initState() {
@@ -157,6 +170,17 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
                   maxLines: 3,
                   maxLength: Sale.maxNotesLength,
                 ),
+                const SizedBox(height: 12),
+                AttachmentPickerField(
+                  attachments: _attachments,
+                  onChanged: (updated) {
+                    setState(() {
+                      _attachments
+                        ..clear()
+                        ..addAll(updated);
+                    });
+                  },
+                ),
               ],
             ),
           ),
@@ -179,8 +203,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    Navigator.of(context).pop(
-      SaleInput(
+    final input = SaleInput(
         locationId: _selectedLocationId,
         amount: double.parse(_amountController.text),
         transactionDate: _transactionDate,
@@ -188,6 +211,11 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
+    );
+    Navigator.of(context).pop(
+      SaleFormResult(
+        input: input,
+        attachments: List.unmodifiable(_attachments),
       ),
     );
   }

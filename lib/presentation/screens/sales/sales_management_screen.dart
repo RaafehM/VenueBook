@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/domain/entities/attachment.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_history_view.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
+import 'package:venuebook/presentation/widgets/attachments/attachment_manager_sheet.dart';
 
 class SalesManagementScreen extends ConsumerWidget {
   const SalesManagementScreen({super.key});
@@ -52,6 +54,8 @@ class SalesManagementScreen extends ConsumerWidget {
                   _showEditDialog(context, controller, state, sale),
               onDelete: (sale) =>
                   _confirmDelete(context, controller, state, sale),
+              onManageAttachments: (sale) =>
+                  _showAttachments(context, sale),
             ),
           ),
         ],
@@ -122,6 +126,16 @@ class SalesManagementScreen extends ConsumerWidget {
     if (confirm) {
       await controller.deleteSale(sale.id);
     }
+  }
+
+  Future<void> _showAttachments(BuildContext context, Sale sale) {
+    final dateText = sale.transactionDate.toLocal().toString().split(' ').first;
+    return AttachmentManagerSheet.show(
+      context,
+      referenceType: AttachmentReferenceType.sale,
+      referenceId: sale.id,
+      title: 'Sale attachments · $dateText',
+    );
   }
 }
 

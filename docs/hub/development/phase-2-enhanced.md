@@ -37,26 +37,26 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Widget tests
 
 ### 2. Attachment Support (Photos/Receipts)
-- [ ] Create attachment entity (domain layer)
-- [ ] Create attachment repository (infrastructure layer)
-- [ ] Implement file storage service (infrastructure layer)
-  - [ ] Save attachments to device storage (path_provider)
-  - [ ] Compress images (max 5MB per file)
-  - [ ] Store file metadata in database
-- [ ] Create attachment use cases (application layer)
-  - [ ] Attach file to sale/expense
-  - [ ] Get attachments for sale/expense
-  - [ ] Delete attachment
-- [ ] Build attachment UI (presentation layer)
-  - [ ] Attachment button in sale/expense forms
-  - [ ] Image picker integration
-  - [ ] Display attachments in sale/expense details
-  - [ ] View/delete attachments
-- [ ] Update database schema
-  - [ ] attachments table (already defined)
-- [ ] Write tests
-  - [ ] Integration tests for file storage
-  - [ ] Widget tests for attachment UI
+- [x] Create attachment entity (domain layer)
+- [x] Create attachment repository (infrastructure layer)
+- [x] Implement file storage service (infrastructure layer)
+  - [x] Save attachments to device storage (path_provider)
+  - [x] Compress images (max 5MB per file)
+  - [x] Store file metadata in database
+- [x] Create attachment use cases (application layer)
+  - [x] Attach file to sale/expense
+  - [x] Get attachments for sale/expense
+  - [x] Delete attachment
+- [x] Build attachment UI (presentation layer)
+  - [x] Attachment button in sale/expense forms
+  - [x] Image picker integration
+  - [x] Display attachments in sale/expense details
+  - [x] View/delete attachments
+- [x] Update database schema
+  - [x] attachments table (already defined)
+- [x] Write tests
+  - [x] Integration tests for file storage
+  - [x] Widget tests for attachment UI
 
 ### 3. Enhanced Dashboard with Charts
 - [ ] Integrate fl_chart library
