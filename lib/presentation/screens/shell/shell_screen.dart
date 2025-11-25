@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_management_screen.dart';
+import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
+import 'package:venuebook/presentation/screens/account_owners/owner_withdrawal_controller.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
+import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
+import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
+import 'package:venuebook/presentation/screens/locations/location_controller.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
+import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
+import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 
 /// Root shell that hosts the primary Phase 1 screens via a navigation scaffold.
-class ShellScreen extends StatefulWidget {
+class ShellScreen extends ConsumerStatefulWidget {
   const ShellScreen({super.key});
 
   @override
-  State<ShellScreen> createState() => _ShellScreenState();
+  ConsumerState<ShellScreen> createState() => _ShellScreenState();
 }
 
-class _ShellScreenState extends State<ShellScreen> {
+class _ShellScreenState extends ConsumerState<ShellScreen> {
   int _index = 0;
 
   @override
@@ -28,6 +36,7 @@ class _ShellScreenState extends State<ShellScreen> {
               setState(() {
                 _index = value;
               });
+              _triggerRefreshForIndex(value);
             },
             labelType: NavigationRailLabelType.selected,
             destinations: const [
@@ -80,5 +89,29 @@ class _ShellScreenState extends State<ShellScreen> {
         ],
       ),
     );
+  }
+
+  void _triggerRefreshForIndex(int index) {
+    switch (index) {
+      case 0:
+        ref.read(dashboardControllerProvider.notifier).refresh();
+        break;
+      case 1:
+        ref.read(locationControllerProvider.notifier).refresh();
+        break;
+      case 2:
+        ref.read(salesControllerProvider.notifier).refresh();
+        break;
+      case 3:
+        ref.read(expensesControllerProvider.notifier).refresh();
+        break;
+      case 4:
+        ref.read(accountOwnersControllerProvider.notifier).refresh();
+        ref.read(ownerWithdrawalsControllerProvider.notifier).refresh();
+        break;
+      case 5:
+        ref.read(backupControllerProvider.notifier).refresh();
+        break;
+    }
   }
 }

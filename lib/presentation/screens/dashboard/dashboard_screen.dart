@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
+import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
+import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
+import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
+import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -13,6 +17,15 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardControllerProvider);
     final controller = ref.read(dashboardControllerProvider.notifier);
+    final saleLocationNames = ref.watch(
+      salesControllerProvider.select((salesState) => salesState.locationNames),
+    );
+    final expenseLocationNames = ref.watch(
+      expensesControllerProvider.select((expensesState) => expensesState.locationNames),
+    );
+    final expenseTypeNames = ref.watch(
+      expensesControllerProvider.select((expensesState) => expensesState.expenseTypeNames),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -60,10 +73,12 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _QuickActions(
                     onAddSale: () =>
-                        _openQuickEntry(context, const SalesManagementScreen()),
-                    onAddExpense: () => _openQuickEntry(
+                        _openSaleDialog(context, ref, saleLocationNames),
+                    onAddExpense: () => _openExpenseDialog(
                       context,
-                      const ExpensesManagementScreen(),
+                      ref,
+                      expenseLocationNames,
+                      expenseTypeNames,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -100,6 +115,92 @@ class DashboardScreen extends ConsumerWidget {
 
   void _openQuickEntry(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  Future<void> _openSaleDialog(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, String> locationNames,
+  ) async {
+    var names = locationNames;
+    if (names.isEmpty) {
+      await ref.read(salesControllerProvider.notifier).refresh();
+      names = ref.read(salesControllerProvider).locationNames;
+    }
+    if (names.isEmpty) {
+      _showPrerequisiteSnack(
+        context,
+        'Add a location before recording sales.',
+      );
+      return;
+    }
+    final controller = ref.read(salesControllerProvider.notifier);
+    final input = await showSaleFormDialog(
+      context: context,
+      locationNames: names,
+    );
+    if (input == null) {
+      return;
+    }
+    final result = await controller.createSale(input);
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isSuccess) {
+      messenger.showSnackBar(const SnackBar(content: Text('Sale recorded.')));
+    } else if (result.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+
+  Future<void> _openExpenseDialog(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, String> locationNames,
+    Map<String, String> expenseTypeNames,
+  ) async {
+    var locations = locationNames;
+    var types = expenseTypeNames;
+    if (locations.isEmpty || types.isEmpty) {
+      await ref.read(expensesControllerProvider.notifier).refresh();
+      final latestState = ref.read(expensesControllerProvider);
+      locations = latestState.locationNames;
+      types = latestState.expenseTypeNames;
+    }
+    if (locations.isEmpty) {
+      _showPrerequisiteSnack(
+        context,
+        'Add a location before recording expenses.',
+      );
+      return;
+    }
+    if (types.isEmpty) {
+      _showPrerequisiteSnack(
+        context,
+        'Set up expense types before recording expenses.',
+      );
+      return;
+    }
+    final controller = ref.read(expensesControllerProvider.notifier);
+    final input = await showExpenseFormDialog(
+      context: context,
+      locationNames: locations,
+      expenseTypeNames: types,
+    );
+    if (input == null) {
+      return;
+    }
+    final result = await controller.createExpense(input);
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isSuccess) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Expense recorded.')),
+      );
+    } else if (result.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+    }
+  }
+
+  void _showPrerequisiteSnack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleNotificationTap(
@@ -508,8 +609,8 @@ class _SummaryCard extends StatelessWidget {
 class _QuickActions extends StatelessWidget {
   const _QuickActions({required this.onAddSale, required this.onAddExpense});
 
-  final VoidCallback onAddSale;
-  final VoidCallback onAddExpense;
+  final Future<void> Function()? onAddSale;
+  final Future<void> Function()? onAddExpense;
 
   @override
   Widget build(BuildContext context) {
@@ -520,12 +621,12 @@ class _QuickActions extends StatelessWidget {
         FilledButton.icon(
           icon: const Icon(Icons.trending_up),
           label: const Text('Add Sale'),
-          onPressed: onAddSale,
+          onPressed: onAddSale == null ? null : () => onAddSale!(),
         ),
         FilledButton.icon(
           icon: const Icon(Icons.money_off),
           label: const Text('Add Expense'),
-          onPressed: onAddExpense,
+          onPressed: onAddExpense == null ? null : () => onAddExpense!(),
         ),
       ],
     );

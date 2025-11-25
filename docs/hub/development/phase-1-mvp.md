@@ -321,6 +321,9 @@ Phase 1 focuses on delivering core functionality for Windows and macOS desktop a
 ## Notes
 
 - 2025-11-23: Review log file not yet present; add entry when available.
+- 2025-11-24: Dashboard, sales, and expense screens now auto-refresh after
+  mutations; date filters respect inclusive ranges; light/dark theme toggle added
+  to settings with local persistence.
 - **Location Required:** All sales and expenses must have location assigned
 - **No Local Auth:** App works immediately, no PIN/password needed
 - **Platform Abstraction:** Code must use path_provider, responsive layouts

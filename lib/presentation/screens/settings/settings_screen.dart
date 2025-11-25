@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/theme_providers.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
+import 'package:venuebook/domain/entities/theme_preference.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -10,6 +12,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(backupControllerProvider);
     final controller = ref.read(backupControllerProvider.notifier);
+    final themePreference = ref.watch(themeControllerProvider);
+    final themeController = ref.read(themeControllerProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -27,6 +31,11 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _AppearanceCard(
+              preference: themePreference,
+              onChanged: themeController.setTheme,
+            ),
+            const SizedBox(height: 24),
             if (state.errorMessage != null)
               _ErrorBanner(
                 message: state.errorMessage!,
@@ -365,6 +374,51 @@ class _ErrorBanner extends StatelessWidget {
             icon: Icon(Icons.close, color: scheme.onErrorContainer),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.preference, required this.onChanged});
+
+  final ThemePreference preference;
+  final ValueChanged<ThemePreference> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Appearance',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ThemePreference>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemePreference.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode),
+                ),
+                ButtonSegment(
+                  value: ThemePreference.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode),
+                ),
+              ],
+              selected: {preference},
+              onSelectionChanged: (selection) {
+                onChanged(selection.first);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

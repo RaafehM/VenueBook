@@ -72,3 +72,9 @@
 - Status: ✅ Tests written (`flutter test`) and passing
 - Next up: Notification settings for missed days before optional sync work
 
+### 2025-11-24 — Phase 1: Reactive dashboard + theme settings
+- Branch: `feature/phase-1-reactive-dashboard` (from `develop`)
+- Scope delivered: shared data refresh bus for dashboard/sales/expenses/withdrawals, inclusive date filters, sortable history lists, in-place quick entry dialogs from the dashboard, persistent light/dark theme toggle stored in `app_settings`, and new user-story/widget tests validating weekly profit calculations and UI flows.
+- Status: ✅ Tests written (`flutter test`) and passing
+- Next up: Continue toward notification settings & future sync work
+
