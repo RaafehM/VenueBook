@@ -5,6 +5,8 @@ import 'package:venuebook/presentation/screens/account_owners/account_owner_cont
 import 'package:venuebook/presentation/screens/account_owners/owner_withdrawal_controller.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
+import 'package:venuebook/presentation/screens/expense_breakdown/expense_breakdown_controller.dart';
+import 'package:venuebook/presentation/screens/expense_breakdown/expense_breakdown_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
@@ -61,6 +63,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 label: Text('Expenses'),
               ),
               NavigationRailDestination(
+                icon: Icon(Icons.pie_chart_outline),
+                selectedIcon: Icon(Icons.pie_chart),
+                label: Text('Breakdown'),
+              ),
+              NavigationRailDestination(
                 icon: Icon(Icons.account_balance_wallet_outlined),
                 selectedIcon: Icon(Icons.account_balance_wallet),
                 label: Text('Owners'),
@@ -81,6 +88,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 LocationManagementScreen(),
                 SalesManagementScreen(),
                 ExpensesManagementScreen(),
+                ExpenseBreakdownScreen(),
                 AccountOwnerManagementScreen(),
                 SettingsScreen(),
               ],
@@ -106,10 +114,13 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ref.read(expensesControllerProvider.notifier).refresh();
         break;
       case 4:
+        ref.read(expenseBreakdownControllerProvider.notifier).refresh();
+        break;
+      case 5:
         ref.read(accountOwnersControllerProvider.notifier).refresh();
         ref.read(ownerWithdrawalsControllerProvider.notifier).refresh();
         break;
-      case 5:
+      case 6:
         ref.read(backupControllerProvider.notifier).refresh();
         break;
     }
