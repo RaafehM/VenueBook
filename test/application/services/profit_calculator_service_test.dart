@@ -209,6 +209,39 @@ void main() {
         expect(report.undistributedProfit, closeTo(-200, 0.001));
       },
     );
+
+    test('distributes negative profit across owners', () async {
+      await saleRepository.seed(
+        _sale(id: 'sale-loss', locationId: 'loc-a', amount: 1000, date: start),
+      );
+      await expenseRepository.seed(
+        _expense(
+          id: 'expense-loss',
+          locationId: 'loc-a',
+          amount: 1500,
+          date: start,
+        ),
+      );
+
+      final result = await service.calculate(start: start, end: end);
+      expect(result.isSuccess, true);
+      final report = result.data!;
+
+      expect(report.periodProfit, closeTo(-500, 0.001));
+      expect(report.totalWithdrawals, closeTo(0, 0.001));
+      expect(report.profitAfterWithdrawals, closeTo(-500, 0.001));
+
+      final ownerA = report.ownerProfits.firstWhere(
+        (entry) => entry.ownerName == 'Owner A',
+      );
+      final ownerB = report.ownerProfits.firstWhere(
+        (entry) => entry.ownerName == 'Owner B',
+      );
+
+      expect(ownerA.amount, closeTo(-300, 0.001));
+      expect(ownerB.amount, closeTo(-200, 0.001));
+      expect(report.undistributedProfit.abs(), lessThan(0.001));
+    });
   });
 }
 
