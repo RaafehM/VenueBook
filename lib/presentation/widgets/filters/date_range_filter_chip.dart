@@ -57,12 +57,16 @@ class DateRangeFilterChip extends StatelessWidget {
 }
 
 /// Normalizes a [DateTime] to the start of the day in UTC.
-DateTime rangeStartUtc(DateTime date) =>
-    DateTime.utc(date.year, date.month, date.day);
+DateTime rangeStartUtc(DateTime date) {
+  final localStart = DateTime(date.year, date.month, date.day);
+  return localStart.toUtc();
+}
 
 /// Normalizes a [DateTime] to the end of the day in UTC.
-DateTime rangeEndUtc(DateTime date) =>
-    DateTime.utc(date.year, date.month, date.day, 23, 59, 59, 999);
+DateTime rangeEndUtc(DateTime date) {
+  final localEnd = DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
+  return localEnd.toUtc();
+}
 
 /// Builds a local [DateTimeRange] suitable for feeding into the filter chip
 /// based on stored UTC timestamps.
@@ -72,9 +76,9 @@ DateTimeRange resolveLocalRange(
   int fallbackDays = 7,
 }) {
   final now = DateTime.now().toUtc();
-  final resolvedEnd = endUtc ?? now;
+  final resolvedEnd = (endUtc ?? now).toUtc();
   final tentativeStart =
-      startUtc ?? resolvedEnd.subtract(Duration(days: fallbackDays));
+      (startUtc ?? resolvedEnd.subtract(Duration(days: fallbackDays))).toUtc();
   final normalizedStart = tentativeStart.isAfter(resolvedEnd)
       ? resolvedEnd
       : tentativeStart;

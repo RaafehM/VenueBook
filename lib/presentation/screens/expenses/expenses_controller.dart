@@ -3,9 +3,12 @@ import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
+import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/sort_direction.dart';
 
 class ExpensesState {
   const ExpensesState({
@@ -14,6 +17,7 @@ class ExpensesState {
     required this.isSaving,
     required this.locationNames,
     required this.expenseTypeNames,
+    required this.sortDirection,
     this.errorMessage,
     this.filterStart,
     this.filterEnd,
@@ -21,21 +25,26 @@ class ExpensesState {
     this.expenseTypeId,
   });
 
-  factory ExpensesState.initial() => ExpensesState(
-    expenses: const [],
-    isLoading: false,
-    isSaving: false,
-    locationNames: const {},
-    expenseTypeNames: const {},
-    filterStart: DateTime.now().toUtc().subtract(const Duration(days: 7)),
-    filterEnd: DateTime.now().toUtc(),
-  );
+  factory ExpensesState.initial() {
+    final now = DateTime.now();
+    return ExpensesState(
+      expenses: const [],
+      isLoading: false,
+      isSaving: false,
+      locationNames: const {},
+      expenseTypeNames: const {},
+      sortDirection: SortDirection.descending,
+      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
+      filterEnd: rangeEndUtc(now),
+    );
+  }
 
   final List<Expense> expenses;
   final bool isLoading;
   final bool isSaving;
   final Map<String, String> locationNames;
   final Map<String, String> expenseTypeNames;
+  final SortDirection sortDirection;
   final String? errorMessage;
   final DateTime? filterStart;
   final DateTime? filterEnd;
@@ -48,6 +57,7 @@ class ExpensesState {
     bool? isSaving,
     Map<String, String>? locationNames,
     Map<String, String>? expenseTypeNames,
+    SortDirection? sortDirection,
     String? errorMessage,
     bool clearError = false,
     DateTime? filterStart,
@@ -61,6 +71,7 @@ class ExpensesState {
       isSaving: isSaving ?? this.isSaving,
       locationNames: locationNames ?? this.locationNames,
       expenseTypeNames: expenseTypeNames ?? this.expenseTypeNames,
+      sortDirection: sortDirection ?? this.sortDirection,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       filterStart: filterStart ?? this.filterStart,
       filterEnd: filterEnd ?? this.filterEnd,
@@ -82,6 +93,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     required this.getExpensesByDateRangeUseCase,
     required this.locationRepository,
     required this.expenseTypeRepository,
+    required this.dataRefreshNotifier,
   }) : super(ExpensesState.initial());
 
   final CreateExpenseUseCase createExpenseUseCase;
@@ -90,6 +102,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
   final GetExpensesByDateRangeUseCase getExpensesByDateRangeUseCase;
   final LocationRepository locationRepository;
   final ExpenseTypeRepository expenseTypeRepository;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
 
@@ -101,8 +114,9 @@ class ExpensesController extends StateNotifier<ExpensesState> {
   }
 
   Future<void> refresh() async {
-    final start = state.filterStart ?? DateTime.now().toUtc();
-    final end = state.filterEnd ?? DateTime.now().toUtc();
+    final now = DateTime.now();
+    final start = state.filterStart ?? rangeStartUtc(now);
+    final end = state.filterEnd ?? rangeEndUtc(now);
     state = state.copyWith(isLoading: true, clearError: true);
     final result = await getExpensesByDateRangeUseCase.execute(
       start: start,
@@ -124,7 +138,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
       };
       final typeNames = {for (final type in types) type.id: type.name};
       state = state.copyWith(
-        expenses: result.data!,
+        expenses: _sortExpenses(result.data!),
         isLoading: false,
         isSaving: false,
         locationNames: locationNames,
@@ -143,6 +157,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await createExpenseUseCase.execute(input);
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -160,6 +175,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
       input: input,
     );
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -171,6 +187,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await deleteExpenseUseCase.execute(id);
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -192,10 +209,37 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     );
   }
 
+  void setSortDirection(SortDirection direction) {
+    if (state.sortDirection == direction) {
+      return;
+    }
+    final sorted = _sortExpenses(state.expenses, direction: direction);
+    state = state.copyWith(sortDirection: direction, expenses: sorted);
+  }
+
   void dismissError() {
     if (state.errorMessage != null) {
       state = state.copyWith(clearError: true);
     }
+  }
+
+  List<Expense> _sortExpenses(
+    List<Expense> expenses, {
+    SortDirection? direction,
+  }) {
+    final effectiveDirection = direction ?? state.sortDirection;
+    final sorted = [...expenses]
+      ..sort((a, b) {
+        final dateCompare = b.transactionDate.compareTo(a.transactionDate);
+        if (dateCompare != 0) {
+          return dateCompare;
+        }
+        return b.createdAt.compareTo(a.createdAt);
+      });
+    if (effectiveDirection == SortDirection.ascending) {
+      return sorted.reversed.toList(growable: false);
+    }
+    return sorted;
   }
 }
 
@@ -210,6 +254,7 @@ final expensesControllerProvider =
         ),
         locationRepository: ref.watch(locationRepositoryProvider),
         expenseTypeRepository: ref.watch(expenseTypeRepositoryProvider),
+        dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

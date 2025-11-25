@@ -512,10 +512,10 @@ class _FiltersRow extends StatelessWidget {
         ),
         TextButton(
           onPressed: () async {
-            final now = DateTime.now().toUtc();
+            final now = DateTime.now();
             controller.setFilters(
-              start: now.subtract(const Duration(days: 7)),
-              end: now,
+              start: rangeStartUtc(now.subtract(const Duration(days: 7))),
+              end: rangeEndUtc(now),
               ownerId: null,
             );
             await controller.refresh();

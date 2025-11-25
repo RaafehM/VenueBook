@@ -8,11 +8,13 @@ import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/sale_providers.dart';
+import 'package:venuebook/application/providers/app_settings_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/application/services/backup_service.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
 import 'package:venuebook/domain/repositories/backup_repository.dart';
+import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
 import 'support/in_memory_expense_repository.dart';
@@ -67,6 +69,9 @@ void main() {
           ),
           backupRepositoryProvider.overrideWithValue(backupRepository),
           backupServiceProvider.overrideWithValue(backupService),
+          appSettingsRepositoryProvider.overrideWithValue(
+            _FakeAppSettingsRepository(),
+          ),
         ],
         child: const VenueBookApp(),
       ),
@@ -152,4 +157,16 @@ class _FakeBackupService implements BackupService {
 
   @override
   Future<void> restoreFromFile(String filePath) async {}
+}
+
+class _FakeAppSettingsRepository implements AppSettingsRepository {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<String?> read(String key) async => _store[key];
+
+  @override
+  Future<void> upsert(String key, String value) async {
+    _store[key] = value;
+  }
 }

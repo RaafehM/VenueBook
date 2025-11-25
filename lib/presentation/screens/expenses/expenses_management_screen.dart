@@ -5,6 +5,7 @@ import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_history_view.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/sort_direction.dart';
 
 class ExpensesManagementScreen extends ConsumerWidget {
   const ExpensesManagementScreen({super.key});
@@ -230,14 +231,32 @@ class _ExpensesFilters extends StatelessWidget {
                 },
               ),
             ),
+            SegmentedButton<SortDirection>(
+              segments: const [
+                ButtonSegment(
+                  value: SortDirection.descending,
+                  label: Text('Newest first'),
+                  icon: Icon(Icons.south),
+                ),
+                ButtonSegment(
+                  value: SortDirection.ascending,
+                  label: Text('Oldest first'),
+                  icon: Icon(Icons.north),
+                ),
+              ],
+              selected: {state.sortDirection},
+              onSelectionChanged: (selection) {
+                controller.setSortDirection(selection.first);
+              },
+            ),
             TextButton.icon(
               icon: const Icon(Icons.refresh),
               label: const Text('Reset filters'),
               onPressed: () async {
-                final now = DateTime.now().toUtc();
+                final now = DateTime.now();
                 controller.setFilters(
-                  start: now.subtract(const Duration(days: 7)),
-                  end: now,
+                  start: rangeStartUtc(now.subtract(const Duration(days: 7))),
+                  end: rangeEndUtc(now),
                   locationId: null,
                   expenseTypeId: null,
                 );

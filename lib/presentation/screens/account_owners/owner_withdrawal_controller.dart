@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/domain/repositories/account_owner_repository.dart';
+import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 
 class OwnerWithdrawalsState {
   const OwnerWithdrawalsState({
@@ -18,14 +20,17 @@ class OwnerWithdrawalsState {
     this.ownerId,
   });
 
-  factory OwnerWithdrawalsState.initial() => OwnerWithdrawalsState(
-    withdrawals: const [],
-    isLoading: false,
-    isSaving: false,
-    ownerNames: const {},
-    filterStart: DateTime.now().toUtc().subtract(const Duration(days: 7)),
-    filterEnd: DateTime.now().toUtc(),
-  );
+  factory OwnerWithdrawalsState.initial() {
+    final now = DateTime.now();
+    return OwnerWithdrawalsState(
+      withdrawals: const [],
+      isLoading: false,
+      isSaving: false,
+      ownerNames: const {},
+      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
+      filterEnd: rangeEndUtc(now),
+    );
+  }
 
   final List<OwnerWithdrawal> withdrawals;
   final bool isLoading;
@@ -81,6 +86,7 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
     required this.deleteOwnerWithdrawalUseCase,
     required this.getWithdrawalsByDateRangeUseCase,
     required this.accountOwnerRepository,
+    required this.dataRefreshNotifier,
   }) : super(OwnerWithdrawalsState.initial());
 
   final CreateOwnerWithdrawalUseCase createOwnerWithdrawalUseCase;
@@ -88,6 +94,7 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
   final DeleteOwnerWithdrawalUseCase deleteOwnerWithdrawalUseCase;
   final GetWithdrawalsByDateRangeUseCase getWithdrawalsByDateRangeUseCase;
   final AccountOwnerRepository accountOwnerRepository;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
 
@@ -100,8 +107,9 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
   }
 
   Future<void> refresh() async {
-    final start = state.filterStart ?? DateTime.now().toUtc();
-    final end = state.filterEnd ?? DateTime.now().toUtc();
+    final now = DateTime.now();
+    final start = state.filterStart ?? rangeStartUtc(now);
+    final end = state.filterEnd ?? rangeEndUtc(now);
     state = state.copyWith(isLoading: true, clearError: true);
     final result = await getWithdrawalsByDateRangeUseCase.execute(
       start: start,
@@ -133,6 +141,7 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await createOwnerWithdrawalUseCase.execute(input);
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.withdrawals);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -150,6 +159,7 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
       input: input,
     );
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.withdrawals);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -161,6 +171,7 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await deleteOwnerWithdrawalUseCase.execute(id);
     if (result.isSuccess) {
+      dataRefreshNotifier.emit(DataRefreshTopic.withdrawals);
       await refresh();
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
@@ -201,6 +212,7 @@ final ownerWithdrawalsControllerProvider =
           getWithdrawalsByDateRangeUseCaseProvider,
         ),
         accountOwnerRepository: ref.watch(accountOwnerRepositoryProvider),
+        dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

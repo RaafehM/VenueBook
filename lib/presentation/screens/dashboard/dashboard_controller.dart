@@ -4,6 +4,7 @@ import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/application/services/profit_calculator_service.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
@@ -149,6 +150,7 @@ class DashboardController extends StateNotifier<DashboardState> {
   final MissedDayNotificationRepository missedDayNotificationRepository;
 
   bool _initialized = false;
+  bool _refreshInProgress = false;
 
   Future<void> ensureLoaded() async {
     if (_initialized) {
@@ -159,6 +161,10 @@ class DashboardController extends StateNotifier<DashboardState> {
   }
 
   Future<void> refresh() async {
+    if (_refreshInProgress) {
+      return;
+    }
+    _refreshInProgress = true;
     final selectedRange = state.range;
     final start = selectedRange.start;
     final end = selectedRange.end;
@@ -247,6 +253,8 @@ class DashboardController extends StateNotifier<DashboardState> {
       );
     } catch (_) {
       _emitError('Failed to load dashboard data. Please try again.');
+    } finally {
+      _refreshInProgress = false;
     }
   }
 
@@ -322,6 +330,20 @@ final dashboardControllerProvider =
         ),
       );
       Future.microtask(controller.ensureLoaded);
+      ref.listen<DataRefreshEvent?>(
+        dataRefreshProvider,
+        (_, event) {
+          if (event == null || !controller.mounted) {
+            return;
+          }
+          switch (event.topic) {
+            case DataRefreshTopic.sales:
+            case DataRefreshTopic.expenses:
+            case DataRefreshTopic.withdrawals:
+              controller.refresh();
+          }
+        },
+      );
       return controller;
     });
 
