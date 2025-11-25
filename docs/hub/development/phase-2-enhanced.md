@@ -75,18 +75,18 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Widget tests for chart components
 
 ### 4. Expense Breakdown Views
-- [ ] Create expense breakdown use cases (application layer)
-  - [ ] Get expenses grouped by type
-  - [ ] Calculate percentages
-  - [ ] Get expenses by location
-- [ ] Build expense breakdown UI (presentation layer)
-  - [ ] Expense breakdown screen
-  - [ ] Grouped by expense type with percentages
-  - [ ] Visual indicators (progress bars)
-  - [ ] Expandable sections
-- [ ] Write tests
-  - [ ] Unit tests for breakdown calculations
-  - [ ] Widget tests
+- [x] Create expense breakdown use cases (application layer)
+  - [x] Get expenses grouped by type
+  - [x] Calculate percentages
+  - [x] Get expenses by location
+- [x] Build expense breakdown UI (presentation layer)
+  - [x] Expense breakdown screen (`ExpenseBreakdownScreen`)
+  - [x] Grouped by expense type with percentages
+  - [x] Visual indicators (progress bars)
+  - [x] Expandable sections with per-location details
+- [x] Write tests
+  - [x] Unit tests for breakdown calculations
+  - [x] Widget tests
 
 ### 5. Location-Specific Reports
 - [ ] Create location report use cases (application layer)
