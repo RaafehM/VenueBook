@@ -5,6 +5,7 @@ import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/profit_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';

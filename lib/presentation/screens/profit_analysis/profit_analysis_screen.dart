@@ -1,0 +1,499 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/presentation/screens/profit_analysis/profit_analysis_controller.dart';
+import 'package:venuebook/presentation/widgets/charts/owner_share_stacked_bar_chart.dart';
+import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+
+class ProfitAnalysisScreen extends ConsumerWidget {
+  const ProfitAnalysisScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(profitAnalysisControllerProvider);
+    final controller = ref.read(profitAnalysisControllerProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Profit Analysis'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: state.isLoading ? null : controller.refresh,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (state.errorMessage != null)
+            _ErrorBanner(
+              message: state.errorMessage!,
+              onDismiss: controller.dismissError,
+            ),
+          if (state.isLoading) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: controller.refresh,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _RangeControls(
+                    quickRange: state.quickRange,
+                    range: state.range,
+                    onQuickRangeSelected: (range) =>
+                        controller.applyQuickRange(range),
+                    onRangePicked: (picked) =>
+                        controller.setCustomRange(picked),
+                  ),
+                  const SizedBox(height: 16),
+                  _SummaryGrid(summary: state.summary),
+                  if (state.undistributedProfit.abs() > 0.01) ...[
+                    const SizedBox(height: 16),
+                    _UndistributedNotice(amount: state.undistributedProfit),
+                  ],
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ownership Distribution',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          OwnerShareStackedBarChart(
+                            entries: state.chartEntries,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _LocationBreakdownCard(rows: state.locations),
+                  const SizedBox(height: 24),
+                  _OwnerTotalsCard(rows: state.ownerShares),
+                  if (!state.hasData)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 16),
+                      child: Text(
+                        'No profit data recorded for this period. Enter sales, expenses, '
+                        'and withdrawals to see breakdowns.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RangeControls extends StatelessWidget {
+  const _RangeControls({
+    required this.quickRange,
+    required this.range,
+    required this.onQuickRangeSelected,
+    required this.onRangePicked,
+  });
+
+  final ProfitAnalysisQuickRange quickRange;
+  final DateTimeRange range;
+  final Future<void> Function(ProfitAnalysisQuickRange range)
+  onQuickRangeSelected;
+  final Future<void> Function(DateTimeRange range) onRangePicked;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: ProfitAnalysisQuickRange.values.map((value) {
+            return ChoiceChip(
+              label: Text(_labelFor(value)),
+              selected: quickRange == value,
+              onSelected: value == ProfitAnalysisQuickRange.custom
+                  ? (_) => unawaited(_pickCustomRange(context))
+                  : (_) => unawaited(onQuickRangeSelected(value)),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        DateRangeFilterChip(
+          label: 'Range',
+          range: range,
+          onRangeChanged: onRangePicked,
+          firstDate: DateTime(DateTime.now().year - 5, 1, 1),
+          lastDate: DateTime.now(),
+        ),
+        const SizedBox(height: 4),
+        Text(_formatRange(range), style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+
+  String _labelFor(ProfitAnalysisQuickRange range) {
+    switch (range) {
+      case ProfitAnalysisQuickRange.today:
+        return 'Today';
+      case ProfitAnalysisQuickRange.week:
+        return 'Week';
+      case ProfitAnalysisQuickRange.month:
+        return 'Month';
+      case ProfitAnalysisQuickRange.quarter:
+        return 'Quarter';
+      case ProfitAnalysisQuickRange.year:
+        return 'Year';
+      case ProfitAnalysisQuickRange.custom:
+        return 'Custom';
+    }
+  }
+
+  String _formatRange(DateTimeRange range) {
+    final start = _formatDate(range.start);
+    final end = _formatDate(range.end);
+    if (start == end) {
+      return start;
+    }
+    return '$start – $end';
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/'
+      '${date.year}';
+
+  Future<void> _pickCustomRange(BuildContext context) async {
+    final today = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(today.year - 5, 1, 1),
+      lastDate: today,
+      initialDateRange: range,
+    );
+    if (picked != null) {
+      await onRangePicked(picked);
+    }
+  }
+}
+
+class _SummaryGrid extends StatelessWidget {
+  const _SummaryGrid({required this.summary});
+
+  final ProfitAnalysisSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [
+      _SummaryCard(
+        title: 'Gross Profit',
+        value: _formatCurrency(summary.grossProfit),
+        subtitle: 'Sales minus expenses',
+        icon: Icons.payments_outlined,
+        color: Colors.blue.shade700,
+      ),
+      _SummaryCard(
+        title: 'Total Sales',
+        value: _formatCurrency(summary.totalSales),
+        subtitle: 'Recorded sales for range',
+        icon: Icons.trending_up,
+        color: Colors.green.shade700,
+      ),
+      _SummaryCard(
+        title: 'Total Expenses',
+        value: _formatCurrency(summary.totalExpenses),
+        subtitle: 'Recorded expenses for range',
+        icon: Icons.trending_down,
+        color: Colors.red.shade600,
+      ),
+      _SummaryCard(
+        title: 'Withdrawals',
+        value: _formatCurrency(summary.totalWithdrawals),
+        subtitle: 'Owner withdrawals ledger',
+        icon: Icons.account_balance_wallet_outlined,
+        color: Colors.orange.shade700,
+      ),
+      _SummaryCard(
+        title: 'Net Profit',
+        value: _formatCurrency(summary.netProfit),
+        subtitle: 'Gross profit minus withdrawals',
+        icon: Icons.check_circle_outline,
+        color: Colors.teal.shade700,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final crossAxisCount = maxWidth > 1100
+            ? 3
+            : maxWidth > 700
+            ? 2
+            : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: cards.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 2.1,
+          ),
+          itemBuilder: (context, index) => cards[index],
+        );
+      },
+    );
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: color.withOpacity(0.15),
+                  child: Icon(icon, color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocationBreakdownCard extends StatelessWidget {
+  const _LocationBreakdownCard({required this.rows});
+
+  final List<ProfitAnalysisLocationRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Location Breakdown',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            if (rows.isEmpty)
+              const Text('No location data for this period.')
+            else
+              Column(
+                children: rows
+                    .map(
+                      (row) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: _LocationRow(row: row),
+                      ),
+                    )
+                    .toList(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocationRow extends StatelessWidget {
+  const _LocationRow({required this.row});
+
+  final ProfitAnalysisLocationRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(row.locationName, style: theme.textTheme.titleSmall),
+            ),
+            Text(
+              _formatCurrency(row.distributableProfit),
+              style: theme.textTheme.titleSmall,
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Sales ${_formatCurrency(row.totalSales)} · '
+          'Expenses ${_formatCurrency(row.totalExpenses)} · '
+          'Net ${_formatCurrency(row.netProfit)}',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        Column(
+          children: row.ownerAllocations
+              .map(
+                (allocation) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(allocation.ownerName),
+                  subtitle: Text(
+                    '${allocation.percentage.toStringAsFixed(1)}% share',
+                  ),
+                  trailing: Text(_formatCurrency(allocation.amount)),
+                ),
+              )
+              .toList(),
+        ),
+        const Divider(),
+      ],
+    );
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _OwnerTotalsCard extends StatelessWidget {
+  const _OwnerTotalsCard({required this.rows});
+
+  final List<OwnerNetShareRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Owner Totals',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            if (rows.isEmpty)
+              const Text('No owner distributions for this period.')
+            else
+              DataTable(
+                columns: const [
+                  DataColumn(label: Text('Owner')),
+                  DataColumn(label: Text('Amount')),
+                  DataColumn(label: Text('Share')),
+                ],
+                rows: rows
+                    .map(
+                      (row) => DataRow(
+                        cells: [
+                          DataCell(Text(row.ownerName)),
+                          DataCell(Text(_formatCurrency(row.amount))),
+                          DataCell(
+                            Text('${row.percentageOfNet.toStringAsFixed(1)}%'),
+                          ),
+                        ],
+                      ),
+                    )
+                    .toList(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _UndistributedNotice extends StatelessWidget {
+  const _UndistributedNotice({required this.amount});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MaterialBanner(
+      padding: const EdgeInsets.all(12),
+      elevation: 0,
+      backgroundColor: theme.colorScheme.tertiaryContainer,
+      content: Text(
+        'There is ${_formatCurrency(amount.abs())} that could not be '
+        '${amount >= 0 ? 'distributed' : 'allocated'} due to rounding or zero-profit periods.',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onTertiaryContainer,
+        ),
+      ),
+      actions: const [],
+    );
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onDismiss});
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialBanner(
+      backgroundColor: Theme.of(context).colorScheme.errorContainer,
+      content: Text(
+        message,
+        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+      ),
+      actions: [TextButton(onPressed: onDismiss, child: const Text('DISMISS'))],
+    );
+  }
+}

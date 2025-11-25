@@ -105,22 +105,22 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Widget tests
 
 ### 6. Profit Calculation with Ownership Share Distribution
-- [ ] Enhance profit calculator (application layer)
-  - [ ] Calculate profit by location
-  - [ ] Calculate owner share profit per location
-  - [ ] Aggregate net profit by owner across locations
-- [ ] Build profit analysis UI (presentation layer)
-  - [ ] Profit analysis screen
-  - [ ] Period selector
-  - [ ] Display:
-    - [ ] Gross Profit (Sales - Expenses)
-    - [ ] Total Withdrawals
-    - [ ] Net Profit (Gross Profit - Withdrawals)
-  - [ ] Breakdown by location with ownership share distribution
-  - [ ] Visual representation (stacked bar chart)
-- [ ] Write tests
-  - [ ] Unit tests for ownership share calculations
-  - [ ] Test calculation accuracy
+- [x] Enhance profit calculator (application layer)
+  - [x] Calculate profit by location
+  - [x] Calculate owner share profit per location
+  - [x] Aggregate net profit by owner across locations
+- [x] Build profit analysis UI (presentation layer)
+  - [x] Profit analysis screen
+  - [x] Period selector
+  - [x] Display:
+    - [x] Gross Profit (Sales - Expenses)
+    - [x] Total Withdrawals
+    - [x] Net Profit (Gross Profit - Withdrawals)
+  - [x] Breakdown by location with ownership share distribution
+  - [x] Visual representation (stacked bar chart)
+- [x] Write tests
+  - [x] Unit tests for ownership share calculations
+  - [x] Test calculation accuracy
 
 ### 7. Data Export (CSV, Excel)
 - [ ] Create export service (infrastructure layer)
