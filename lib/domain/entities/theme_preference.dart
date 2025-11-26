@@ -1,4 +1,4 @@
-enum ThemePreference { light, dark }
+enum ThemePreference { system, light, dark }
 
 extension ThemePreferenceStorage on ThemePreference {
   String get storageValue => name;
@@ -7,6 +7,9 @@ extension ThemePreferenceStorage on ThemePreference {
     if (value == ThemePreference.dark.storageValue) {
       return ThemePreference.dark;
     }
-    return ThemePreference.light;
+    if (value == ThemePreference.light.storageValue) {
+      return ThemePreference.light;
+    }
+    return ThemePreference.system;
   }
 }

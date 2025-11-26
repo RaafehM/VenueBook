@@ -445,6 +445,11 @@ class _AppearanceCard extends StatelessWidget {
             SegmentedButton<ThemePreference>(
               segments: const [
                 ButtonSegment(
+                  value: ThemePreference.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.brightness_auto),
+                ),
+                ButtonSegment(
                   value: ThemePreference.light,
                   label: Text('Light'),
                   icon: Icon(Icons.light_mode),

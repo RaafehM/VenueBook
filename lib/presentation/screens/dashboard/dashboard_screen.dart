@@ -47,71 +47,76 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (state.errorMessage != null)
-            _ErrorBanner(
-              message: state.errorMessage!,
-              onDismiss: controller.dismissError,
-            ),
-          if (state.missedDayNotifications.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: _MissedDayNotificationPanel(
-                notifications: state.missedDayNotifications,
-                onDismissNotification: controller.dismissNotification,
-                onDismissAll: controller.dismissAllNotifications,
-                onViewHistory: () =>
-                    _openNotificationHistory(context, ref, controller),
-                onOpenNotification: (notification) =>
-                    _handleNotificationTap(context, notification),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: controller.refresh,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              if (state.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ErrorBanner(
+                    message: state.errorMessage!,
+                    onDismiss: controller.dismissError,
+                  ),
+                ),
+              if (state.missedDayNotifications.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _MissedDayNotificationPanel(
+                    notifications: state.missedDayNotifications,
+                    onDismissNotification: controller.dismissNotification,
+                    onDismissAll: controller.dismissAllNotifications,
+                    onViewHistory: () =>
+                        _openNotificationHistory(context, ref, controller),
+                    onOpenNotification: (notification) =>
+                        _handleNotificationTap(context, notification),
+                  ),
+                ),
+              if (state.isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: LinearProgressIndicator(),
+                ),
+              _QuickRangeSelector(
+                selectedRange: state.quickRange,
+                onSelected: (range) => controller.applyQuickRange(range),
+                onPickCustomRange: () =>
+                    _pickCustomRange(context, controller, state.range),
+                currentRange: state.range,
               ),
-            ),
-          if (state.isLoading) const LinearProgressIndicator(),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: controller.refresh,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _QuickRangeSelector(
-                    selectedRange: state.quickRange,
-                    onSelected: (range) => controller.applyQuickRange(range),
-                    onPickCustomRange: () =>
-                        _pickCustomRange(context, controller, state.range),
-                    currentRange: state.range,
-                  ),
-                  const SizedBox(height: 16),
-                  _QuickActions(
-                    onAddSale: () =>
-                        _openSaleDialog(context, ref, saleLocationNames),
-                    onAddExpense: () => _openExpenseDialog(
-                      context,
-                      ref,
-                      expenseLocationNames,
-                      expenseTypeNames,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _SummaryGrid(summary: state.summary),
-                  const SizedBox(height: 24),
-                  _DashboardCharts(
-                    state: state,
-                    onChartSelected: controller.selectChart,
-                    onTrendPointSelected: controller.highlightTrendPoint,
-                    onLocationSelected: controller.highlightLocationEntry,
-                    onExpenseSliceSelected: controller.highlightExpenseSlice,
-                    onSalesSliceSelected: controller.highlightSalesSlice,
-                  ),
-                  const SizedBox(height: 24),
-                  _ExpenseBreakdownCard(entries: state.expenseBreakdown),
-                  const SizedBox(height: 24),
-                  _RecentTransactionsCard(transactions: state.transactions),
-                ],
+              const SizedBox(height: 16),
+              _QuickActions(
+                onAddSale: () =>
+                    _openSaleDialog(context, ref, saleLocationNames),
+                onAddExpense: () => _openExpenseDialog(
+                  context,
+                  ref,
+                  expenseLocationNames,
+                  expenseTypeNames,
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+              _SummaryGrid(summary: state.summary),
+              const SizedBox(height: 24),
+              _DashboardCharts(
+                state: state,
+                onChartSelected: controller.selectChart,
+                onTrendPointSelected: controller.highlightTrendPoint,
+                onLocationSelected: controller.highlightLocationEntry,
+                onExpenseSliceSelected: controller.highlightExpenseSlice,
+                onSalesSliceSelected: controller.highlightSalesSlice,
+              ),
+              const SizedBox(height: 24),
+              _ExpenseBreakdownCard(entries: state.expenseBreakdown),
+              const SizedBox(height: 24),
+              _RecentTransactionsCard(transactions: state.transactions),
+              const SizedBox(height: 24),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

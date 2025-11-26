@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as sqflite_ffi;
 
 /// Centralized SQLite initializer that ensures a single database instance and
 /// schema creation across desktop and mobile platforms.
@@ -13,21 +14,21 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
   static const int _dbVersion = 6;
 
-  Database? _database;
+  sqflite.Database? _database;
   String? _databasePath;
-  DatabaseFactory? _activeFactory;
+  sqflite.DatabaseFactory? _activeFactory;
 
-  Future<Database> get database async {
+  Future<sqflite.Database> get database async {
     _database ??= await _open();
     return _database!;
   }
 
-  Future<Database> _open() async {
-    DatabaseFactory factory = databaseFactory;
+  Future<sqflite.Database> _open() async {
+    var factory = sqflite.databaseFactory;
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      sqfliteFfiInit();
-      factory = databaseFactoryFfi;
+      sqflite_ffi.sqfliteFfiInit();
+      factory = sqflite_ffi.databaseFactoryFfi;
     }
 
     final directory = await getApplicationDocumentsDirectory();
@@ -37,7 +38,7 @@ class AppDatabase {
 
     return factory.openDatabase(
       path,
-      options: OpenDatabaseOptions(
+      options: sqflite.OpenDatabaseOptions(
         version: _dbVersion,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
@@ -52,7 +53,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _createSchema(Database db) async {
+  Future<void> _createSchema(sqflite.Database db) async {
     await _createLocationSchema(db);
     await _createSalesSchema(db);
     await _createExpenseTypeSchema(db);
@@ -66,7 +67,7 @@ class AppDatabase {
   }
 
   Future<void> _upgradeSchema(
-    Database db,
+    sqflite.Database db,
     int oldVersion,
     int newVersion,
   ) async {
@@ -92,7 +93,7 @@ class AppDatabase {
     }
   }
 
-  Future<void> _createLocationSchema(Database db) async {
+  Future<void> _createLocationSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE locations (
         id TEXT PRIMARY KEY,
@@ -119,7 +120,7 @@ class AppDatabase {
     ''');
   }
 
-  Future<void> _createSalesSchema(Database db) async {
+  Future<void> _createSalesSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE sales_categories (
         id TEXT PRIMARY KEY,
@@ -157,7 +158,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _createExpenseTypeSchema(Database db) async {
+  Future<void> _createExpenseTypeSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS expense_types (
         id TEXT PRIMARY KEY,
@@ -170,7 +171,7 @@ class AppDatabase {
     await _seedDefaultExpenseTypes(db);
   }
 
-  Future<void> _createExpensesSchema(Database db) async {
+  Future<void> _createExpensesSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS expenses (
         id TEXT PRIMARY KEY,
@@ -200,7 +201,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _createAccountOwnerSchema(Database db) async {
+  Future<void> _createAccountOwnerSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS account_owners (
         id TEXT PRIMARY KEY,
@@ -216,7 +217,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _createOwnerWithdrawalSchema(Database db) async {
+  Future<void> _createOwnerWithdrawalSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS owner_withdrawals (
         id TEXT PRIMARY KEY,
@@ -242,7 +243,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _createMissedDayNotificationSchema(Database db) async {
+  Future<void> _createMissedDayNotificationSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS missed_day_notifications (
         id TEXT PRIMARY KEY,
@@ -256,7 +257,7 @@ class AppDatabase {
     ''');
   }
 
-  Future<void> _createAppSettingsSchema(Database db) async {
+  Future<void> _createAppSettingsSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_settings (
         key TEXT PRIMARY KEY,
@@ -266,7 +267,7 @@ class AppDatabase {
     ''');
   }
 
-  Future<void> _createBackupsSchema(Database db) async {
+  Future<void> _createBackupsSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS backups (
         id TEXT PRIMARY KEY,
@@ -278,7 +279,7 @@ class AppDatabase {
     ''');
   }
 
-  Future<void> _createAttachmentsSchema(Database db) async {
+  Future<void> _createAttachmentsSchema(sqflite.Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS attachments (
         id TEXT PRIMARY KEY,
@@ -297,7 +298,7 @@ class AppDatabase {
     );
   }
 
-  Future<void> _upgradeSalesCategoriesSchema(Database db) async {
+  Future<void> _upgradeSalesCategoriesSchema(sqflite.Database db) async {
     // Add description and updated_at columns to sales_categories table
     try {
       await db.execute(
@@ -319,7 +320,7 @@ class AppDatabase {
     }
   }
 
-  Future<void> _seedDefaultExpenseTypes(Database db) async {
+  Future<void> _seedDefaultExpenseTypes(sqflite.Database db) async {
     const defaults = <MapEntry<String, String>>[
       MapEntry('salary', 'Salary'),
       MapEntry('utility', 'Utility'),
@@ -338,7 +339,7 @@ class AppDatabase {
         'created_at': now,
         'updated_at': now,
         'is_active': 1,
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }, conflictAlgorithm: sqflite.ConflictAlgorithm.ignore);
     }
     await batch.commit(noResult: true);
   }
@@ -350,14 +351,14 @@ class AppDatabase {
       _database = null;
     }
     if (_databasePath != null) {
-      final factory = _activeFactory ?? databaseFactory;
+      final factory = _activeFactory ?? sqflite.databaseFactory;
       await factory.deleteDatabase(_databasePath!);
       _databasePath = null;
       _activeFactory = null;
     }
   }
 
-  Future<void> _recreateAttachmentsSchema(Database db) async {
+  Future<void> _recreateAttachmentsSchema(sqflite.Database db) async {
     final existing = await db.rawQuery(
       '''
       SELECT name FROM sqlite_master

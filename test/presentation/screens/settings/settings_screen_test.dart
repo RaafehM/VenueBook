@@ -15,6 +15,7 @@ import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
 import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/domain/repositories/backup_repository.dart';
+import 'package:venuebook/domain/entities/theme_preference.dart';
 import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
 
 void main() {
@@ -61,6 +62,7 @@ void main() {
     expect(find.textContaining('Last backup:'), findsOneWidget);
     expect(find.text('Missed day notifications'), findsOneWidget);
     expect(find.text('Cloud sync (Google Drive)'), findsOneWidget);
+    expect(find.text('System'), findsOneWidget);
 
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
@@ -85,6 +87,20 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(deleteUseCase.deletedId, 'b1');
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(
+      await appSettings.read('app_theme_preference'),
+      ThemePreference.dark.storageValue,
+    );
+
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    expect(
+      await appSettings.read('app_theme_preference'),
+      ThemePreference.system.storageValue,
+    );
   });
 }
 

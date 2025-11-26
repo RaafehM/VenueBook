@@ -18,6 +18,15 @@ class _FakeAppSettingsRepository implements AppSettingsRepository {
 }
 
 void main() {
+  test('defaults to system when no preference stored', () async {
+    final repository = _FakeAppSettingsRepository({});
+
+    final controller = ThemeController(settingsRepository: repository);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.state, ThemePreference.system);
+  });
+
   test('restores persisted theme preference', () async {
     final repository = _FakeAppSettingsRepository({
       'app_theme_preference': ThemePreference.dark.storageValue,
@@ -39,6 +48,13 @@ void main() {
     expect(
       await repository.read('app_theme_preference'),
       ThemePreference.dark.storageValue,
+    );
+
+    await controller.setTheme(ThemePreference.system);
+    expect(controller.state, ThemePreference.system);
+    expect(
+      await repository.read('app_theme_preference'),
+      ThemePreference.system.storageValue,
     );
   });
 }
