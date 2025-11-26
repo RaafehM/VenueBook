@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ThemeController extends StateNotifier<ThemePreference> {
   ThemeController({required this.settingsRepository})
-    : super(ThemePreference.light) {
+    : super(ThemePreference.system) {
     _restore();
   }
 

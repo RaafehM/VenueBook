@@ -182,15 +182,16 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Verify platform abstraction works *(Database bootstrap now conditionally selects sqflite factory; covered via unit + integration runs.)*
 
 ### 10. Dark Mode Theme
-- [ ] Implement theme system
-  - [ ] Light theme (default)
-  - [ ] Dark theme
-  - [ ] System theme (follows OS)
-- [ ] Create theme configuration
-- [ ] Add theme toggle in settings
+- [x] Implement theme system
+  - [x] Light theme (default) *(See theme builder in `lib/app/venue_book_app.dart`.)*
+  - [x] Dark theme *(Available via `ThemePreference.dark`.)*
+  - [x] System theme (follows OS) *(`ThemeMode.system` now wired via `ThemePreference.system`.)*
+- [x] Create theme configuration *(`ThemeController` + `VenueBookApp` handle persistence and `ThemeMode` mapping.)*
+- [x] Add theme toggle in settings *(Appearance segmented control in `lib/presentation/screens/settings/settings_screen.dart`.)*
 - [ ] Test theme across all screens
-- [ ] Write tests
-  - [ ] Widget tests for theme switching
+- [x] Write tests
+  - [x] Theme preference persistence (`test/application/controllers/theme_controller_test.dart`)
+  - [x] Widget tests for theme switching (`test/presentation/screens/settings/settings_screen_test.dart`)
 
 ## Infrastructure Enhancements
 

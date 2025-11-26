@@ -32,6 +32,8 @@ class VenueBookApp extends ConsumerWidget {
 
   ThemeMode _mapThemeMode(ThemePreference preference) {
     switch (preference) {
+      case ThemePreference.system:
+        return ThemeMode.system;
       case ThemePreference.light:
         return ThemeMode.light;
       case ThemePreference.dark:
