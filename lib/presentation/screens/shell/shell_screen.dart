@@ -60,6 +60,8 @@ class ShellScreen extends ConsumerStatefulWidget {
 
 class _ShellScreenState extends ConsumerState<ShellScreen> {
   int _index = 0;
+  final GlobalKey<ScaffoldState> _mobileScaffoldKey =
+      GlobalKey<ScaffoldState>();
 
   List<Widget> get _pages => widget.overridePages ?? _defaultPages;
 
@@ -77,19 +79,39 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
 
         if (isCompact) {
           return Scaffold(
-            body: content,
-            bottomNavigationBar: NavigationBar(
+            key: _mobileScaffoldKey,
+            drawer: _MobileNavigationDrawer(
               selectedIndex: _index,
-              destinations: _navigationItems
-                  .map(
-                    (item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
-                      label: item.label,
+              onDestinationSelected: (value) {
+                Navigator.of(context).pop();
+                _handleDestinationSelected(value);
+              },
+            ),
+            body: Stack(
+              children: [
+                content,
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: SafeArea(
+                    child: Material(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surface
+                          .withOpacity(0.9),
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      clipBehavior: Clip.antiAlias,
+                      child: IconButton(
+                        tooltip: 'Open navigation',
+                        icon: const Icon(Icons.menu),
+                        onPressed: () =>
+                            _mobileScaffoldKey.currentState?.openDrawer(),
+                      ),
                     ),
-                  )
-                  .toList(growable: false),
-              onDestinationSelected: _handleDestinationSelected,
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -165,6 +187,37 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ref.read(backupControllerProvider.notifier).refresh();
         break;
     }
+  }
+}
+
+class _MobileNavigationDrawer extends StatelessWidget {
+  const _MobileNavigationDrawer({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: SafeArea(
+        child: ListView.builder(
+          padding: EdgeInsets.zero,
+          itemCount: _navigationItems.length,
+          itemBuilder: (context, index) {
+            final item = _navigationItems[index];
+            return ListTile(
+              leading: Icon(item.icon),
+              title: Text(item.label),
+              selected: selectedIndex == index,
+              onTap: () => onDestinationSelected(index),
+            );
+          },
+        ),
+      ),
+    );
   }
 }
 

@@ -176,6 +176,7 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Bottom navigation for mobile *(Adaptive shell uses Material 3 NavigationBar on compact widths.)*
   - [x] Touch-optimized interactions *(Navigation targets sized via native widgets; FAB/Scaffold retained.)*
   - [x] Responsive layouts *(Shell content wrapped in `SafeArea` + layout switching threshold at 900px.)*
+  - [x] Hamburger drawer *(Compact screens now expose a menu toggle that opens a full drawer; desktop NavigationRail unchanged.)*
 - [x] Write tests
   - [x] Test on both mobile platforms *(Widget tests simulate compact (phone) vs expansive (desktop/tablet) layouts.)*
   - [x] Verify platform abstraction works *(Database bootstrap now conditionally selects sqflite factory; covered via unit + integration runs.)*
@@ -215,9 +216,9 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
 - [ ] Widget tests for charts
 
 ### Mobile Testing (If Built)
-- [ ] Test on Android devices
-- [ ] Test on iOS devices (if built)
-- [ ] Verify platform abstraction
+- [x] Test on Android devices *(Medium Phone API 36.1 emulator via `flutter run -d emulator-5554`.)*
+- [x] Test on iOS devices (if built) *(iPhone 16e simulator via `flutter run -d BC1BAAC1-0146-4CF0-8D5B-4EDBDCC08CFC` once the Android emulator was shut down.)*
+- [x] Verify platform abstraction *(Desktop/macOS run plus sequential mobile builds confirmed responsive shell; only one simulator/emulator is run at any time to avoid resource contention.)*
 
 ## Deliverables Checklist
 

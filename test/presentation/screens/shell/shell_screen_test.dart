@@ -11,7 +11,7 @@ void main() {
     );
   }
 
-  testWidgets('uses NavigationBar on compact widths', (tester) async {
+  testWidgets('uses drawer navigation on compact widths', (tester) async {
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     binding.window.physicalSizeTestValue = const Size(400, 800);
     binding.window.devicePixelRatioTestValue = 1.0;
@@ -34,9 +34,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byIcon(Icons.menu), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.text('Page 0'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sales'), findsOneWidget);
 
     await tester.tap(find.text('Sales'));
     await tester.pumpAndSettle();
@@ -69,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byIcon(Icons.menu), findsNothing);
     expect(find.text('Page 0'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.money_off_outlined).first);
