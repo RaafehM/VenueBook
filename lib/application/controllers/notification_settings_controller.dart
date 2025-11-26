@@ -128,6 +128,23 @@ class NotificationSettingsController
     return _save(state.settings.copyWith(requireExpenses: require));
   }
 
+  Future<UseCaseResult<MissedDayNotificationSettings>> setHistoryRangeDays(
+    int days,
+  ) {
+    if (days < MissedDayNotificationSettings.minLookbackDays ||
+        days > MissedDayNotificationSettings.maxLookbackDays) {
+      return Future.value(
+        UseCaseResult.failure(
+          'History range must be between '
+          '${MissedDayNotificationSettings.minLookbackDays} and '
+          '${MissedDayNotificationSettings.maxLookbackDays} days.',
+        ),
+      );
+    }
+    final next = state.settings.copyWith(historyRangeDays: days);
+    return _save(next);
+  }
+
   Future<UseCaseResult<MissedDayNotificationSettings>> _save(
     MissedDayNotificationSettings next,
   ) async {

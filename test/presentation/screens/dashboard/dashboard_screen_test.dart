@@ -35,6 +35,14 @@ void main() {
   testWidgets('DashboardScreen renders summary cards and transactions', (
     tester,
   ) async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.window.physicalSizeTestValue = const Size(1600, 1000);
+    binding.window.devicePixelRatioTestValue = 1.0;
+    addTearDown(() {
+      binding.window.clearPhysicalSizeTestValue();
+      binding.window.clearDevicePixelRatioTestValue();
+    });
+
     final now = DateTime.now();
     final locationRepository = InMemoryLocationRepository();
     final saleRepository = InMemorySaleRepository();

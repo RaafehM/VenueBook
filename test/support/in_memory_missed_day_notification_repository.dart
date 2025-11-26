@@ -52,6 +52,23 @@ class InMemoryMissedDayNotificationRepository
   }
 
   @override
+  Future<List<MissedDayNotification>> fetchHistory({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final normalizedStart = _normalize(start);
+    final normalizedEnd = _normalize(end);
+    return _entries.values
+        .where(
+          (entry) =>
+              !entry.missedDate.isBefore(normalizedStart) &&
+              !entry.missedDate.isAfter(normalizedEnd),
+        )
+        .toList()
+      ..sort((a, b) => b.missedDate.compareTo(a.missedDate));
+  }
+
+  @override
   Future<MissedDayNotification?> findByDate(DateTime missedDate) async {
     return _entries[_key(missedDate)];
   }
@@ -61,8 +78,23 @@ class InMemoryMissedDayNotificationRepository
     _entries[_key(notification.missedDate)] = notification;
   }
 
+  @override
+  Future<void> restore(String id) async {
+    final entry = _entries.values.firstWhere(
+      (notification) => notification.id == id,
+      orElse: () => throw StateError('Notification $id not found'),
+    );
+    _entries[_key(entry.missedDate)] = entry.copyWith(
+      isDismissed: false,
+      dismissedAt: null,
+    );
+  }
+
   String _key(DateTime value) {
     final normalized = DateTime.utc(value.year, value.month, value.day);
     return normalized.toIso8601String();
   }
+
+  DateTime _normalize(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
 }

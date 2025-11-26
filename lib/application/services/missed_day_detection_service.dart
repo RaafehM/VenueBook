@@ -28,22 +28,27 @@ class MissedDayDetectionService {
   }) async {
     final effectiveSettings = settings ?? const MissedDayNotificationSettings();
     final lookbackDays = effectiveSettings.lookbackDays;
+    final historyDays = effectiveSettings.historyRangeDays;
+    final retentionDays = historyDays > lookbackDays ? historyDays : lookbackDays;
 
     try {
       final reference = _nowProvider().toUtc();
-      final startBoundary = _startOfDay(
+      final detectionStart = _startOfDay(
         reference.subtract(Duration(days: lookbackDays - 1)),
       );
-      final endBoundary = _endOfDay(reference);
+      final detectionEnd = _endOfDay(reference);
+      final retentionBoundary = _startOfDay(
+        reference.subtract(Duration(days: retentionDays - 1)),
+      );
       final iterationEnd = _startOfDay(reference);
 
       final salesFuture = saleRepository.fetchByDateRange(
-        start: startBoundary,
-        end: endBoundary,
+        start: detectionStart,
+        end: detectionEnd,
       );
       final expensesFuture = expenseRepository.fetchByDateRange(
-        start: startBoundary,
-        end: endBoundary,
+        start: detectionStart,
+        end: detectionEnd,
       );
       final existingFuture = notificationRepository.fetchAll();
 
@@ -64,15 +69,15 @@ class MissedDayDetectionService {
 
       final datesToDelete = <DateTime>{};
       for (final notification in existing) {
-        if (notification.missedDate.isBefore(startBoundary)) {
+        if (notification.missedDate.isBefore(retentionBoundary)) {
           datesToDelete.add(notification.missedDate);
         }
       }
 
-      var cursor = startBoundary;
+      var cursor = detectionStart;
       if (!effectiveSettings.isEnabled) {
-        // When disabled we still clean up anything outside the current window.
-        await _cleanupObsoleteNotifications(startBoundary);
+        // When disabled we still clean up anything outside the retention window.
+        await _cleanupObsoleteNotifications(retentionBoundary);
         return UseCaseResult.success(const []);
       }
 
@@ -114,6 +119,17 @@ class MissedDayDetectionService {
     } catch (_) {
       return UseCaseResult.failure(
         'Unable to check for missed days. Please try again.',
+      );
+    }
+  }
+
+  Future<UseCaseResult<void>> restoreNotification(String id) async {
+    try {
+      await notificationRepository.restore(id);
+      return UseCaseResult.success(null);
+    } catch (_) {
+      return UseCaseResult.failure(
+        'Failed to restore notification. Please try again.',
       );
     }
   }

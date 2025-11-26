@@ -23,6 +23,7 @@ void main() {
       final stored = const MissedDayNotificationSettings(
         isEnabled: false,
         lookbackDays: 10,
+        historyRangeDays: 25,
         requireSales: false,
         requireExpenses: true,
       );
@@ -49,6 +50,20 @@ void main() {
       final success = await controller.setLookbackDays(20);
       expect(success.isSuccess, isTrue);
       expect(controller.state.settings.lookbackDays, 20);
+    });
+
+    test('validates history range before saving', () async {
+      await pumpController();
+      final failure = await controller.setHistoryRangeDays(0);
+      expect(failure.isSuccess, isFalse);
+      expect(
+        controller.state.settings.historyRangeDays,
+        MissedDayNotificationSettings.defaultHistoryRangeDays,
+      );
+
+      final success = await controller.setHistoryRangeDays(45);
+      expect(success.isSuccess, isTrue);
+      expect(controller.state.settings.historyRangeDays, 45);
     });
 
     test('prevents disabling all entry type requirements', () async {

@@ -154,6 +154,53 @@ void main() {
       expect(expensesOnly.data!.first.missingSales, isFalse);
       expect(expensesOnly.data!.first.missingExpenses, isTrue);
     });
+
+    test('retains notifications inside history window even if outside lookback',
+        () async {
+      final olderDate = referenceDate.subtract(const Duration(days: 7));
+      await notificationRepository.seed(
+        MissedDayNotification(
+          id: 'old',
+          missedDate: olderDate,
+          missingSales: true,
+          missingExpenses: true,
+          createdAt: olderDate,
+          isDismissed: true,
+          dismissedAt: olderDate,
+        ),
+      );
+
+      final result = await service.run(
+        settings: const MissedDayNotificationSettings(
+          lookbackDays: 3,
+          historyRangeDays: 10,
+        ),
+      );
+
+      expect(result.isSuccess, isTrue);
+      final all = await notificationRepository.fetchAll();
+      expect(all.where((n) => n.id == 'old'), isNotEmpty);
+    });
+
+    test('restoreNotification reactivates entries', () async {
+      await notificationRepository.seed(
+        MissedDayNotification(
+          id: 'n1',
+          missedDate: referenceDate,
+          missingSales: true,
+          missingExpenses: true,
+          createdAt: referenceDate,
+          isDismissed: true,
+          dismissedAt: referenceDate,
+        ),
+      );
+
+      final outcome = await service.restoreNotification('n1');
+      expect(outcome.isSuccess, isTrue);
+      final active = await notificationRepository.fetchActive();
+      expect(active.single.id, 'n1');
+      expect(active.single.isDismissed, isFalse);
+    });
   });
 }
 
