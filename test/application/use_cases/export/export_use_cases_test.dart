@@ -328,6 +328,8 @@ class MockSaleRepository implements SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   }) async {
     return sales;
   }
@@ -345,6 +347,8 @@ class MockExpenseRepository implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   }) async {
     return expenses;
   }
@@ -388,4 +392,3 @@ class MockExpenseTypeRepository implements ExpenseTypeRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
-

@@ -6,6 +6,7 @@ import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
+import 'package:venuebook/application/services/app_logger.dart';
 import 'package:venuebook/domain/entities/attachment.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
@@ -20,6 +21,8 @@ class ExpensesState {
     required this.expenses,
     required this.isLoading,
     required this.isSaving,
+    required this.isPaging,
+    required this.hasMore,
     required this.locationNames,
     required this.expenseTypeNames,
     required this.sortDirection,
@@ -37,6 +40,8 @@ class ExpensesState {
       expenses: const [],
       isLoading: false,
       isSaving: false,
+      isPaging: false,
+      hasMore: false,
       locationNames: const {},
       expenseTypeNames: const {},
       sortDirection: SortDirection.descending,
@@ -49,6 +54,8 @@ class ExpensesState {
   final List<Expense> expenses;
   final bool isLoading;
   final bool isSaving;
+  final bool isPaging;
+  final bool hasMore;
   final Map<String, String> locationNames;
   final Map<String, String> expenseTypeNames;
   final SortDirection sortDirection;
@@ -63,6 +70,8 @@ class ExpensesState {
     List<Expense>? expenses,
     bool? isLoading,
     bool? isSaving,
+    bool? isPaging,
+    bool? hasMore,
     Map<String, String>? locationNames,
     Map<String, String>? expenseTypeNames,
     SortDirection? sortDirection,
@@ -78,6 +87,8 @@ class ExpensesState {
       expenses: expenses ?? this.expenses,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
+      isPaging: isPaging ?? this.isPaging,
+      hasMore: hasMore ?? this.hasMore,
       locationNames: locationNames ?? this.locationNames,
       expenseTypeNames: expenseTypeNames ?? this.expenseTypeNames,
       sortDirection: sortDirection ?? this.sortDirection,
@@ -117,9 +128,11 @@ class ExpensesController extends StateNotifier<ExpensesState> {
   final DataRefreshNotifier dataRefreshNotifier;
   final CreateAttachmentUseCase createAttachmentUseCase;
   final DeleteAttachmentsForReferenceUseCase
-      deleteAttachmentsForReferenceUseCase;
+  deleteAttachmentsForReferenceUseCase;
 
   bool _loaded = false;
+  static const _pageSize = 50;
+  int _nextOffset = 0;
 
   Future<void> ensureLoaded() async {
     if (!_loaded) {
@@ -132,12 +145,20 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     final now = DateTime.now();
     final start = state.filterStart ?? rangeStartUtc(now);
     final end = state.filterEnd ?? rangeEndUtc(now);
-    state = state.copyWith(isLoading: true, clearError: true);
+    _nextOffset = 0;
+    state = state.copyWith(
+      isLoading: true,
+      isPaging: false,
+      hasMore: false,
+      clearError: true,
+    );
     final result = await getExpensesByDateRangeUseCase.execute(
       start: start,
       end: end,
       locationId: state.locationId,
       expenseTypeId: state.expenseTypeId,
+      limit: _pageSize,
+      offset: 0,
     );
     if (result.isSuccess) {
       final locationsFuture = locationRepository.fetchLocations(
@@ -152,23 +173,64 @@ class ExpensesController extends StateNotifier<ExpensesState> {
         for (final location in locations) location.id: location.name,
       };
       final typeNames = {for (final type in types) type.id: type.name};
+      final fetched = result.data!;
+      _nextOffset = fetched.length;
+      final hasMore = fetched.length == _pageSize;
       state = state.copyWith(
-        expenses: _sortExpenses(result.data!),
+        expenses: _sortExpenses(fetched),
         isLoading: false,
         isSaving: false,
+        isPaging: false,
+        hasMore: hasMore,
         locationNames: locationNames,
         expenseTypeNames: typeNames,
       );
     } else {
+      _logFailure('refresh', result.error ?? 'Unknown error');
       state = state.copyWith(
         isLoading: false,
         isSaving: false,
+        isPaging: false,
         errorMessage: result.error,
       );
     }
   }
 
-  Future<UseCaseResult<Expense>> createExpense(ExpenseFormResult submission) async {
+  Future<void> loadMore() async {
+    if (state.isPaging || !state.hasMore) {
+      return;
+    }
+    state = state.copyWith(isPaging: true);
+    final now = DateTime.now();
+    final start = state.filterStart ?? rangeStartUtc(now);
+    final end = state.filterEnd ?? rangeEndUtc(now);
+    final result = await getExpensesByDateRangeUseCase.execute(
+      start: start,
+      end: end,
+      locationId: state.locationId,
+      expenseTypeId: state.expenseTypeId,
+      limit: _pageSize,
+      offset: _nextOffset,
+    );
+    if (!result.isSuccess) {
+      _logFailure('loadMore', result.error ?? 'Unknown error');
+      state = state.copyWith(isPaging: false, errorMessage: result.error);
+      return;
+    }
+    final fetched = result.data!;
+    _nextOffset += fetched.length;
+    final hasMore = fetched.length == _pageSize;
+    final combined = [...state.expenses, ...fetched];
+    state = state.copyWith(
+      expenses: _sortExpenses(combined),
+      isPaging: false,
+      hasMore: hasMore,
+    );
+  }
+
+  Future<UseCaseResult<Expense>> createExpense(
+    ExpenseFormResult submission,
+  ) async {
     state = state.copyWith(isSaving: true, clearError: true);
     final result = await createExpenseUseCase.execute(submission.input);
     if (result.isSuccess) {
@@ -182,6 +244,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
+      _logFailure('createExpense', result.error ?? 'Unknown error');
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
     return result;
@@ -207,6 +270,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
+      _logFailure('updateExpense', result.error ?? 'Unknown error');
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
     return result;
@@ -223,6 +287,7 @@ class ExpensesController extends StateNotifier<ExpensesState> {
       dataRefreshNotifier.emit(DataRefreshTopic.expenses);
       await refresh();
     } else {
+      _logFailure('deleteExpense', result.error ?? 'Unknown error');
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
     return result;
@@ -258,6 +323,10 @@ class ExpensesController extends StateNotifier<ExpensesState> {
     if (state.errorMessage != null) {
       state = state.copyWith(clearError: true);
     }
+  }
+
+  void _logFailure(String operation, String message) {
+    AppLogger.error('ExpensesController $operation failed: $message');
   }
 
   List<Expense> _sortExpenses(

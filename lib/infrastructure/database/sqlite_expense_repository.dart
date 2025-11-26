@@ -30,6 +30,8 @@ class SqliteExpenseRepository implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   }) async {
     final buffer = StringBuffer('transaction_date BETWEEN ? AND ?');
     final args = <Object>[_dateValue(start), _dateValue(end)];
@@ -46,6 +48,8 @@ class SqliteExpenseRepository implements ExpenseRepository {
       where: buffer.toString(),
       whereArgs: args,
       orderBy: 'transaction_date DESC, created_at DESC',
+      limit: limit,
+      offset: offset,
     );
     return rows.map(_mapExpense).toList(growable: false);
   }

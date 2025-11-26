@@ -39,17 +39,26 @@ class InMemorySaleRepository implements SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   }) async {
-    return _sales.values
-        .where(
-          (sale) =>
-              !sale.transactionDate.isBefore(start) &&
-              !sale.transactionDate.isAfter(end) &&
-              (locationId == null || sale.locationId == locationId) &&
-              (categoryId == null || sale.categoryId == categoryId),
-        )
-        .toList()
-      ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    final filtered =
+        _sales.values
+            .where(
+              (sale) =>
+                  !sale.transactionDate.isBefore(start) &&
+                  !sale.transactionDate.isAfter(end) &&
+                  (locationId == null || sale.locationId == locationId) &&
+                  (categoryId == null || sale.categoryId == categoryId),
+            )
+            .toList()
+          ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    final effectiveOffset = offset ?? 0;
+    final effectiveLimit = limit ?? filtered.length;
+    return filtered
+        .skip(effectiveOffset)
+        .take(effectiveLimit)
+        .toList(growable: false);
   }
 
   @override

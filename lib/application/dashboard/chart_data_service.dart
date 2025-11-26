@@ -1,36 +1,30 @@
 import 'package:venuebook/application/results/use_case_result.dart';
+import 'package:venuebook/application/services/app_logger.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
-import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
-import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
-import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
-import 'package:venuebook/domain/entities/expense.dart';
-import 'package:venuebook/domain/entities/location.dart';
-import 'package:venuebook/domain/entities/sale.dart';
-import 'package:venuebook/domain/entities/sales_category.dart';
+import 'package:venuebook/domain/entities/dashboard_metrics.dart';
+import 'package:venuebook/domain/repositories/dashboard_report_repository.dart';
 
 /// Aggregates dashboard chart data (charts requirement reference:
 /// `docs/hub/development/phase-2-enhanced.md#3-enhanced-dashboard-with-charts`).
 class ChartDataService {
   ChartDataService({
-    required GetSalesByDateRangeUseCase getSalesByDateRangeUseCase,
-    required GetExpensesByDateRangeUseCase getExpensesByDateRangeUseCase,
+    required DashboardReportRepository dashboardReportRepository,
     required GetExpenseBreakdownUseCase getExpenseBreakdownUseCase,
-    required GetLocationsUseCase getLocationsUseCase,
-    required GetSalesCategoriesUseCase getSalesCategoriesUseCase,
-  }) : _getSalesByDateRangeUseCase = getSalesByDateRangeUseCase,
-       _getExpensesByDateRangeUseCase = getExpensesByDateRangeUseCase,
+    required GetTotalSalesForPeriodUseCase getTotalSalesForPeriodUseCase,
+    required GetTotalExpensesForPeriodUseCase getTotalExpensesForPeriodUseCase,
+  }) : _dashboardReportRepository = dashboardReportRepository,
        _getExpenseBreakdownUseCase = getExpenseBreakdownUseCase,
-       _getLocationsUseCase = getLocationsUseCase,
-       _getSalesCategoriesUseCase = getSalesCategoriesUseCase;
+       _getTotalSalesForPeriodUseCase = getTotalSalesForPeriodUseCase,
+       _getTotalExpensesForPeriodUseCase = getTotalExpensesForPeriodUseCase;
 
-  final GetSalesByDateRangeUseCase _getSalesByDateRangeUseCase;
-  final GetExpensesByDateRangeUseCase _getExpensesByDateRangeUseCase;
+  final DashboardReportRepository _dashboardReportRepository;
   final GetExpenseBreakdownUseCase _getExpenseBreakdownUseCase;
-  final GetLocationsUseCase _getLocationsUseCase;
-  final GetSalesCategoriesUseCase _getSalesCategoriesUseCase;
+  final GetTotalSalesForPeriodUseCase _getTotalSalesForPeriodUseCase;
+  final GetTotalExpensesForPeriodUseCase _getTotalExpensesForPeriodUseCase;
 
-  static const _uncategorizedKey = '__uncategorized__';
+  static const _cacheTtl = Duration(seconds: 5);
+  final _cache = <_ChartCacheKey, _CachedChartEntry>{};
 
   Future<UseCaseResult<DashboardChartData>> load({
     required DateTime start,
@@ -44,25 +38,11 @@ class ChartDataService {
 
     final normalizedStart = start.toUtc();
     final normalizedEnd = end.toUtc();
-
-    final salesResult = await _getSalesByDateRangeUseCase.execute(
-      start: normalizedStart,
-      end: normalizedEnd,
-    );
-    if (!salesResult.isSuccess) {
-      return UseCaseResult.failure(
-        salesResult.error ?? 'Unable to load sales for charts.',
-      );
-    }
-
-    final expensesResult = await _getExpensesByDateRangeUseCase.execute(
-      start: normalizedStart,
-      end: normalizedEnd,
-    );
-    if (!expensesResult.isSuccess) {
-      return UseCaseResult.failure(
-        expensesResult.error ?? 'Unable to load expenses for charts.',
-      );
+    final cacheKey = _ChartCacheKey(normalizedStart, normalizedEnd);
+    final cached = _cache[cacheKey];
+    if (cached != null && !cached.isExpired) {
+      AppLogger.info('Chart cache hit for $cacheKey');
+      return UseCaseResult.success(cached.data);
     }
 
     final breakdownResult = await _getExpenseBreakdownUseCase.execute(
@@ -70,138 +50,69 @@ class ChartDataService {
       end: normalizedEnd,
     );
     if (!breakdownResult.isSuccess) {
-      return UseCaseResult.failure(
-        breakdownResult.error ?? 'Unable to load expense breakdown.',
-      );
+      final message =
+          breakdownResult.error ?? 'Unable to load expense breakdown.';
+      AppLogger.error('Chart expense breakdown failed: $message');
+      return UseCaseResult.failure(message);
     }
 
-    final locationsResult = await _getLocationsUseCase.execute(
-      includeInactive: true,
-    );
-    if (!locationsResult.isSuccess) {
-      return UseCaseResult.failure(
-        locationsResult.error ?? 'Unable to load locations.',
-      );
-    }
-
-    final categoryResult = await _getSalesCategoriesUseCase.execute(
-      includeInactive: true,
-    );
-    if (!categoryResult.isSuccess) {
-      return UseCaseResult.failure(
-        categoryResult.error ?? 'Unable to load sales categories.',
-      );
-    }
-
-    final sales = salesResult.data!;
-    final expenses = expensesResult.data!;
     final expenseBreakdown = breakdownResult.data!;
-    final locations = locationsResult.data!;
-    final categories = categoryResult.data!;
 
-    final chartData = DashboardChartData(
-      salesExpenseTrend: _buildTrendPoints(
-        sales,
-        expenses,
-        normalizedStart,
-        normalizedEnd,
-      ),
-      locationProfits: _buildLocationProfits(sales, expenses, locations),
-      expenseBreakdown: _mapExpenseBreakdown(expenseBreakdown),
-      salesBreakdown: _buildSalesBreakdown(sales, categories),
-      totalSales: _sumAmounts(sales, (sale) => sale.amount),
-      totalExpenses: _sumAmounts(expenses, (expense) => expense.amount),
-    );
-
-    return UseCaseResult.success(chartData);
-  }
-
-  List<SalesExpenseTrendPoint> _buildTrendPoints(
-    List<Sale> sales,
-    List<Expense> expenses,
-    DateTime start,
-    DateTime end,
-  ) {
-    final buckets = <DateTime, _TrendAccumulator>{};
-
-    var cursor = _startOfDay(start);
-    final lastDay = _startOfDay(end);
-    while (!cursor.isAfter(lastDay)) {
-      buckets[cursor] = _TrendAccumulator();
-      cursor = cursor.add(const Duration(days: 1));
-    }
-
-    for (final sale in sales) {
-      final key = _startOfDay(sale.transactionDate);
-      final accumulator = buckets.putIfAbsent(key, _TrendAccumulator.new);
-      accumulator.sales += sale.amount;
-    }
-
-    for (final expense in expenses) {
-      final key = _startOfDay(expense.transactionDate);
-      final accumulator = buckets.putIfAbsent(key, _TrendAccumulator.new);
-      accumulator.expenses += expense.amount;
-    }
-
-    final entries = buckets.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-
-    return List.unmodifiable(
-      entries.map(
-        (entry) => SalesExpenseTrendPoint(
-          date: entry.key,
-          totalSales: entry.value.sales,
-          totalExpenses: entry.value.expenses,
-        ),
-      ),
-    );
-  }
-
-  List<LocationProfitChartEntry> _buildLocationProfits(
-    List<Sale> sales,
-    List<Expense> expenses,
-    List<Location> locations,
-  ) {
-    final buckets = <String, _LocationAccumulator>{};
-
-    for (final sale in sales) {
-      final accumulator = buckets.putIfAbsent(
-        sale.locationId,
-        _LocationAccumulator.new,
+    try {
+      final trendFuture = _dashboardReportRepository.fetchSalesExpenseTrend(
+        start: normalizedStart,
+        end: normalizedEnd,
       );
-      accumulator.sales += sale.amount;
-    }
-
-    for (final expense in expenses) {
-      final accumulator = buckets.putIfAbsent(
-        expense.locationId,
-        _LocationAccumulator.new,
+      final locationFuture = _dashboardReportRepository.fetchLocationProfits(
+        start: normalizedStart,
+        end: normalizedEnd,
       );
-      accumulator.expenses += expense.amount;
+      final salesBreakdownFuture = _dashboardReportRepository
+          .fetchSalesCategoryBreakdown(
+            start: normalizedStart,
+            end: normalizedEnd,
+          );
+
+      final totalSalesResult = await _getTotalSalesForPeriodUseCase.execute(
+        start: normalizedStart,
+        end: normalizedEnd,
+      );
+      if (!totalSalesResult.isSuccess) {
+        final message =
+            totalSalesResult.error ?? 'Unable to calculate total sales.';
+        AppLogger.error('Chart totals failed: $message');
+        return UseCaseResult.failure(message);
+      }
+
+      final totalExpensesResult = await _getTotalExpensesForPeriodUseCase
+          .execute(start: normalizedStart, end: normalizedEnd);
+      if (!totalExpensesResult.isSuccess) {
+        final message =
+            totalExpensesResult.error ?? 'Unable to calculate total expenses.';
+        AppLogger.error('Chart total expenses failed: $message');
+        return UseCaseResult.failure(message);
+      }
+
+      final chartData = DashboardChartData(
+        salesExpenseTrend: await trendFuture,
+        locationProfits: await locationFuture,
+        expenseBreakdown: _mapExpenseBreakdown(expenseBreakdown),
+        salesBreakdown: await salesBreakdownFuture,
+        totalSales: totalSalesResult.data ?? 0,
+        totalExpenses: totalExpensesResult.data ?? 0,
+      );
+
+      _cache[cacheKey] = _CachedChartEntry(chartData);
+      AppLogger.info('Chart cache updated for $cacheKey');
+      return UseCaseResult.success(chartData);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Unable to load chart analytics',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return UseCaseResult.failure('Unable to load chart analytics: $error');
     }
-
-    if (buckets.isEmpty) {
-      return const [];
-    }
-
-    final locationNames = {
-      for (final location in locations) location.id: location.name,
-    };
-
-    final entries =
-        buckets.entries
-            .map(
-              (entry) => LocationProfitChartEntry(
-                locationId: entry.key,
-                locationName: locationNames[entry.key] ?? 'Unknown location',
-                totalSales: entry.value.sales,
-                totalExpenses: entry.value.expenses,
-              ),
-            )
-            .toList()
-          ..sort((a, b) => b.netProfit.compareTo(a.netProfit));
-
-    return List.unmodifiable(entries);
   }
 
   List<CategoryBreakdownSlice> _mapExpenseBreakdown(
@@ -221,55 +132,7 @@ class ChartDataService {
     );
   }
 
-  List<CategoryBreakdownSlice> _buildSalesBreakdown(
-    List<Sale> sales,
-    List<SalesCategory> categories,
-  ) {
-    if (sales.isEmpty) {
-      return const [];
-    }
-
-    final totals = <String, double>{};
-    for (final sale in sales) {
-      final categoryKey = (sale.categoryId == null || sale.categoryId!.isEmpty)
-          ? _uncategorizedKey
-          : sale.categoryId!;
-      totals.update(
-        categoryKey,
-        (value) => value + sale.amount,
-        ifAbsent: () => sale.amount,
-      );
-    }
-
-    final labels = {
-      for (final category in categories) category.id: category.name,
-    };
-
-    final slices =
-        totals.entries
-            .map(
-              (entry) => CategoryBreakdownSlice(
-                id: entry.key == _uncategorizedKey
-                    ? 'uncategorized'
-                    : entry.key,
-                label: entry.key == _uncategorizedKey
-                    ? 'Uncategorized'
-                    : labels[entry.key] ?? 'Unknown category',
-                amount: entry.value,
-              ),
-            )
-            .toList()
-          ..sort((a, b) => b.amount.compareTo(a.amount));
-
-    return List.unmodifiable(slices);
-  }
-
-  double _sumAmounts<T>(Iterable<T> items, double Function(T item) selector) {
-    return items.fold<double>(0, (total, item) => total + selector(item));
-  }
-
-  DateTime _startOfDay(DateTime value) =>
-      DateTime.utc(value.year, value.month, value.day);
+  void clearCache() => _cache.clear();
 }
 
 class DashboardChartData {
@@ -283,13 +146,13 @@ class DashboardChartData {
   });
 
   factory DashboardChartData.empty() => const DashboardChartData(
-        salesExpenseTrend: [],
-        locationProfits: [],
-        expenseBreakdown: [],
-        salesBreakdown: [],
-        totalSales: 0,
-        totalExpenses: 0,
-      );
+    salesExpenseTrend: [],
+    locationProfits: [],
+    expenseBreakdown: [],
+    salesBreakdown: [],
+    totalSales: 0,
+    totalExpenses: 0,
+  );
 
   final List<SalesExpenseTrendPoint> salesExpenseTrend;
   final List<LocationProfitChartEntry> locationProfits;
@@ -301,54 +164,32 @@ class DashboardChartData {
   double get netProfit => totalSales - totalExpenses;
 }
 
-class SalesExpenseTrendPoint {
-  const SalesExpenseTrendPoint({
-    required this.date,
-    required this.totalSales,
-    required this.totalExpenses,
-  });
+class _ChartCacheKey {
+  _ChartCacheKey(this.start, this.end);
 
-  final DateTime date;
-  final double totalSales;
-  final double totalExpenses;
+  final DateTime start;
+  final DateTime end;
 
-  double get profit => totalSales - totalExpenses;
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is _ChartCacheKey && other.start == start && other.end == end;
+  }
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() =>
+      '[${start.toIso8601String()} - ${end.toIso8601String()}]';
 }
 
-class LocationProfitChartEntry {
-  const LocationProfitChartEntry({
-    required this.locationId,
-    required this.locationName,
-    required this.totalSales,
-    required this.totalExpenses,
-  });
+class _CachedChartEntry {
+  _CachedChartEntry(this.data) : _timestamp = DateTime.now();
 
-  final String locationId;
-  final String locationName;
-  final double totalSales;
-  final double totalExpenses;
+  final DashboardChartData data;
+  final DateTime _timestamp;
 
-  double get netProfit => totalSales - totalExpenses;
-}
-
-class CategoryBreakdownSlice {
-  const CategoryBreakdownSlice({
-    required this.id,
-    required this.label,
-    required this.amount,
-  });
-
-  final String id;
-  final String label;
-  final double amount;
-}
-
-class _TrendAccumulator {
-  double sales = 0;
-  double expenses = 0;
-}
-
-class _LocationAccumulator {
-  double sales = 0;
-  double expenses = 0;
+  bool get isExpired =>
+      DateTime.now().difference(_timestamp) > ChartDataService._cacheTtl;
 }

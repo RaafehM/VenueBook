@@ -12,7 +12,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 6;
+  static const int _dbVersion = 7;
 
   sqflite.Database? _database;
   String? _databasePath;
@@ -91,6 +91,9 @@ class AppDatabase {
     if (oldVersion < 6 && newVersion >= 6) {
       await _recreateAttachmentsSchema(db);
     }
+    if (oldVersion < 7 && newVersion >= 7) {
+      await _addPerformanceIndexes(db);
+    }
   }
 
   Future<void> _createLocationSchema(sqflite.Database db) async {
@@ -118,6 +121,10 @@ class AppDatabase {
         CHECK (share_percentage >= 0 AND share_percentage <= 100)
       );
     ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ownership_shares_location '
+      'ON ownership_shares(location_id);',
+    );
   }
 
   Future<void> _createSalesSchema(sqflite.Database db) async {
@@ -241,6 +248,10 @@ class AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_owner_withdrawals_owner '
       'ON owner_withdrawals(account_owner_id);',
     );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_owner_withdrawals_owner_date '
+      'ON owner_withdrawals(account_owner_id, withdrawal_date);',
+    );
   }
 
   Future<void> _createMissedDayNotificationSchema(sqflite.Database db) async {
@@ -295,6 +306,10 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_attachments_reference '
       'ON attachments(reference_type, reference_id);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_attachments_reference_id '
+      'ON attachments(reference_id);',
     );
   }
 
@@ -359,12 +374,10 @@ class AppDatabase {
   }
 
   Future<void> _recreateAttachmentsSchema(sqflite.Database db) async {
-    final existing = await db.rawQuery(
-      '''
+    final existing = await db.rawQuery('''
       SELECT name FROM sqlite_master
       WHERE type = 'table' AND name = 'attachments'
-      ''',
-    );
+      ''');
     if (existing.isEmpty) {
       await _createAttachmentsSchema(db);
       return;
@@ -414,6 +427,21 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_attachments_reference '
       'ON attachments(reference_type, reference_id);',
+    );
+  }
+
+  Future<void> _addPerformanceIndexes(sqflite.Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ownership_shares_location '
+      'ON ownership_shares(location_id);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_owner_withdrawals_owner_date '
+      'ON owner_withdrawals(account_owner_id, withdrawal_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_attachments_reference_id '
+      'ON attachments(reference_id);',
     );
   }
 }

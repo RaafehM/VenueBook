@@ -15,6 +15,8 @@ abstract class SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   });
 
   Future<List<Sale>> fetchByLocation(

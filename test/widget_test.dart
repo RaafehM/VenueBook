@@ -5,6 +5,7 @@ import 'package:venuebook/app/venue_book_app.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/providers/attachment_providers.dart';
 import 'package:venuebook/application/providers/backup_providers.dart';
+import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
@@ -20,6 +21,7 @@ import 'package:venuebook/domain/repositories/backup_repository.dart';
 import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
+import 'support/fake_dashboard_report_repository.dart';
 import 'support/in_memory_attachment_repository.dart';
 import 'support/in_memory_expense_repository.dart';
 import 'support/in_memory_expense_type_repository.dart';
@@ -93,6 +95,14 @@ void main() {
           ),
           attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
           attachmentStorageProvider.overrideWithValue(attachmentStorage),
+          dashboardReportRepositoryProvider.overrideWithValue(
+            FakeDashboardReportRepository(
+              saleRepository: saleRepository,
+              expenseRepository: expenseRepository,
+              locationRepository: repository,
+              salesCategoryRepository: salesCategoryRepository,
+            ),
+          ),
         ],
         child: const VenueBookApp(),
       ),

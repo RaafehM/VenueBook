@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:venuebook/application/dashboard/chart_data_service.dart';
+import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 
 import 'chart_empty_view.dart';
 

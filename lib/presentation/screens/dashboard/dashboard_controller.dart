@@ -16,6 +16,7 @@ import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/domain/repositories/missed_day_notification_repository.dart';
+import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 
 class DashboardState {
   const DashboardState({

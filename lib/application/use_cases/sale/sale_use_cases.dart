@@ -136,6 +136,8 @@ class GetSalesByDateRangeUseCase {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   }) async {
     if (start.isAfter(end)) {
       return UseCaseResult.failure('Start date must be before end date.');
@@ -145,6 +147,8 @@ class GetSalesByDateRangeUseCase {
       end: end,
       locationId: locationId,
       categoryId: categoryId,
+      limit: limit,
+      offset: offset,
     );
     return UseCaseResult.success(sales);
   }

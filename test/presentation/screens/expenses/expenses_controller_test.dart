@@ -3,6 +3,9 @@ import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/domain/entities/expense_type.dart';
+import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
@@ -30,32 +33,35 @@ void main() {
     );
   }
 
-  ExpensesController _buildController() {
-    final expenseRepository = InMemoryExpenseRepository();
+  ExpensesController _buildController({
+    InMemoryExpenseRepository? expenseRepository,
+    InMemoryLocationRepository? locationRepository,
+    InMemoryExpenseTypeRepository? expenseTypeRepository,
+  }) {
+    final repo = expenseRepository ?? InMemoryExpenseRepository();
     final validation = ExpenseValidationService();
-    final locationRepository = InMemoryLocationRepository();
-    final expenseTypeRepository = InMemoryExpenseTypeRepository([]);
+    final locRepo = locationRepository ?? InMemoryLocationRepository();
+    final typeRepo = expenseTypeRepository ?? InMemoryExpenseTypeRepository([]);
     final attachmentStorage = AttachmentFileStorage();
     final attachmentValidator = AttachmentValidationService();
     return ExpensesController(
-      createExpenseUseCase: CreateExpenseUseCase(expenseRepository, validation),
-      updateExpenseUseCase: UpdateExpenseUseCase(expenseRepository, validation),
-      deleteExpenseUseCase: DeleteExpenseUseCase(expenseRepository),
-      getExpensesByDateRangeUseCase: GetExpensesByDateRangeUseCase(
-        expenseRepository,
-      ),
-      locationRepository: locationRepository,
-      expenseTypeRepository: expenseTypeRepository,
+      createExpenseUseCase: CreateExpenseUseCase(repo, validation),
+      updateExpenseUseCase: UpdateExpenseUseCase(repo, validation),
+      deleteExpenseUseCase: DeleteExpenseUseCase(repo),
+      getExpensesByDateRangeUseCase: GetExpensesByDateRangeUseCase(repo),
+      locationRepository: locRepo,
+      expenseTypeRepository: typeRepo,
       dataRefreshNotifier: DataRefreshNotifier(),
       createAttachmentUseCase: CreateAttachmentUseCase(
         InMemoryAttachmentRepository(),
         attachmentStorage,
         attachmentValidator,
       ),
-      deleteAttachmentsForReferenceUseCase: DeleteAttachmentsForReferenceUseCase(
-        InMemoryAttachmentRepository(),
-        attachmentStorage,
-      ),
+      deleteAttachmentsForReferenceUseCase:
+          DeleteAttachmentsForReferenceUseCase(
+            InMemoryAttachmentRepository(),
+            attachmentStorage,
+          ),
     );
   }
 
@@ -95,6 +101,38 @@ void main() {
     });
   });
 
+  Location _buildLocation() {
+    final now = DateTime.now().toUtc();
+    return Location(
+      id: 'loc-1',
+      name: 'Main Hall',
+      description: null,
+      createdAt: now,
+      updatedAt: now,
+      isActive: true,
+      ownershipShares: [
+        OwnershipShare(
+          id: 'share-1',
+          locationId: 'loc-1',
+          ownerName: 'Owner 1',
+          sharePercentage: 100,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+    );
+  }
+
+  ExpenseType _buildExpenseType() {
+    final now = DateTime.now().toUtc();
+    return ExpenseType(
+      id: 'type-1',
+      name: 'Supplies',
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
   group('ExpensesController grouping', () {
     late ExpensesController controller;
 
@@ -108,6 +146,46 @@ void main() {
       expect(controller.state.groupByType, isTrue);
       controller.toggleGrouping(false);
       expect(controller.state.groupByType, isFalse);
+    });
+  });
+
+  group('ExpensesController pagination', () {
+    late InMemoryExpenseRepository expenseRepository;
+    late InMemoryLocationRepository locationRepository;
+    late InMemoryExpenseTypeRepository expenseTypeRepository;
+    late ExpensesController controller;
+
+    setUp(() async {
+      expenseRepository = InMemoryExpenseRepository();
+      locationRepository = InMemoryLocationRepository();
+      expenseTypeRepository = InMemoryExpenseTypeRepository();
+      await locationRepository.seed(_buildLocation());
+      await expenseTypeRepository.seed(_buildExpenseType());
+      controller = _buildController(
+        expenseRepository: expenseRepository,
+        locationRepository: locationRepository,
+        expenseTypeRepository: expenseTypeRepository,
+      );
+      final now = DateTime.now().toUtc();
+      for (var i = 0; i < 60; i++) {
+        await expenseRepository.seed(
+          _buildExpense(
+            id: 'expense-$i',
+            transactionDate: now.subtract(Duration(minutes: i)),
+          ),
+        );
+      }
+      await controller.refresh();
+    });
+
+    test('loadMore appends additional expenses when available', () async {
+      expect(controller.state.expenses.length, 50);
+      expect(controller.state.hasMore, isTrue);
+
+      await controller.loadMore();
+
+      expect(controller.state.expenses.length, 60);
+      expect(controller.state.hasMore, isFalse);
     });
   });
 }

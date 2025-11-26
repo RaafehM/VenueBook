@@ -189,6 +189,8 @@ class _NoopSaleRepository implements SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   }) async => throw UnimplementedError();
 
   @override
@@ -229,6 +231,8 @@ class _NoopExpenseRepository implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   }) async => throw UnimplementedError();
 
   @override
