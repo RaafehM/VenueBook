@@ -3,7 +3,6 @@ import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
-import 'package:venuebook/domain/entities/account_owner.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/domain/repositories/account_owner_repository.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
@@ -215,5 +214,13 @@ final ownerWithdrawalsControllerProvider =
         dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(controller.ensureLoaded);
+      ref.listen<DataRefreshEvent?>(dataRefreshProvider, (_, event) {
+        if (event == null || !controller.mounted) {
+          return;
+        }
+        if (event.topic == DataRefreshTopic.owners) {
+          controller.refresh();
+        }
+      });
       return controller;
     });

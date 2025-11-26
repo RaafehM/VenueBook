@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/account_owner/account_owner_use_cases.dart';
-import 'package:venuebook/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
@@ -495,7 +494,7 @@ class _FiltersRow extends StatelessWidget {
         SizedBox(
           width: 220,
           child: DropdownButtonFormField<String?>(
-            value: withdrawalsState.ownerId,
+            initialValue: withdrawalsState.ownerId,
             decoration: const InputDecoration(labelText: 'Owner filter'),
             items: [
               const DropdownMenuItem<String?>(

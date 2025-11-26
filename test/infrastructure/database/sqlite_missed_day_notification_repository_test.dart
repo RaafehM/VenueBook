@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/infrastructure/database/sqlite_missed_day_notification_repository.dart';
@@ -9,7 +8,6 @@ void main() {
 
   late Database database;
   late SqliteMissedDayNotificationRepository repository;
-  final now = DateTime.utc(2025, 11, 24);
 
   setUp(() async {
     database = await databaseFactoryFfi.openDatabase(

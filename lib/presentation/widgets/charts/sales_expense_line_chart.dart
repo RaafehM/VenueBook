@@ -114,14 +114,14 @@ class SalesExpenseLineChart extends StatelessWidget {
                 onPointSelected?.call(null);
                 return;
               }
-              final spot = response!.lineBarSpots!.first;
+              final spot = response.lineBarSpots!.first;
               final index = spot.x.toInt();
               if (index >= 0 && index < points.length) {
                 onPointSelected?.call(points[index]);
               }
             },
             touchTooltipData: LineTouchTooltipData(
-              tooltipBgColor: theme.colorScheme.surfaceVariant,
+              tooltipBgColor: theme.colorScheme.surfaceContainerHighest,
               getTooltipItems: (touchedSpots) {
                 return touchedSpots.map((spot) {
                   final index = spot.x.toInt();

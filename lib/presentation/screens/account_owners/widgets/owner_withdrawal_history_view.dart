@@ -40,7 +40,7 @@ class OwnerWithdrawalHistoryView extends StatelessWidget {
         return Card(
           child: ListTile(
             isThreeLine: true,
-            title: Text(ownerName ?? withdrawal.accountOwnerId),
+            title: Text(ownerName),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/account_owner/account_owner_use_cases.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
@@ -62,12 +63,14 @@ class AccountOwnersController extends StateNotifier<AccountOwnersState> {
     required this.createAccountOwnerUseCase,
     required this.updateAccountOwnerUseCase,
     required this.archiveAccountOwnerUseCase,
+    required this.dataRefreshNotifier,
   }) : super(AccountOwnersState.initial());
 
   final GetAccountOwnersUseCase getAccountOwnersUseCase;
   final CreateAccountOwnerUseCase createAccountOwnerUseCase;
   final UpdateAccountOwnerUseCase updateAccountOwnerUseCase;
   final ArchiveAccountOwnerUseCase archiveAccountOwnerUseCase;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
 
@@ -108,6 +111,7 @@ class AccountOwnersController extends StateNotifier<AccountOwnersState> {
     final result = await createAccountOwnerUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(result.data!.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.owners);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -121,6 +125,7 @@ class AccountOwnersController extends StateNotifier<AccountOwnersState> {
     final result = await updateAccountOwnerUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(command.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.owners);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -132,6 +137,7 @@ class AccountOwnersController extends StateNotifier<AccountOwnersState> {
     final result = await archiveAccountOwnerUseCase.execute(id);
     if (result.isSuccess) {
       await _refreshAndSelect(null);
+      dataRefreshNotifier.emit(DataRefreshTopic.owners);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -196,6 +202,7 @@ final accountOwnersControllerProvider =
         archiveAccountOwnerUseCase: ref.watch(
           archiveAccountOwnerUseCaseProvider,
         ),
+        dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(controller.ensureLoaded);
       return controller;

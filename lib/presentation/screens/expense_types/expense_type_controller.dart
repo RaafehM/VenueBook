@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/expense_type/expense_type_use_cases.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
@@ -65,12 +66,14 @@ class ExpenseTypesController extends StateNotifier<ExpenseTypesState> {
     required this.createExpenseTypeUseCase,
     required this.updateExpenseTypeUseCase,
     required this.archiveExpenseTypeUseCase,
+    required this.dataRefreshNotifier,
   }) : super(ExpenseTypesState.initial());
 
   final GetExpenseTypesUseCase getExpenseTypesUseCase;
   final CreateExpenseTypeUseCase createExpenseTypeUseCase;
   final UpdateExpenseTypeUseCase updateExpenseTypeUseCase;
   final ArchiveExpenseTypeUseCase archiveExpenseTypeUseCase;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
 
@@ -111,6 +114,7 @@ class ExpenseTypesController extends StateNotifier<ExpenseTypesState> {
     final result = await createExpenseTypeUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(result.data!.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.expenseTypes);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -124,6 +128,7 @@ class ExpenseTypesController extends StateNotifier<ExpenseTypesState> {
     final result = await updateExpenseTypeUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(command.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.expenseTypes);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -135,6 +140,7 @@ class ExpenseTypesController extends StateNotifier<ExpenseTypesState> {
     final result = await archiveExpenseTypeUseCase.execute(id);
     if (result.isSuccess) {
       await _refreshAndSelect(null);
+      dataRefreshNotifier.emit(DataRefreshTopic.expenseTypes);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -198,6 +204,7 @@ final expenseTypesControllerProvider =
     createExpenseTypeUseCase: ref.watch(createExpenseTypeUseCaseProvider),
     updateExpenseTypeUseCase: ref.watch(updateExpenseTypeUseCaseProvider),
     archiveExpenseTypeUseCase: ref.watch(archiveExpenseTypeUseCaseProvider),
+    dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
   );
   Future.microtask(controller.ensureLoaded);
   return controller;

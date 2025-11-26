@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
 import 'package:venuebook/domain/entities/location.dart';
@@ -62,12 +63,14 @@ class LocationController extends StateNotifier<LocationState> {
     required this.createLocationUseCase,
     required this.updateLocationUseCase,
     required this.deleteLocationUseCase,
+    required this.dataRefreshNotifier,
   }) : super(LocationState.initial());
 
   final GetLocationsUseCase getLocationsUseCase;
   final CreateLocationUseCase createLocationUseCase;
   final UpdateLocationUseCase updateLocationUseCase;
   final DeleteLocationUseCase deleteLocationUseCase;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _hasLoaded = false;
 
@@ -102,6 +105,7 @@ class LocationController extends StateNotifier<LocationState> {
     final result = await createLocationUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(result.data!.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.locations);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -115,6 +119,7 @@ class LocationController extends StateNotifier<LocationState> {
     final result = await updateLocationUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(command.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.locations);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -126,6 +131,7 @@ class LocationController extends StateNotifier<LocationState> {
     final result = await deleteLocationUseCase.execute(id);
     if (result.isSuccess) {
       await _refreshAndSelect(null);
+      dataRefreshNotifier.emit(DataRefreshTopic.locations);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -189,6 +195,7 @@ final locationControllerProvider =
         createLocationUseCase: ref.watch(createLocationUseCaseProvider),
         updateLocationUseCase: ref.watch(updateLocationUseCaseProvider),
         deleteLocationUseCase: ref.watch(deleteLocationUseCaseProvider),
+        dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
       );
       Future.microtask(() => controller.loadLocations());
       return controller;

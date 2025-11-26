@@ -455,7 +455,11 @@ final dashboardControllerProvider =
           case DataRefreshTopic.sales:
           case DataRefreshTopic.expenses:
           case DataRefreshTopic.withdrawals:
+          case DataRefreshTopic.locations:
             controller.refresh();
+            break;
+          default:
+            break;
         }
       });
       ref.listen<NotificationSettingsState>(

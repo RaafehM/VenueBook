@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
-import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 
 import '../../support/in_memory_account_owner_repository.dart';
 import '../../support/in_memory_owner_withdrawal_repository.dart';

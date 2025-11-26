@@ -9,14 +9,13 @@ void main() {
   group('AttachmentPickerField', () {
     testWidgets('displays label and add button', (tester) async {
       final attachments = <AttachmentDraft>[];
-      var changedAttachments = <AttachmentDraft>[];
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AttachmentPickerField(
               attachments: attachments,
-              onChanged: (updated) => changedAttachments = updated,
+              onChanged: (_) {},
               label: 'Receipts',
             ),
           ),
@@ -41,14 +40,13 @@ void main() {
           bytes: Uint8List.fromList([4, 5, 6]),
         ),
       ];
-      var changedAttachments = <AttachmentDraft>[];
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AttachmentPickerField(
               attachments: attachments,
-              onChanged: (updated) => changedAttachments = updated,
+              onChanged: (_) {},
             ),
           ),
         ),
@@ -97,14 +95,13 @@ void main() {
 
     testWidgets('shows loading indicator when picking files', (tester) async {
       final attachments = <AttachmentDraft>[];
-      var changedAttachments = <AttachmentDraft>[];
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AttachmentPickerField(
               attachments: attachments,
-              onChanged: (updated) => changedAttachments = updated,
+              onChanged: (_) {},
             ),
           ),
         ),

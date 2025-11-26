@@ -132,11 +132,53 @@ void main() {
 
     await tester.pump();
     await tester.pumpAndSettle();
+    
+    // Wait for dashboard to finish loading
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    await container.read(dashboardControllerProvider.notifier).ensureLoaded();
+    await tester.pumpAndSettle();
+    
+    // Check for errors first
+    final errorMessage = container.read(dashboardControllerProvider).errorMessage;
+    if (errorMessage != null) {
+      fail('Dashboard has error: $errorMessage');
+    }
+    
+    // Check if dashboard is still loading
+    final isLoading = container.read(dashboardControllerProvider).isLoading;
+    if (isLoading) {
+      // Wait for loading to complete
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    }
 
     expect(find.text('Dashboard'), findsWidgets);
-    expect(find.text('Total Sales'), findsWidgets);
+    
+    // Check for quick action buttons first (they're at the top)
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
+    
+    // Verify summary data is loaded correctly
+    final dashboardSummary = container.read(dashboardControllerProvider).summary;
+    expect(dashboardSummary.totalSales, closeTo(5000, 0.001));
+    expect(dashboardSummary.totalExpenses, closeTo(1500, 0.001));
+    expect(dashboardSummary.totalWithdrawals, closeTo(500, 0.001));
+    
+    // The summary grid should be rendered - verify by checking for Card widgets
+    // The GridView might not be laid out properly in test environment,
+    // but the cards should still exist in the widget tree
+    expect(find.byType(Card), findsWidgets);
+    
+    // Try to find "Total Sales" text - it might need scrolling
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Total Sales'),
+      500,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Total Sales'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Analytics'),
       300,
@@ -145,16 +187,13 @@ void main() {
     expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Sales vs Expenses'), findsOneWidget);
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(DashboardScreen)),
-    );
     expect(container.read(dashboardControllerProvider).errorMessage, isNull);
     await container.read(dashboardControllerProvider.notifier).refresh();
     await tester.pumpAndSettle();
-    final summary = container.read(dashboardControllerProvider).summary;
-    expect(summary.totalSales, closeTo(5000, 0.001));
-    expect(summary.totalExpenses, closeTo(1500, 0.001));
-    expect(summary.totalWithdrawals, closeTo(500, 0.001));
+    final refreshedSummary = container.read(dashboardControllerProvider).summary;
+    expect(refreshedSummary.totalSales, closeTo(5000, 0.001));
+    expect(refreshedSummary.totalExpenses, closeTo(1500, 0.001));
+    expect(refreshedSummary.totalWithdrawals, closeTo(500, 0.001));
   });
 }
 

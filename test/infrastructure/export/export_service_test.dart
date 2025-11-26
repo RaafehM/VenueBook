@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/entities/sales_category.dart';
 import 'package:venuebook/infrastructure/export/export_service.dart';
@@ -24,7 +25,16 @@ void main() {
       final location = Location(
         id: 'loc1',
         name: 'Test Location',
-        ownershipShares: const [],
+        ownershipShares: [
+          OwnershipShare(
+            id: 'share1',
+            locationId: 'loc1',
+            ownerName: 'Owner 1',
+            sharePercentage: 100.0,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
         createdAt: now,
         updatedAt: now,
       );

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/sales_category_providers.dart';
+import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
 import 'package:venuebook/domain/entities/sales_category.dart';
@@ -66,12 +67,14 @@ class SalesCategoriesController
     required this.createSalesCategoryUseCase,
     required this.updateSalesCategoryUseCase,
     required this.archiveSalesCategoryUseCase,
+    required this.dataRefreshNotifier,
   }) : super(SalesCategoriesState.initial());
 
   final GetSalesCategoriesUseCase getSalesCategoriesUseCase;
   final CreateSalesCategoryUseCase createSalesCategoryUseCase;
   final UpdateSalesCategoryUseCase updateSalesCategoryUseCase;
   final ArchiveSalesCategoryUseCase archiveSalesCategoryUseCase;
+  final DataRefreshNotifier dataRefreshNotifier;
 
   bool _loaded = false;
 
@@ -113,6 +116,7 @@ class SalesCategoriesController
     final result = await createSalesCategoryUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(result.data!.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.salesCategories);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -126,6 +130,7 @@ class SalesCategoriesController
     final result = await updateSalesCategoryUseCase.execute(command);
     if (result.isSuccess) {
       await _refreshAndSelect(command.id);
+      dataRefreshNotifier.emit(DataRefreshTopic.salesCategories);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -137,6 +142,7 @@ class SalesCategoriesController
     final result = await archiveSalesCategoryUseCase.execute(id);
     if (result.isSuccess) {
       await _refreshAndSelect(null);
+      dataRefreshNotifier.emit(DataRefreshTopic.salesCategories);
     } else {
       state = state.copyWith(isSaving: false, errorMessage: result.error);
     }
@@ -208,6 +214,7 @@ final salesCategoriesControllerProvider =
       updateSalesCategoryUseCase: ref.watch(updateSalesCategoryUseCaseProvider),
       archiveSalesCategoryUseCase:
           ref.watch(archiveSalesCategoryUseCaseProvider),
+      dataRefreshNotifier: ref.read(dataRefreshProvider.notifier),
     );
     Future.microtask(controller.ensureLoaded);
     return controller;

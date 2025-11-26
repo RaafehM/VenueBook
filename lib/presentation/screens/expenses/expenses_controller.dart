@@ -322,5 +322,18 @@ final expensesControllerProvider =
         ),
       );
       Future.microtask(controller.ensureLoaded);
+      ref.listen<DataRefreshEvent?>(dataRefreshProvider, (_, event) {
+        if (event == null || !controller.mounted) {
+          return;
+        }
+        switch (event.topic) {
+          case DataRefreshTopic.locations:
+          case DataRefreshTopic.expenseTypes:
+            controller.refresh();
+            break;
+          default:
+            break;
+        }
+      });
       return controller;
     });

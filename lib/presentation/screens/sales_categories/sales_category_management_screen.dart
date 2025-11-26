@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
 import 'package:venuebook/domain/entities/sales_category.dart';
 import 'package:venuebook/presentation/screens/sales_categories/sales_category_controller.dart';

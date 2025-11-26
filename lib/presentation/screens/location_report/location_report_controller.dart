@@ -238,7 +238,8 @@ final locationReportControllerProvider =
           return;
         }
         if (event.topic == DataRefreshTopic.sales ||
-            event.topic == DataRefreshTopic.expenses) {
+            event.topic == DataRefreshTopic.expenses ||
+            event.topic == DataRefreshTopic.locations) {
           controller.refresh();
         }
       });

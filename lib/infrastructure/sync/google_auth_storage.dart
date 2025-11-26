@@ -13,7 +13,7 @@ class GoogleAuthStorage {
   Future<void> save(AccessCredentials credentials) async {
     final payload = {
       'access_token': credentials.accessToken.data,
-      'access_token_expiry': credentials.accessToken.expiry?.toIso8601String(),
+      'access_token_expiry': credentials.accessToken.expiry.toIso8601String(),
       'refresh_token': credentials.refreshToken,
       'scopes': credentials.scopes,
       'id_token': credentials.idToken,
