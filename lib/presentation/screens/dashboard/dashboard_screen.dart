@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
+import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
@@ -126,11 +127,7 @@ class DashboardScreen extends ConsumerWidget {
     WidgetRef ref,
     DashboardController controller,
   ) {
-    return showMissedDayHistoryDialog(
-      context,
-      ref,
-      controller.refresh,
-    );
+    return showMissedDayHistoryDialog(context, ref, controller.refresh);
   }
 
   Future<void> _pickCustomRange(

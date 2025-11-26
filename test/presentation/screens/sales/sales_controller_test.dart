@@ -3,6 +3,8 @@ import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/use_cases/attachment/attachment_use_cases.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
 import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
+import 'package:venuebook/domain/entities/location.dart';
+import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/domain/repositories/sale_repository.dart';
@@ -25,6 +27,28 @@ void main() {
       transactionDate: transactionDate,
       createdAt: now,
       updatedAt: now,
+    );
+  }
+
+  Location buildLocation() {
+    final now = DateTime.now().toUtc();
+    return Location(
+      id: 'loc-1',
+      name: 'Main Hall',
+      description: null,
+      createdAt: now,
+      updatedAt: now,
+      isActive: true,
+      ownershipShares: [
+        OwnershipShare(
+          id: 'share-1',
+          locationId: 'loc-1',
+          ownerName: 'Owner 1',
+          sharePercentage: 100,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
     );
   }
 
@@ -51,10 +75,11 @@ void main() {
         attachmentStorage,
         attachmentValidator,
       ),
-      deleteAttachmentsForReferenceUseCase: DeleteAttachmentsForReferenceUseCase(
-        InMemoryAttachmentRepository(),
-        attachmentStorage,
-      ),
+      deleteAttachmentsForReferenceUseCase:
+          DeleteAttachmentsForReferenceUseCase(
+            InMemoryAttachmentRepository(),
+            attachmentStorage,
+          ),
     );
   }
 
@@ -91,6 +116,42 @@ void main() {
 
       expect(controller.state.sales.first.id, 'newer');
       expect(controller.state.sortDirection, SortDirection.descending);
+    });
+  });
+
+  group('SalesController pagination', () {
+    late InMemorySaleRepository saleRepository;
+    late InMemoryLocationRepository locationRepository;
+    late SalesController controller;
+
+    setUp(() async {
+      saleRepository = InMemorySaleRepository();
+      locationRepository = InMemoryLocationRepository();
+      await locationRepository.seed(buildLocation());
+      controller = buildController(
+        saleRepository: saleRepository,
+        locationRepository: locationRepository,
+      );
+      final now = DateTime.now().toUtc();
+      for (var i = 0; i < 60; i++) {
+        await saleRepository.seed(
+          buildSale(
+            id: 'sale-$i',
+            transactionDate: now.subtract(Duration(minutes: i)),
+          ),
+        );
+      }
+      await controller.refresh();
+    });
+
+    test('loadMore appends additional sales when available', () async {
+      expect(controller.state.sales.length, 50);
+      expect(controller.state.hasMore, isTrue);
+
+      await controller.loadMore();
+
+      expect(controller.state.sales.length, 60);
+      expect(controller.state.hasMore, isFalse);
     });
   });
 }

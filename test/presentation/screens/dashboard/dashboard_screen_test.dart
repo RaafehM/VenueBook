@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/application/providers/app_settings_providers.dart';
 import 'package:venuebook/application/providers/attachment_providers.dart';
+import 'package:venuebook/application/providers/dashboard_providers.dart';
 import 'package:venuebook/application/providers/expense_providers.dart';
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
@@ -22,6 +23,7 @@ import 'package:venuebook/domain/repositories/app_settings_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
+import '../../../support/fake_dashboard_report_repository.dart';
 import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
@@ -133,6 +135,14 @@ void main() {
           ),
           attachmentRepositoryProvider.overrideWithValue(attachmentRepository),
           attachmentStorageProvider.overrideWithValue(attachmentStorage),
+          dashboardReportRepositoryProvider.overrideWithValue(
+            FakeDashboardReportRepository(
+              saleRepository: saleRepository,
+              expenseRepository: expenseRepository,
+              locationRepository: locationRepository,
+              salesCategoryRepository: salesCategoryRepository,
+            ),
+          ),
         ],
         child: const MaterialApp(home: DashboardScreen()),
       ),
@@ -140,20 +150,22 @@ void main() {
 
     await tester.pump();
     await tester.pumpAndSettle();
-    
+
     // Wait for dashboard to finish loading
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DashboardScreen)),
     );
     await container.read(dashboardControllerProvider.notifier).ensureLoaded();
     await tester.pumpAndSettle();
-    
+
     // Check for errors first
-    final errorMessage = container.read(dashboardControllerProvider).errorMessage;
+    final errorMessage = container
+        .read(dashboardControllerProvider)
+        .errorMessage;
     if (errorMessage != null) {
       fail('Dashboard has error: $errorMessage');
     }
-    
+
     // Check if dashboard is still loading
     final isLoading = container.read(dashboardControllerProvider).isLoading;
     if (isLoading) {
@@ -162,22 +174,24 @@ void main() {
     }
 
     expect(find.text('Dashboard'), findsWidgets);
-    
+
     // Check for quick action buttons first (they're at the top)
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
-    
+
     // Verify summary data is loaded correctly
-    final dashboardSummary = container.read(dashboardControllerProvider).summary;
+    final dashboardSummary = container
+        .read(dashboardControllerProvider)
+        .summary;
     expect(dashboardSummary.totalSales, closeTo(5000, 0.001));
     expect(dashboardSummary.totalExpenses, closeTo(1500, 0.001));
     expect(dashboardSummary.totalWithdrawals, closeTo(500, 0.001));
-    
+
     // The summary grid should be rendered - verify by checking for Card widgets
     // The GridView might not be laid out properly in test environment,
     // but the cards should still exist in the widget tree
     expect(find.byType(Card), findsWidgets);
-    
+
     // Try to find "Total Sales" text - it might need scrolling
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
@@ -198,7 +212,9 @@ void main() {
     expect(container.read(dashboardControllerProvider).errorMessage, isNull);
     await container.read(dashboardControllerProvider.notifier).refresh();
     await tester.pumpAndSettle();
-    final refreshedSummary = container.read(dashboardControllerProvider).summary;
+    final refreshedSummary = container
+        .read(dashboardControllerProvider)
+        .summary;
     expect(refreshedSummary.totalSales, closeTo(5000, 0.001));
     expect(refreshedSummary.totalExpenses, closeTo(1500, 0.001));
     expect(refreshedSummary.totalWithdrawals, closeTo(500, 0.001));

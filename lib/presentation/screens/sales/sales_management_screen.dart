@@ -49,13 +49,15 @@ class SalesManagementScreen extends ConsumerWidget {
             child: SalesHistoryView(
               sales: state.sales,
               isLoading: state.isLoading,
+              isPaging: state.isPaging,
+              canLoadMore: state.hasMore,
               locationNameResolver: state.locationNameFor,
               onEdit: (sale) =>
                   _showEditDialog(context, controller, state, sale),
               onDelete: (sale) =>
                   _confirmDelete(context, controller, state, sale),
-              onManageAttachments: (sale) =>
-                  _showAttachments(context, sale),
+              onManageAttachments: (sale) => _showAttachments(context, sale),
+              onLoadMore: controller.loadMore,
             ),
           ),
         ],

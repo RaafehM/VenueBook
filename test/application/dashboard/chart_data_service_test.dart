@@ -2,15 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
-import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
-import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
-import 'package:venuebook/application/use_cases/sales_category/sales_category_use_cases.dart';
+import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/entities/sales_category.dart';
+import 'package:venuebook/domain/repositories/dashboard_report_repository.dart';
 
 import '../../support/in_memory_expense_repository.dart';
 import '../../support/in_memory_expense_type_repository.dart';
@@ -35,16 +34,22 @@ void main() {
       salesCategoryRepository = InMemorySalesCategoryRepository();
 
       service = ChartDataService(
-        getSalesByDateRangeUseCase: GetSalesByDateRangeUseCase(saleRepository),
-        getExpensesByDateRangeUseCase:
-            GetExpensesByDateRangeUseCase(expenseRepository),
+        dashboardReportRepository: _FakeDashboardReportRepository(
+          saleRepository: saleRepository,
+          expenseRepository: expenseRepository,
+          locationRepository: locationRepository,
+          salesCategoryRepository: salesCategoryRepository,
+        ),
         getExpenseBreakdownUseCase: GetExpenseBreakdownUseCase(
           expenseRepository,
           expenseTypeRepository,
         ),
-        getLocationsUseCase: GetLocationsUseCase(locationRepository),
-        getSalesCategoriesUseCase:
-            GetSalesCategoriesUseCase(salesCategoryRepository),
+        getTotalSalesForPeriodUseCase: GetTotalSalesForPeriodUseCase(
+          saleRepository,
+        ),
+        getTotalExpensesForPeriodUseCase: GetTotalExpensesForPeriodUseCase(
+          expenseRepository,
+        ),
       );
     });
 
@@ -81,12 +86,7 @@ void main() {
       );
 
       await expenseTypeRepository.seed(
-        ExpenseType(
-          id: 'rent',
-          name: 'Rent',
-          createdAt: base,
-          updatedAt: base,
-        ),
+        ExpenseType(id: 'rent', name: 'Rent', createdAt: base, updatedAt: base),
       );
       await expenseTypeRepository.seed(
         ExpenseType(
@@ -172,6 +172,59 @@ void main() {
         containsAll(<String>['Food', 'Catering', 'Uncategorized']),
       );
     });
+
+    test('returns cached data for repeated range requests', () async {
+      final base = DateTime.utc(2025, 3, 1);
+      await locationRepository.seed(_location('loc-1', 'Downtown', base));
+      await salesCategoryRepository.seed(
+        SalesCategory(
+          id: 'cat-food',
+          name: 'Food',
+          createdAt: base,
+          updatedAt: base,
+        ),
+      );
+      await expenseTypeRepository.seed(
+        ExpenseType(id: 'rent', name: 'Rent', createdAt: base, updatedAt: base),
+      );
+
+      await saleRepository.seed(
+        _sale(
+          id: 'sale-initial',
+          locationId: 'loc-1',
+          categoryId: 'cat-food',
+          amount: 100,
+          date: base,
+        ),
+      );
+      await expenseRepository.seed(
+        _expense(
+          id: 'expense-initial',
+          locationId: 'loc-1',
+          expenseTypeId: 'rent',
+          amount: 40,
+          date: base,
+        ),
+      );
+
+      final first = await service.load(start: base, end: base);
+      expect(first.isSuccess, isTrue);
+
+      await saleRepository.seed(
+        _sale(
+          id: 'sale-new',
+          locationId: 'loc-1',
+          categoryId: 'cat-food',
+          amount: 500,
+          date: base.add(const Duration(days: 1)),
+        ),
+      );
+
+      final second = await service.load(start: base, end: base);
+
+      expect(second.isSuccess, isTrue);
+      expect(identical(first.data, second.data), isTrue);
+    });
   });
 }
 
@@ -233,3 +286,169 @@ Expense _expense({
   );
 }
 
+class _FakeDashboardReportRepository implements DashboardReportRepository {
+  _FakeDashboardReportRepository({
+    required this.saleRepository,
+    required this.expenseRepository,
+    required this.locationRepository,
+    required this.salesCategoryRepository,
+  });
+
+  final InMemorySaleRepository saleRepository;
+  final InMemoryExpenseRepository expenseRepository;
+  final InMemoryLocationRepository locationRepository;
+  final InMemorySalesCategoryRepository salesCategoryRepository;
+
+  @override
+  Future<List<SalesExpenseTrendPoint>> fetchSalesExpenseTrend({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final normalizedStart = _startOfDay(start);
+    final normalizedEnd = _startOfDay(end);
+    final buckets = <DateTime, _TrendTotals>{};
+    var cursor = normalizedStart;
+    while (!cursor.isAfter(normalizedEnd)) {
+      buckets[cursor] = _TrendTotals();
+      cursor = cursor.add(const Duration(days: 1));
+    }
+
+    final sales = await saleRepository.fetchByDateRange(
+      start: normalizedStart,
+      end: normalizedEnd,
+    );
+    for (final sale in sales) {
+      final key = _startOfDay(sale.transactionDate);
+      final bucket = buckets[key] ??= _TrendTotals();
+      bucket.sales += sale.amount;
+    }
+
+    final expenses = await expenseRepository.fetchByDateRange(
+      start: normalizedStart,
+      end: normalizedEnd,
+    );
+    for (final expense in expenses) {
+      final key = _startOfDay(expense.transactionDate);
+      final bucket = buckets[key] ??= _TrendTotals();
+      bucket.expenses += expense.amount;
+    }
+
+    final entries = buckets.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return entries
+        .map(
+          (entry) => SalesExpenseTrendPoint(
+            date: entry.key,
+            totalSales: entry.value.sales,
+            totalExpenses: entry.value.expenses,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<LocationProfitChartEntry>> fetchLocationProfits({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final sales = await saleRepository.fetchByDateRange(start: start, end: end);
+    final expenses = await expenseRepository.fetchByDateRange(
+      start: start,
+      end: end,
+    );
+
+    final totals = <String, _LocationTotals>{};
+    for (final sale in sales) {
+      final bucket = totals.putIfAbsent(sale.locationId, _LocationTotals.new);
+      bucket.sales += sale.amount;
+    }
+    for (final expense in expenses) {
+      final bucket = totals.putIfAbsent(
+        expense.locationId,
+        _LocationTotals.new,
+      );
+      bucket.expenses += expense.amount;
+    }
+
+    if (totals.isEmpty) {
+      return const [];
+    }
+
+    final locations = await locationRepository.fetchLocations(
+      includeInactive: true,
+    );
+    final names = {for (final loc in locations) loc.id: loc.name};
+
+    final entries =
+        totals.entries
+            .map(
+              (entry) => LocationProfitChartEntry(
+                locationId: entry.key,
+                locationName: names[entry.key] ?? 'Unknown location',
+                totalSales: entry.value.sales,
+                totalExpenses: entry.value.expenses,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.netProfit.compareTo(a.netProfit));
+    return entries;
+  }
+
+  @override
+  Future<List<CategoryBreakdownSlice>> fetchSalesCategoryBreakdown({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final sales = await saleRepository.fetchByDateRange(start: start, end: end);
+    if (sales.isEmpty) {
+      return const [];
+    }
+
+    final totals = <String, double>{};
+    for (final sale in sales) {
+      final key = (sale.categoryId == null || sale.categoryId!.isEmpty)
+          ? 'uncategorized'
+          : sale.categoryId!;
+      totals.update(
+        key,
+        (value) => value + sale.amount,
+        ifAbsent: () => sale.amount,
+      );
+    }
+
+    final categories = await salesCategoryRepository.getAll(
+      includeInactive: true,
+    );
+    final names = {
+      for (final category in categories) category.id: category.name,
+    };
+
+    final slices =
+        totals.entries
+            .map(
+              (entry) => CategoryBreakdownSlice(
+                id: entry.key,
+                label: entry.key == 'uncategorized'
+                    ? 'Uncategorized'
+                    : names[entry.key] ?? 'Unknown category',
+                amount: entry.value,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.amount.compareTo(a.amount));
+    return slices;
+  }
+
+  DateTime _startOfDay(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
+}
+
+class _TrendTotals {
+  double sales = 0;
+  double expenses = 0;
+}
+
+class _LocationTotals {
+  double sales = 0;
+  double expenses = 0;
+}

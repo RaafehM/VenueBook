@@ -53,6 +53,8 @@ class ExpensesManagementScreen extends ConsumerWidget {
               expenses: state.expenses,
               groupByType: state.groupByType,
               isLoading: state.isLoading,
+              isPaging: state.isPaging,
+              canLoadMore: state.hasMore,
               locationNameResolver: state.locationNameFor,
               typeNameResolver: state.expenseTypeNameFor,
               onEdit: (expense) =>
@@ -61,6 +63,7 @@ class ExpensesManagementScreen extends ConsumerWidget {
                   _confirmDelete(context, controller, expense),
               onManageAttachments: (expense) =>
                   _showAttachments(context, expense),
+              onLoadMore: controller.loadMore,
             ),
           ),
         ],
@@ -133,7 +136,11 @@ class ExpensesManagementScreen extends ConsumerWidget {
   }
 
   Future<void> _showAttachments(BuildContext context, Expense expense) {
-    final dateText = expense.transactionDate.toLocal().toString().split(' ').first;
+    final dateText = expense.transactionDate
+        .toLocal()
+        .toString()
+        .split(' ')
+        .first;
     return AttachmentManagerSheet.show(
       context,
       referenceType: AttachmentReferenceType.expense,

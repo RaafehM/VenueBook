@@ -59,6 +59,8 @@ class SqliteSaleRepository implements SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
+    int? limit,
+    int? offset,
   }) async {
     final buffer = StringBuffer('transaction_date BETWEEN ? AND ?');
     final args = <Object>[_dateValue(start), _dateValue(end)];
@@ -75,6 +77,8 @@ class SqliteSaleRepository implements SaleRepository {
       where: buffer.toString(),
       whereArgs: args,
       orderBy: 'transaction_date DESC, created_at DESC',
+      limit: limit,
+      offset: offset,
     );
     return rows.map(_mapSale).toList(growable: false);
   }

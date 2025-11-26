@@ -1,12 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
+import 'package:venuebook/domain/repositories/dashboard_report_repository.dart';
+import 'package:venuebook/infrastructure/database/dashboard/sqlite_dashboard_report_repository.dart';
 
 import 'account_owner_providers.dart';
 import 'expense_providers.dart';
 import 'location_providers.dart';
 import 'sale_providers.dart';
 import 'sales_category_providers.dart';
+
+final dashboardReportRepositoryProvider = Provider<DashboardReportRepository>((
+  ref,
+) {
+  final database = ref.watch(databaseProvider);
+  return SqliteDashboardReportRepository(database);
+});
 
 final getTotalSalesForPeriodUseCaseProvider =
     Provider<GetTotalSalesForPeriodUseCase>((ref) {
@@ -56,12 +65,13 @@ final getRecentTransactionsUseCaseProvider =
 
 final chartDataServiceProvider = Provider<ChartDataService>((ref) {
   return ChartDataService(
-    getSalesByDateRangeUseCase: ref.watch(getSalesByDateRangeUseCaseProvider),
-    getExpensesByDateRangeUseCase: ref.watch(
-      getExpensesByDateRangeUseCaseProvider,
-    ),
+    dashboardReportRepository: ref.watch(dashboardReportRepositoryProvider),
     getExpenseBreakdownUseCase: ref.watch(getExpenseBreakdownUseCaseProvider),
-    getLocationsUseCase: ref.watch(getLocationsUseCaseProvider),
-    getSalesCategoriesUseCase: ref.watch(getSalesCategoriesUseCaseProvider),
+    getTotalSalesForPeriodUseCase: ref.watch(
+      getTotalSalesForPeriodUseCaseProvider,
+    ),
+    getTotalExpensesForPeriodUseCase: ref.watch(
+      getTotalExpensesForPeriodUseCaseProvider,
+    ),
   );
 });

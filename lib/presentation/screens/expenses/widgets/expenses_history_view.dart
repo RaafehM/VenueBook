@@ -3,62 +3,160 @@ import 'package:venuebook/domain/entities/expense.dart';
 
 typedef ExpenseCallback = void Function(Expense expense);
 
-class ExpensesHistoryView extends StatelessWidget {
+class ExpensesHistoryView extends StatefulWidget {
   const ExpensesHistoryView({
     super.key,
     required this.expenses,
     required this.isLoading,
+    required this.isPaging,
+    required this.canLoadMore,
     required this.onEdit,
     required this.onDelete,
     this.groupByType = false,
     this.locationNameResolver,
     this.typeNameResolver,
     this.onManageAttachments,
+    this.onLoadMore,
   });
 
   final List<Expense> expenses;
   final bool isLoading;
+  final bool isPaging;
+  final bool canLoadMore;
   final ExpenseCallback onEdit;
   final ExpenseCallback onDelete;
   final bool groupByType;
   final String? Function(String id)? locationNameResolver;
   final String? Function(String id)? typeNameResolver;
   final ExpenseCallback? onManageAttachments;
+  final Future<void> Function()? onLoadMore;
+
+  @override
+  State<ExpensesHistoryView> createState() => _ExpensesHistoryViewState();
+}
+
+class _ExpensesHistoryViewState extends State<ExpensesHistoryView> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController()..addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (widget.onLoadMore == null ||
+        !widget.canLoadMore ||
+        widget.isPaging ||
+        !_scrollController.hasClients) {
+      return;
+    }
+    const threshold = 200.0;
+    if (_scrollController.position.extentAfter < threshold) {
+      widget.onLoadMore!();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading && expenses.isEmpty) {
+    if (widget.isLoading && widget.expenses.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (expenses.isEmpty) {
+    if (widget.expenses.isEmpty) {
       return const _EmptyExpensesState();
     }
 
-    if (groupByType) {
-      return _GroupedExpensesList(
-        expenses: expenses,
-        onEdit: onEdit,
-        onDelete: onDelete,
-        locationNameResolver: locationNameResolver,
-        typeNameResolver: typeNameResolver,
+    if (widget.groupByType) {
+      final widgets = _buildGroupedWidgets(context);
+      final itemCount = widgets.length + (widget.isPaging ? 1 : 0);
+      return ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          if (index >= widgets.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return widgets[index];
+        },
       );
     }
 
+    final itemCount = widget.expenses.length + (widget.isPaging ? 1 : 0);
     return ListView.separated(
+      controller: _scrollController,
       padding: const EdgeInsets.all(16),
-      itemCount: expenses.length,
+      itemCount: itemCount,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
+        if (index >= widget.expenses.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
         return _ExpenseCard(
-          expense: expenses[index],
-          onEdit: onEdit,
-          onDelete: onDelete,
-          locationNameResolver: locationNameResolver,
-          typeNameResolver: typeNameResolver,
-          onManageAttachments: onManageAttachments,
+          expense: widget.expenses[index],
+          onEdit: widget.onEdit,
+          onDelete: widget.onDelete,
+          locationNameResolver: widget.locationNameResolver,
+          typeNameResolver: widget.typeNameResolver,
+          onManageAttachments: widget.onManageAttachments,
         );
       },
     );
+  }
+
+  List<Widget> _buildGroupedWidgets(BuildContext context) {
+    final groups = <String, List<Expense>>{};
+    for (final expense in widget.expenses) {
+      final typeName =
+          widget.typeNameResolver?.call(expense.expenseTypeId) ??
+          expense.expenseTypeId;
+      groups.putIfAbsent(typeName, () => []).add(expense);
+    }
+    final sortedKeys = groups.keys.toList()..sort();
+    final widgets = <Widget>[];
+    for (final typeName in sortedKeys) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Text(
+            typeName,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ),
+      );
+      widgets.addAll(
+        groups[typeName]!.map(
+          (expense) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ExpenseCard(
+              expense: expense,
+              onEdit: widget.onEdit,
+              onDelete: widget.onDelete,
+              locationNameResolver: widget.locationNameResolver,
+              typeNameResolver: widget.typeNameResolver,
+              onManageAttachments: widget.onManageAttachments,
+            ),
+          ),
+        ),
+      );
+      widgets.add(const SizedBox(height: 16));
+    }
+    return widgets;
   }
 }
 
@@ -138,71 +236,6 @@ class _ExpenseCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GroupedExpensesList extends StatelessWidget {
-  const _GroupedExpensesList({
-    required this.expenses,
-    required this.onEdit,
-    required this.onDelete,
-    this.locationNameResolver,
-    this.typeNameResolver,
-  });
-
-  final List<Expense> expenses;
-  final ExpenseCallback onEdit;
-  final ExpenseCallback onDelete;
-  final String? Function(String id)? locationNameResolver;
-  final String? Function(String id)? typeNameResolver;
-
-  @override
-  Widget build(BuildContext context) {
-    final groups = <String, List<Expense>>{};
-    for (final expense in expenses) {
-      final typeName =
-          typeNameResolver?.call(expense.expenseTypeId) ??
-          expense.expenseTypeId;
-      groups.putIfAbsent(typeName, () => []).add(expense);
-    }
-
-    final sortedKeys = groups.keys.toList()..sort();
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: sortedKeys.length,
-      itemBuilder: (context, index) {
-        final typeName = sortedKeys[index];
-        final groupExpenses = groups[typeName]!;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              child: Text(
-                typeName,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
-            ...groupExpenses.map(
-              (expense) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _ExpenseCard(
-                  expense: expense,
-                  onEdit: onEdit,
-                  onDelete: onDelete,
-                  locationNameResolver: locationNameResolver,
-                  typeNameResolver: typeNameResolver,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-        );
-      },
     );
   }
 }

@@ -55,6 +55,7 @@ void main() {
     expect(await _tableExists(db, 'backups'), isTrue);
     expect(await _tableExists(db, 'attachments'), isTrue);
 
+    expect(await _indexExists(db, 'idx_ownership_shares_location'), isTrue);
     expect(await _indexExists(db, 'idx_sales_location_date'), isTrue);
     expect(await _indexExists(db, 'idx_sales_date'), isTrue);
     expect(await _indexExists(db, 'idx_expenses_location_date'), isTrue);
@@ -63,7 +64,9 @@ void main() {
     expect(await _indexExists(db, 'idx_account_owners_name'), isTrue);
     expect(await _indexExists(db, 'idx_owner_withdrawals_date'), isTrue);
     expect(await _indexExists(db, 'idx_owner_withdrawals_owner'), isTrue);
+    expect(await _indexExists(db, 'idx_owner_withdrawals_owner_date'), isTrue);
     expect(await _indexExists(db, 'idx_attachments_reference'), isTrue);
+    expect(await _indexExists(db, 'idx_attachments_reference_id'), isTrue);
   });
 
   test('upgrades version 3 database with missing tables', () async {
@@ -88,6 +91,18 @@ void main() {
     expect(await _tableExists(upgradedDb, 'backups'), isTrue);
     expect(await _tableExists(upgradedDb, 'attachments'), isTrue);
     expect(await _indexExists(upgradedDb, 'idx_attachments_reference'), isTrue);
+    expect(
+      await _indexExists(upgradedDb, 'idx_ownership_shares_location'),
+      isTrue,
+    );
+    expect(
+      await _indexExists(upgradedDb, 'idx_owner_withdrawals_owner_date'),
+      isTrue,
+    );
+    expect(
+      await _indexExists(upgradedDb, 'idx_attachments_reference_id'),
+      isTrue,
+    );
   });
 }
 

@@ -15,6 +15,8 @@ abstract class ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   });
 
   Future<List<Expense>> fetchByLocation(

@@ -142,6 +142,8 @@ class GetExpensesByDateRangeUseCase {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   }) async {
     if (start.isAfter(end)) {
       return UseCaseResult.failure('Start date must be before end date.');
@@ -151,6 +153,8 @@ class GetExpensesByDateRangeUseCase {
       end: end,
       locationId: locationId,
       expenseTypeId: expenseTypeId,
+      limit: limit,
+      offset: offset,
     );
     return UseCaseResult.success(expenses);
   }

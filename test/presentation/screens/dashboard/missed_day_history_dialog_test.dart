@@ -14,8 +14,9 @@ import 'package:venuebook/domain/repositories/sale_repository.dart';
 import 'package:venuebook/presentation/screens/dashboard/widgets/missed_day_history_dialog.dart';
 
 void main() {
-  testWidgets('history dialog renders entries and restores them',
-      (tester) async {
+  testWidgets('history dialog renders entries and restores them', (
+    tester,
+  ) async {
     final controller = _FakeHistoryController();
     var refreshed = false;
 
@@ -32,13 +33,10 @@ void main() {
               child: Consumer(
                 builder: (context, ref, _) {
                   return FilledButton(
-                    onPressed: () => showMissedDayHistoryDialog(
-                      context,
-                      ref,
-                      () async {
-                        refreshed = true;
-                      },
-                    ),
+                    onPressed: () =>
+                        showMissedDayHistoryDialog(context, ref, () async {
+                          refreshed = true;
+                        }),
                     child: const Text('Open history'),
                   );
                 },
@@ -66,15 +64,15 @@ void main() {
 
 class _FakeHistoryController extends MissedDayNotificationHistoryController {
   _FakeHistoryController()
-      : restoredIds = <String>[],
-        super(
-          repository: _NotificationRepositoryStub(),
-          detectionService: _DetectionServiceStub(),
-          initialRange: DateTimeRange(
-            start: DateTime.utc(2023, 1, 1),
-            end: DateTime.utc(2023, 1, 7),
-          ),
-        ) {
+    : restoredIds = <String>[],
+      super(
+        repository: _NotificationRepositoryStub(),
+        detectionService: _DetectionServiceStub(),
+        initialRange: DateTimeRange(
+          start: DateTime.utc(2023, 1, 1),
+          end: DateTime.utc(2023, 1, 7),
+        ),
+      ) {
     state = MissedDayNotificationHistoryState(
       range: state.range,
       notifications: [
@@ -96,10 +94,7 @@ class _FakeHistoryController extends MissedDayNotificationHistoryController {
 
   @override
   Future<void> load({DateTimeRange? range}) async {
-    state = state.copyWith(
-      range: range ?? state.range,
-      isLoading: false,
-    );
+    state = state.copyWith(range: range ?? state.range, isLoading: false);
   }
 
   @override
@@ -120,11 +115,11 @@ class _FakeHistoryController extends MissedDayNotificationHistoryController {
 
 class _DetectionServiceStub extends MissedDayDetectionService {
   _DetectionServiceStub()
-      : super(
-          saleRepository: _SaleRepositoryStub(),
-          expenseRepository: _ExpenseRepositoryStub(),
-          notificationRepository: _NotificationRepositoryStub(),
-        );
+    : super(
+        saleRepository: _SaleRepositoryStub(),
+        expenseRepository: _ExpenseRepositoryStub(),
+        notificationRepository: _NotificationRepositoryStub(),
+      );
 }
 
 class _NotificationRepositoryStub implements MissedDayNotificationRepository {
@@ -190,13 +185,16 @@ class _SaleRepositoryStub implements SaleRepository {
     required DateTime end,
     String? locationId,
     String? categoryId,
-  }) async =>
-      [];
+    int? limit,
+    int? offset,
+  }) async => [];
 
   @override
-  Future<List<Sale>> fetchByLocation(String locationId,
-          {DateTime? start, DateTime? end}) =>
-      throw UnimplementedError();
+  Future<List<Sale>> fetchByLocation(
+    String locationId, {
+    DateTime? start,
+    DateTime? end,
+  }) => throw UnimplementedError();
 
   @override
   Future<List<Sale>> fetchRecent({int limit = 20}) =>
@@ -213,8 +211,7 @@ class _SaleRepositoryStub implements SaleRepository {
     required DateTime start,
     required DateTime end,
     String? locationId,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }
 
 class _ExpenseRepositoryStub implements ExpenseRepository {
@@ -230,24 +227,23 @@ class _ExpenseRepositoryStub implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
-  }) async =>
-      [];
+    int? limit,
+    int? offset,
+  }) async => [];
 
   @override
   Future<List<Expense>> fetchByLocation(
     String locationId, {
     DateTime? start,
     DateTime? end,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<List<Expense>> fetchByType(
     String expenseTypeId, {
     DateTime? start,
     DateTime? end,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<List<Expense>> fetchRecent({int limit = 20}) =>
@@ -265,7 +261,5 @@ class _ExpenseRepositoryStub implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }
-

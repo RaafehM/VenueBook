@@ -25,17 +25,27 @@ class InMemoryExpenseRepository implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+    int? limit,
+    int? offset,
   }) async {
-    return _expenses.values
-        .where(
-          (expense) =>
-              !expense.transactionDate.isBefore(start) &&
-              !expense.transactionDate.isAfter(end) &&
-              (locationId == null || expense.locationId == locationId) &&
-              (expenseTypeId == null || expense.expenseTypeId == expenseTypeId),
-        )
-        .toList()
-      ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    final filtered =
+        _expenses.values
+            .where(
+              (expense) =>
+                  !expense.transactionDate.isBefore(start) &&
+                  !expense.transactionDate.isAfter(end) &&
+                  (locationId == null || expense.locationId == locationId) &&
+                  (expenseTypeId == null ||
+                      expense.expenseTypeId == expenseTypeId),
+            )
+            .toList()
+          ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    final effectiveOffset = offset ?? 0;
+    final effectiveLimit = limit ?? filtered.length;
+    return filtered
+        .skip(effectiveOffset)
+        .take(effectiveLimit)
+        .toList(growable: false);
   }
 
   @override
