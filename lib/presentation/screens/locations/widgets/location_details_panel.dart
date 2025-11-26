@@ -1,4 +1,3 @@
-import 'package:characters/characters.dart';
 import 'package:flutter/material.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';

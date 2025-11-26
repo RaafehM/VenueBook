@@ -198,7 +198,7 @@ class _SalesFilters extends StatelessWidget {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                value: state.locationId,
+                initialValue: state.locationId,
                 decoration: const InputDecoration(labelText: 'Location'),
                 isExpanded: true,
                 items: [

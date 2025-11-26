@@ -115,7 +115,7 @@ class OwnerShareStackedBarChart extends StatelessWidget {
                 touchTooltipData: BarTouchTooltipData(
                   tooltipRoundedRadius: 6,
                   tooltipPadding: const EdgeInsets.all(12),
-                  tooltipBgColor: theme.colorScheme.surfaceVariant,
+                  tooltipBgColor: theme.colorScheme.surfaceContainerHighest,
                   getTooltipItem: (group, groupIndex, rod, rodIndex) {
                     if (groupIndex < 0 || groupIndex >= entries.length) {
                       return null;

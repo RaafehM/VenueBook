@@ -18,7 +18,7 @@ class MissedDayNotification {
     _validateId(id);
     _validateDate(this.missedDate);
     _validateFlags(missingSales, missingExpenses);
-    _validateDismissState(this.isDismissed, this.dismissedAt);
+    _validateDismissState(isDismissed, this.dismissedAt);
   }
 
   final String id;

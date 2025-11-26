@@ -211,7 +211,7 @@ class _ExpensesFilters extends StatelessWidget {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                value: state.locationId,
+                initialValue: state.locationId,
                 decoration: const InputDecoration(labelText: 'Location'),
                 isExpanded: true,
                 items: [
@@ -230,7 +230,7 @@ class _ExpensesFilters extends StatelessWidget {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                value: state.expenseTypeId,
+                initialValue: state.expenseTypeId,
                 decoration: const InputDecoration(labelText: 'Expense type'),
                 isExpanded: true,
                 items: [

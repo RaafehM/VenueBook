@@ -81,7 +81,7 @@ class _BreakdownFilters extends StatelessWidget {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                value: state.locationId,
+                initialValue: state.locationId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Location'),
                 items: [
@@ -102,7 +102,7 @@ class _BreakdownFilters extends StatelessWidget {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                value: state.expenseTypeId,
+                initialValue: state.expenseTypeId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Expense type'),
                 items: [

@@ -73,7 +73,7 @@ class _OwnerWithdrawalFormDialogState
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _selectedOwnerId.isEmpty ? null : _selectedOwnerId,
+                  initialValue: _selectedOwnerId.isEmpty ? null : _selectedOwnerId,
                   decoration: const InputDecoration(labelText: 'Account owner'),
                   items: widget.ownerNames.entries
                       .map(

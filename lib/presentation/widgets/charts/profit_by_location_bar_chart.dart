@@ -113,7 +113,7 @@ class ProfitByLocationBarChart extends StatelessWidget {
               }
             },
             touchTooltipData: BarTouchTooltipData(
-              tooltipBgColor: theme.colorScheme.surfaceVariant,
+              tooltipBgColor: theme.colorScheme.surfaceContainerHighest,
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final entry = entries[groupIndex];
                 final value = entry.netProfit;

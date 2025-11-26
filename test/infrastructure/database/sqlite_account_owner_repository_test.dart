@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
 import 'package:venuebook/infrastructure/database/sqlite_account_owner_repository.dart';

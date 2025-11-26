@@ -65,9 +65,9 @@ class GoogleDriveRemoteDataSource implements DriveRemoteDataSource {
       );
     }
 
-    final prompt = (String consentUrl) async {
+    Future<void> prompt(String consentUrl) async {
       await _launchUrl(Uri.parse(consentUrl));
-    };
+    }
     final client = await clientViaUserConsent(
       id,
       _scopes,

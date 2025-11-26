@@ -90,7 +90,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _selectedLocationId.isEmpty
+                  initialValue: _selectedLocationId.isEmpty
                       ? null
                       : _selectedLocationId,
                   decoration: const InputDecoration(labelText: 'Location'),
@@ -131,7 +131,7 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
                 if (widget.categoryNames.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _selectedCategoryId,
+                    initialValue: _selectedCategoryId,
                     decoration: const InputDecoration(
                       labelText: 'Category (optional)',
                     ),

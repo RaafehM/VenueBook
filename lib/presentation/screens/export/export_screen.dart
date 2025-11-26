@@ -286,7 +286,7 @@ class _LocationSelector extends StatelessWidget {
         SizedBox(
           width: 300,
           child: DropdownButtonFormField<String?>(
-            value: selectedLocationId,
+            initialValue: selectedLocationId,
             decoration: const InputDecoration(
               labelText: 'Filter by location',
               hintText: 'All locations',

@@ -16,7 +16,7 @@ import '../../../support/in_memory_sale_repository.dart';
 import '../../../support/in_memory_sales_category_repository.dart';
 
 void main() {
-  Sale _buildSale({required String id, required DateTime transactionDate}) {
+  Sale buildSale({required String id, required DateTime transactionDate}) {
     final now = DateTime.now().toUtc();
     return Sale(
       id: id,
@@ -28,7 +28,7 @@ void main() {
     );
   }
 
-  SalesController _buildController({
+  SalesController buildController({
     required SaleRepository saleRepository,
     required LocationRepository locationRepository,
   }) {
@@ -66,14 +66,14 @@ void main() {
     setUp(() {
       saleRepository = InMemorySaleRepository();
       locationRepository = InMemoryLocationRepository();
-      controller = _buildController(
+      controller = buildController(
         saleRepository: saleRepository,
         locationRepository: locationRepository,
       );
       controller.state = controller.state.copyWith(
         sales: [
-          _buildSale(id: 'newer', transactionDate: DateTime.utc(2025, 11, 24)),
-          _buildSale(id: 'older', transactionDate: DateTime.utc(2025, 11, 22)),
+          buildSale(id: 'newer', transactionDate: DateTime.utc(2025, 11, 24)),
+          buildSale(id: 'older', transactionDate: DateTime.utc(2025, 11, 22)),
         ],
       );
     });

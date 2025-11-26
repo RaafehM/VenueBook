@@ -93,7 +93,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _selectedLocationId.isEmpty
+                  initialValue: _selectedLocationId.isEmpty
                       ? null
                       : _selectedLocationId,
                   decoration: const InputDecoration(labelText: 'Location'),
@@ -118,7 +118,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _selectedExpenseTypeId.isEmpty
+                  initialValue: _selectedExpenseTypeId.isEmpty
                       ? null
                       : _selectedExpenseTypeId,
                   decoration: const InputDecoration(labelText: 'Expense type'),
