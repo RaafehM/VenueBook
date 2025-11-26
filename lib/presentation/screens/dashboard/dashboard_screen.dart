@@ -10,6 +10,7 @@ import 'package:venuebook/presentation/screens/expenses/expenses_management_scre
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
+import 'package:venuebook/presentation/screens/dashboard/widgets/missed_day_history_dialog.dart';
 import 'package:venuebook/presentation/widgets/charts/category_breakdown_pie_chart.dart';
 import 'package:venuebook/presentation/widgets/charts/profit_by_location_bar_chart.dart';
 import 'package:venuebook/presentation/widgets/charts/sales_expense_line_chart.dart';
@@ -60,6 +61,8 @@ class DashboardScreen extends ConsumerWidget {
                 notifications: state.missedDayNotifications,
                 onDismissNotification: controller.dismissNotification,
                 onDismissAll: controller.dismissAllNotifications,
+                onViewHistory: () =>
+                    _openNotificationHistory(context, ref, controller),
                 onOpenNotification: (notification) =>
                     _handleNotificationTap(context, notification),
               ),
@@ -110,6 +113,18 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openNotificationHistory(
+    BuildContext context,
+    WidgetRef ref,
+    DashboardController controller,
+  ) {
+    return showMissedDayHistoryDialog(
+      context,
+      ref,
+      controller.refresh,
     );
   }
 
@@ -281,12 +296,14 @@ class _MissedDayNotificationPanel extends StatelessWidget {
     required this.notifications,
     required this.onDismissNotification,
     required this.onDismissAll,
+    required this.onViewHistory,
     required this.onOpenNotification,
   });
 
   final List<MissedDayNotification> notifications;
   final ValueChanged<String> onDismissNotification;
   final VoidCallback onDismissAll;
+  final VoidCallback onViewHistory;
   final ValueChanged<MissedDayNotification> onOpenNotification;
 
   @override
@@ -304,6 +321,10 @@ class _MissedDayNotificationPanel extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(summary, style: theme.textTheme.titleMedium),
+                ),
+                TextButton(
+                  onPressed: onViewHistory,
+                  child: const Text('VIEW HISTORY'),
                 ),
                 TextButton(
                   onPressed: onDismissAll,
@@ -365,6 +386,34 @@ class _MissedDayNotificationRow extends StatelessWidget {
                   Text(
                     _missingDescription(notification),
                     style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (notification.missingSales)
+                        const Chip(
+                          avatar: const Icon(Icons.trending_up, size: 16),
+                          label: Text('Sales missing'),
+                        ),
+                      if (notification.missingExpenses)
+                        const Chip(
+                          avatar: const Icon(Icons.money_off, size: 16),
+                          label: Text('Expenses missing'),
+                        ),
+                      Chip(
+                        avatar: Icon(
+                          notification.isDismissed
+                              ? Icons.done
+                              : Icons.warning_amber,
+                          size: 16,
+                        ),
+                        label: Text(
+                          notification.isDismissed ? 'Dismissed' : 'Active',
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

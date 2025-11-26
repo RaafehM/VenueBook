@@ -516,6 +516,13 @@ class _MissedDaySettingsCard extends StatelessWidget {
                 onChanged: (days) =>
                     _runAction(context, controller.setLookbackDays(days)),
               ),
+              const SizedBox(height: 16),
+              _HistoryRangeControl(
+                settings: settings,
+                disabled: controlsDisabled || !settings.isEnabled,
+                onChanged: (days) =>
+                    _runAction(context, controller.setHistoryRangeDays(days)),
+              ),
               const Divider(height: 32),
               _EntryTypeToggles(
                 settings: settings,
@@ -633,6 +640,52 @@ class _LookbackControl extends StatelessWidget {
           max: MissedDayNotificationSettings.maxLookbackDays.toDouble(),
           divisions: divisions,
           value: settings.lookbackDays.toDouble(),
+          onChanged: disabled ? null : (value) => onChanged(value.round()),
+        ),
+      ],
+    );
+  }
+}
+
+class _HistoryRangeControl extends StatelessWidget {
+  const _HistoryRangeControl({
+    required this.settings,
+    required this.disabled,
+    required this.onChanged,
+  });
+
+  final MissedDayNotificationSettings settings;
+  final bool disabled;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final divisions =
+        MissedDayNotificationSettings.maxLookbackDays -
+        MissedDayNotificationSettings.minLookbackDays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'History retention window',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text('${settings.historyRangeDays} day(s)'),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Controls how long dismissed notifications stay available in history.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        Slider(
+          min: MissedDayNotificationSettings.minLookbackDays.toDouble(),
+          max: MissedDayNotificationSettings.maxLookbackDays.toDouble(),
+          divisions: divisions,
+          value: settings.historyRangeDays.toDouble(),
           onChanged: disabled ? null : (value) => onChanged(value.round()),
         ),
       ],

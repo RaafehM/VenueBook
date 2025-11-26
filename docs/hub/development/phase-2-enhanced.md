@@ -143,19 +143,19 @@ Phase 2 focuses on enhancing the MVP with advanced features, visual analytics, a
   - [x] Test file format correctness
 
 ### 8. Enhanced Missed Day Notification Features
-- [ ] Add notification history
-  - [ ] Store dismissed notifications
-  - [ ] Re-enable dismissed notifications
-- [ ] Add custom date range configuration
-  - [ ] User can set custom range (1-90 days)
-  - [ ] Per-user preference
-- [ ] Enhance notification display
-  - [ ] Notification history view
-  - [ ] Filter by date range
-  - [ ] Show notification details
-- [ ] Write tests
-  - [ ] Unit tests for notification history
-  - [ ] Widget tests
+- [x] Add notification history
+  - [x] Store dismissed notifications
+  - [x] Re-enable dismissed notifications
+- [x] Add custom date range configuration
+  - [x] User can set custom range (1-90 days)
+  - [x] Per-user preference
+- [x] Enhance notification display
+  - [x] Notification history view
+  - [x] Filter by date range
+  - [x] Show notification details
+- [x] Write tests
+  - [x] Unit tests for notification history
+  - [x] Widget tests
 
 ### 9. Mobile App Builds (Android and iOS) - If Codebase Allows
 - [ ] Evaluate codebase compatibility

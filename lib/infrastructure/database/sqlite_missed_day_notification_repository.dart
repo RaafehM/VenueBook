@@ -41,10 +41,39 @@ class SqliteMissedDayNotificationRepository
   }
 
   @override
+  Future<void> restore(String id) async {
+    await _database.update(
+      _notificationsTable,
+      {'is_dismissed': 0, 'dismissed_at': null},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
   Future<List<MissedDayNotification>> fetchActive() async {
     final rows = await _database.query(
       _notificationsTable,
       where: 'is_dismissed = 0',
+      orderBy: 'missed_date DESC',
+    );
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  @override
+  Future<List<MissedDayNotification>> fetchHistory({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final normalizedStart = _startOfDay(start);
+    final normalizedEnd = _startOfDay(end);
+    final rows = await _database.query(
+      _notificationsTable,
+      where: 'missed_date >= ? AND missed_date <= ?',
+      whereArgs: [
+        _dateValue(normalizedStart),
+        _dateValue(normalizedEnd),
+      ],
       orderBy: 'missed_date DESC',
     );
     return rows.map(_mapRow).toList(growable: false);
@@ -112,6 +141,9 @@ class SqliteMissedDayNotificationRepository
     final normalized = DateTime.utc(value.year, value.month, value.day);
     return normalized.toIso8601String();
   }
+
+  DateTime _startOfDay(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
 
   bool _readBool(Object? value) {
     if (value is bool) {

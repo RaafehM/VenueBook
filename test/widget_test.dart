@@ -32,6 +32,14 @@ import 'support/in_memory_missed_day_notification_repository.dart';
 
 void main() {
   testWidgets('renders dashboard shell with quick actions', (tester) async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.window.physicalSizeTestValue = const Size(1600, 1000);
+    binding.window.devicePixelRatioTestValue = 1.0;
+    addTearDown(() {
+      binding.window.clearPhysicalSizeTestValue();
+      binding.window.clearDevicePixelRatioTestValue();
+    });
+
     final repository = InMemoryLocationRepository();
     final saleRepository = InMemorySaleRepository();
     final expenseRepository = InMemoryExpenseRepository();

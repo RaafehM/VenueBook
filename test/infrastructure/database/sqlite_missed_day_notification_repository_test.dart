@@ -80,17 +80,56 @@ void main() {
     final all = await repository.fetchAll();
     expect(all, isEmpty);
   });
+
+  test('fetchHistory returns notifications within range', () async {
+    final start = DateTime.utc(2024, 11, 1);
+    final end = DateTime.utc(2024, 11, 30);
+    await repository.upsert(
+      _notification(id: 'n1', missedDate: DateTime.utc(2024, 11, 5)),
+    );
+    await repository.upsert(
+      _notification(
+        id: 'n2',
+        missedDate: DateTime.utc(2024, 11, 20),
+        isDismissed: true,
+      ),
+    );
+    await repository.upsert(
+      _notification(id: 'n3', missedDate: DateTime.utc(2024, 12, 1)),
+    );
+
+    final history = await repository.fetchHistory(start: start, end: end);
+    expect(history.map((n) => n.id), ['n2', 'n1']);
+  });
+
+  test('restore reactivates dismissed notifications', () async {
+    await repository.upsert(
+      _notification(
+        id: 'n1',
+        missedDate: DateTime.utc(2025, 11, 10),
+        isDismissed: true,
+      ),
+    );
+
+    await repository.restore('n1');
+    final active = await repository.fetchActive();
+    expect(active.single.id, 'n1');
+    expect(active.single.isDismissed, isFalse);
+  });
 }
 
 MissedDayNotification _notification({
   required String id,
   required DateTime missedDate,
+  bool isDismissed = false,
 }) {
   return MissedDayNotification(
     id: id,
     missedDate: missedDate,
     missingSales: true,
     missingExpenses: false,
+    isDismissed: isDismissed,
+    dismissedAt: isDismissed ? DateTime.utc(2025, 11, 21) : null,
     createdAt: DateTime.utc(2025, 11, 19),
   );
 }
