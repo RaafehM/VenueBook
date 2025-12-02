@@ -16,6 +16,7 @@ import 'package:venuebook/presentation/widgets/charts/category_breakdown_pie_cha
 import 'package:venuebook/presentation/widgets/charts/profit_by_location_bar_chart.dart';
 import 'package:venuebook/presentation/widgets/charts/sales_expense_line_chart.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
+import 'package:venuebook/presentation/screens/dashboard/widgets/notification_widgets.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -68,9 +69,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               : null,
           title: const Text('Dashboard'),
           actions: [
-            _NotificationInboxButton(
+            NotificationInboxButton(
               hasUnread: hasUnreadNotifications,
-              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+              onPressed: () =>
+                  _openNotificationHistory(context, ref, controller),
             ),
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -86,15 +88,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ),
         endDrawerEnableOpenDragGesture: false,
-        endDrawer: _NotificationDrawer(
-          notifications: notifications,
-          onDismissNotification: controller.dismissNotification,
-          onDismissAll: controller.dismissAllNotifications,
-          onViewHistory: () =>
-              _openNotificationHistory(context, ref, controller),
-          onOpenNotification: (notification) =>
-              _handleNotificationTap(context, notification),
-        ),
         floatingActionButton: isMobile
           ? FloatingActionButton(
               onPressed: () => _showQuickAddBottomSheet(
@@ -140,11 +133,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                     if (notifications.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      _NotificationInboxPrompt(
+                      NotificationInboxPrompt(
                         totalCount: notifications.length,
                         unreadCount: unreadNotificationCount,
                         onOpenInbox: () =>
-                            _scaffoldKey.currentState?.openEndDrawer(),
+                            _openNotificationHistory(context, ref, controller),
                       ),
                     ],
                     if (!isMobile) ...[
@@ -195,11 +188,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         child: LinearProgressIndicator(),
                       ),
                     if (notifications.isNotEmpty) ...[
-                      _NotificationInboxPrompt(
+                      NotificationInboxPrompt(
                         totalCount: notifications.length,
                         unreadCount: unreadNotificationCount,
                         onOpenInbox: () =>
-                            _scaffoldKey.currentState?.openEndDrawer(),
+                            _openNotificationHistory(context, ref, controller),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -430,336 +423,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _MissedDayNotificationPanel extends StatelessWidget {
-  const _MissedDayNotificationPanel({
-    required this.notifications,
-    required this.onDismissNotification,
-    required this.onDismissAll,
-    required this.onViewHistory,
-    required this.onOpenNotification,
-  });
 
-  final List<MissedDayNotification> notifications;
-  final ValueChanged<String> onDismissNotification;
-  final VoidCallback onDismissAll;
-  final VoidCallback onViewHistory;
-  final ValueChanged<MissedDayNotification> onOpenNotification;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final summary = _summaryLabel();
-    return Card(
-      color: theme.colorScheme.secondaryContainer.withOpacity(0.6),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(summary, style: theme.textTheme.titleMedium),
-                ),
-                TextButton(
-                  onPressed: onViewHistory,
-                  child: const Text('VIEW HISTORY'),
-                ),
-                TextButton(
-                  onPressed: onDismissAll,
-                  child: const Text('DISMISS ALL'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ...notifications.map(
-              (notification) => _MissedDayNotificationRow(
-                notification: notification,
-                onDismiss: onDismissNotification,
-                onTap: onOpenNotification,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _summaryLabel() {
-    final count = notifications.length;
-    final noun = count == 1 ? 'day' : 'days';
-    return 'You missed entries for $count $noun.';
-  }
-}
-
-class _NotificationInboxPrompt extends StatelessWidget {
-  const _NotificationInboxPrompt({
-    required this.totalCount,
-    required this.unreadCount,
-    required this.onOpenInbox,
-  });
-
-  final int totalCount;
-  final int unreadCount;
-  final VoidCallback onOpenInbox;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = unreadCount > 0
-        ? '$unreadCount new reminder${unreadCount == 1 ? '' : 's'}'
-        : '$totalCount reminder${totalCount == 1 ? '' : 's'} awaiting review';
-    return Card(
-      child: ListTile(
-        leading: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Icon(Icons.notifications_outlined),
-            if (unreadCount > 0)
-              Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.error,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        title: const Text('Missed entry reminders'),
-        subtitle: Text(label),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-        onTap: onOpenInbox,
-      ),
-    );
-  }
-}
-
-class _NotificationDrawer extends StatelessWidget {
-  const _NotificationDrawer({
-    required this.notifications,
-    required this.onDismissNotification,
-    required this.onDismissAll,
-    required this.onViewHistory,
-    required this.onOpenNotification,
-  });
-
-  final List<MissedDayNotification> notifications;
-  final ValueChanged<String> onDismissNotification;
-  final VoidCallback onDismissAll;
-  final VoidCallback onViewHistory;
-  final ValueChanged<MissedDayNotification> onOpenNotification;
-
-  @override
-  Widget build(BuildContext context) {
-    return Drawer(
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: ListTile(
-                leading: const Icon(Icons.notifications_outlined),
-                title: const Text('Notification Inbox'),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: notifications.isEmpty
-                  ? _NotificationEmptyState(onViewHistory: onViewHistory)
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: _MissedDayNotificationPanel(
-                        notifications: notifications,
-                        onDismissNotification: onDismissNotification,
-                        onDismissAll: onDismissAll,
-                        onViewHistory: onViewHistory,
-                        onOpenNotification: onOpenNotification,
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationEmptyState extends StatelessWidget {
-  const _NotificationEmptyState({required this.onViewHistory});
-
-  final VoidCallback onViewHistory;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.inbox_outlined, size: 48),
-            const SizedBox(height: 12),
-            const Text('You are all caught up!'),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: onViewHistory,
-              child: const Text('VIEW HISTORY'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationInboxButton extends StatelessWidget {
-  const _NotificationInboxButton({
-    required this.hasUnread,
-    required this.onPressed,
-  });
-
-  final bool hasUnread;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Notification inbox',
-      onPressed: onPressed,
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_outlined),
-          if (hasUnread)
-            Positioned(
-              right: 2,
-              top: 4,
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.error,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MissedDayNotificationRow extends StatefulWidget {
-  const _MissedDayNotificationRow({
-    required this.notification,
-    required this.onDismiss,
-    required this.onTap,
-  });
-
-  final MissedDayNotification notification;
-  final ValueChanged<String> onDismiss;
-  final ValueChanged<MissedDayNotification> onTap;
-
-  @override
-  State<_MissedDayNotificationRow> createState() =>
-      _MissedDayNotificationRowState();
-}
-
-class _MissedDayNotificationRowState extends State<_MissedDayNotificationRow> {
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ExpansionTile(
-        initiallyExpanded: false,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        leading: Icon(
-          widget.notification.isDismissed
-              ? Icons.done
-              : Icons.warning_amber,
-          color: widget.notification.isDismissed
-              ? theme.colorScheme.primary
-              : theme.colorScheme.error,
-        ),
-        title: Text(
-          _formatNotificationDate(widget.notification.missedDate),
-          style: theme.textTheme.titleSmall,
-        ),
-        subtitle: Text(
-          _missingDescription(widget.notification),
-          style: theme.textTheme.bodySmall,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton(
-              onPressed: () => widget.onDismiss(widget.notification.id),
-              child: const Text('DISMISS'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.open_in_new),
-              tooltip: 'View details',
-              onPressed: () => widget.onTap(widget.notification),
-            ),
-          ],
-        ),
-        onExpansionChanged: (_) {},
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              if (widget.notification.missingSales)
-                const Chip(
-                  avatar: Icon(Icons.trending_up, size: 16),
-                  label: Text('Sales missing'),
-                ),
-              if (widget.notification.missingExpenses)
-                const Chip(
-                  avatar: Icon(Icons.money_off, size: 16),
-                  label: Text('Expenses missing'),
-                ),
-              Chip(
-                avatar: Icon(
-                  widget.notification.isDismissed
-                      ? Icons.done
-                      : Icons.warning_amber,
-                  size: 16,
-                ),
-                label: Text(
-                  widget.notification.isDismissed ? 'Dismissed' : 'Active',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _missingDescription(MissedDayNotification notification) {
-    if (notification.missingBoth) {
-      return 'Sales and expenses are missing';
-    }
-    if (notification.missingSales) {
-      return 'Sales missing';
-    }
-    return 'Expenses missing';
-  }
-}
 
 String _formatNotificationDate(DateTime date) {
   const months = [
