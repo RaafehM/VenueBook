@@ -193,18 +193,15 @@ void main() {
     expect(find.byType(Card), findsWidgets);
 
     // Try to find "Total Sales" text - it might need scrolling
-    final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Total Sales'),
-      500,
-      scrollable: scrollable,
+    await tester.drag(
+      find.byKey(const Key('dashboard_overview_list')),
+      const Offset(0, -400),
     );
     await tester.pumpAndSettle();
     expect(find.text('Total Sales'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Analytics'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+    await tester.drag(
+      find.byKey(const Key('dashboard_overview_list')),
+      const Offset(0, -300),
     );
     expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Sales vs Expenses'), findsOneWidget);

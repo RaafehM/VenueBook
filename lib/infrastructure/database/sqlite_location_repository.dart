@@ -215,6 +215,7 @@ class SqliteLocationRepository implements LocationRepository {
       createdAt: _parseDate(row['created_at']),
       updatedAt: _parseDate(row['updated_at']),
       isActive: _readBool(row['is_active']),
+      accountOwnerId: row['account_owner_id'] as String?,
     );
   }
 
@@ -234,6 +235,7 @@ class SqliteLocationRepository implements LocationRepository {
       'id': share.id,
       'location_id': share.locationId,
       'owner_name': share.ownerName,
+      'account_owner_id': share.accountOwnerId,
       'share_percentage': share.sharePercentage,
       'created_at': share.createdAt.toUtc().toIso8601String(),
       'updated_at': share.updatedAt.toUtc().toIso8601String(),

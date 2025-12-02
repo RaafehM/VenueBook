@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 
 class AccountOwnerFormResult {
   AccountOwnerFormResult({required this.name, required this.isActive});
@@ -12,6 +13,21 @@ Future<AccountOwnerFormResult?> showAccountOwnerFormDialog({
   required BuildContext context,
   AccountOwner? initialOwner,
 }) {
+  final isMobile = PlatformUtils.isMobilePlatform();
+  
+  if (isMobile) {
+    // Mobile: Full-screen dialog
+    return showDialog<AccountOwnerFormResult>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        insetPadding: EdgeInsets.zero,
+        child: _AccountOwnerFormDialog(initialOwner: initialOwner),
+      ),
+    );
+  }
+  
+  // Desktop: Centered dialog
   return showDialog<AccountOwnerFormResult>(
     context: context,
     builder: (context) => _AccountOwnerFormDialog(initialOwner: initialOwner),
@@ -50,17 +66,16 @@ class _AccountOwnerFormDialogState extends State<_AccountOwnerFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.isEditing ? 'Edit Account Owner' : 'Add Account Owner',
-      ),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+    final isMobile = PlatformUtils.isMobilePlatform();
+    
+    final content = Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 16 : 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(labelText: 'Owner name'),
@@ -90,6 +105,38 @@ class _AccountOwnerFormDialogState extends State<_AccountOwnerFormDialog> {
             ],
           ),
         ),
+    );
+
+    if (isMobile) {
+      // Mobile: Full-screen with app bar
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.isEditing ? 'Edit Account Owner' : 'Add Account Owner',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: _submit,
+              child: Text(widget.isEditing ? 'Save' : 'Create'),
+            ),
+          ],
+        ),
+        body: SafeArea(child: content),
+      );
+    }
+
+    // Desktop: Centered dialog
+    return AlertDialog(
+      title: Text(
+        widget.isEditing ? 'Edit Account Owner' : 'Add Account Owner',
+      ),
+      content: SizedBox(
+        width: 420,
+        child: content,
       ),
       actions: [
         TextButton(

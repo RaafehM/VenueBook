@@ -5,7 +5,9 @@ import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/presentation/screens/location_report/location_report_controller.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class LocationReportScreen extends ConsumerWidget {
   const LocationReportScreen({super.key, this.initialLocationId});
@@ -21,8 +23,19 @@ class LocationReportScreen extends ConsumerWidget {
       locationReportControllerProvider(initialLocationId).notifier,
     );
 
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final drawerScope = ShellDrawerScope.maybeOf(context);
+    final showDrawerButton = isMobile && drawerScope != null;
+
     return Scaffold(
       appBar: AppBar(
+        leading: showDrawerButton
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Open navigation',
+                onPressed: drawerScope.openDrawer,
+              )
+            : null,
         title: const Text('Location Reports'),
         actions: [
           IconButton(
@@ -42,28 +55,51 @@ class LocationReportScreen extends ConsumerWidget {
           if (state.isLoading) const LinearProgressIndicator(minHeight: 2),
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _LocationDropdown(
-                  locations: state.locations,
-                  selectedLocationId: state.selectedLocationId,
-                  onChanged: state.isLoading ? null : controller.setLocation,
-                ),
-                DateRangeFilterChip(
-                  label: 'Period',
-                  range: state.localRange,
-                  onRangeChanged: controller.applyDateRange,
-                ),
-                TextButton.icon(
-                  onPressed: controller.resetFilters,
-                  icon: const Icon(Icons.filter_alt_off_outlined),
-                  label: const Text('Reset filters'),
-                ),
-              ],
-            ),
+            child: PlatformUtils.isMobilePlatform()
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _LocationDropdown(
+                        locations: state.locations,
+                        selectedLocationId: state.selectedLocationId,
+                        onChanged: state.isLoading ? null : controller.setLocation,
+                      ),
+                      const SizedBox(height: 12),
+                      DateRangeFilterChip(
+                        label: 'Period',
+                        range: state.localRange,
+                        onRangeChanged: controller.applyDateRange,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: controller.resetFilters,
+                        icon: const Icon(Icons.filter_alt_off_outlined),
+                        label: const Text('Reset filters'),
+                      ),
+                    ],
+                  )
+                : Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _LocationDropdown(
+                        locations: state.locations,
+                        selectedLocationId: state.selectedLocationId,
+                        onChanged: state.isLoading ? null : controller.setLocation,
+                      ),
+                      DateRangeFilterChip(
+                        label: 'Period',
+                        range: state.localRange,
+                        onRangeChanged: controller.applyDateRange,
+                      ),
+                      TextButton.icon(
+                        onPressed: controller.resetFilters,
+                        icon: const Icon(Icons.filter_alt_off_outlined),
+                        label: const Text('Reset filters'),
+                      ),
+                    ],
+                  ),
           ),
           const Divider(height: 1),
           Expanded(child: _ReportBody(state: state)),
@@ -144,27 +180,41 @@ class _LocationDropdown extends StatelessWidget {
   final String? selectedLocationId;
   final ValueChanged<String?>? onChanged;
 
+  static const String _allLocationsValue = '__ALL_LOCATIONS__';
+
   @override
   Widget build(BuildContext context) {
     if (locations.isEmpty) {
       return const SizedBox.shrink();
     }
+    final effectiveValue = selectedLocationId ?? _allLocationsValue;
     return DropdownButton<String>(
-      value: selectedLocationId,
-      onChanged: onChanged,
-      hint: const Text('Select location'),
-      items: locations
-          .map(
-            (location) => DropdownMenuItem(
-              value: location.id,
-              child: Text(
-                location.isActive
-                    ? location.name
-                    : '${location.name} (Archived)',
+      value: effectiveValue,
+      onChanged: onChanged == null
+          ? null
+          : (value) => onChanged!(
+                value == _allLocationsValue ? null : value,
               ),
-            ),
-          )
-          .toList(growable: false),
+      hint: const Text('Select location'),
+      isExpanded: true,
+      items: [
+        const DropdownMenuItem(
+          value: _allLocationsValue,
+          child: Text('All Locations'),
+        ),
+        ...locations
+            .map(
+              (location) => DropdownMenuItem(
+                value: location.id,
+                child: Text(
+                  location.isActive
+                      ? location.name
+                      : '${location.name} (Archived)',
+                ),
+              ),
+            )
+            ,
+      ],
     );
   }
 }
@@ -317,16 +367,36 @@ class _DailySnapshotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (snapshots.isEmpty) {
+    // Filter to current month only
+    final now = DateTime.now();
+    final currentMonthStart = DateTime(now.year, now.month, 1);
+    final currentMonthEnd = DateTime(now.year, now.month + 1, 0);
+    
+    final currentMonthSnapshots = snapshots.where((snapshot) {
+      final snapshotDate = snapshot.date.toLocal();
+      return snapshotDate.isAfter(currentMonthStart.subtract(const Duration(days: 1))) &&
+          snapshotDate.isBefore(currentMonthEnd.add(const Duration(days: 1)));
+    }).toList();
+
+    // Calculate totals
+    double totalSales = 0;
+    double totalExpenses = 0;
+    for (final snapshot in currentMonthSnapshots) {
+      totalSales += snapshot.totalSales;
+      totalExpenses += snapshot.totalExpenses;
+    }
+    final totalProfit = totalSales - totalExpenses;
+
+    if (currentMonthSnapshots.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
-              Text('Daily Performance'),
+              Text('Daily Performance (Current Month)'),
               SizedBox(height: 8),
-              Text('No transactions were recorded for this period.'),
+              Text('No transactions were recorded for this month.'),
             ],
           ),
         ),
@@ -344,24 +414,55 @@ class _DailySnapshotCard extends StatelessWidget {
             DataColumn(label: Text('Expenses')),
             DataColumn(label: Text('Profit')),
           ],
-          rows: snapshots
-              .map(
-                (snapshot) => DataRow(
-                  cells: [
-                    DataCell(
-                      Text(
-                        MaterialLocalizations.of(
-                          context,
-                        ).formatMediumDate(snapshot.date.toLocal()),
+          rows: [
+            ...currentMonthSnapshots
+                .map(
+                  (snapshot) => DataRow(
+                    cells: [
+                      DataCell(
+                        Text(
+                          MaterialLocalizations.of(
+                            context,
+                          ).formatMediumDate(snapshot.date.toLocal()),
+                        ),
                       ),
-                    ),
-                    DataCell(Text(_formatCurrency(snapshot.totalSales))),
-                    DataCell(Text(_formatCurrency(snapshot.totalExpenses))),
-                    DataCell(Text(_formatCurrency(snapshot.profit))),
-                  ],
+                      DataCell(Text(_formatCurrency(snapshot.totalSales))),
+                      DataCell(Text(_formatCurrency(snapshot.totalExpenses))),
+                      DataCell(Text(_formatCurrency(snapshot.profit))),
+                    ],
+                  ),
+                )
+                ,
+            // Totals row
+            DataRow(
+              cells: [
+                const DataCell(
+                  Text(
+                    'Total',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
-              )
-              .toList(growable: false),
+                DataCell(
+                  Text(
+                    _formatCurrency(totalSales),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    _formatCurrency(totalExpenses),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    _formatCurrency(totalProfit),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
 import 'package:venuebook/domain/entities/location.dart';
-import 'package:venuebook/domain/entities/ownership_share.dart';
+import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 
 class LocationFormData {
   LocationFormData({
@@ -21,13 +23,28 @@ Future<LocationFormData?> showLocationFormDialog({
   required BuildContext context,
   Location? initialLocation,
 }) {
+  final isMobile = PlatformUtils.isMobilePlatform();
+  
+  if (isMobile) {
+    // Mobile: Full-screen dialog
+    return showDialog<LocationFormData>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        insetPadding: EdgeInsets.zero,
+        child: _LocationFormDialog(initialLocation: initialLocation),
+      ),
+    );
+  }
+  
+  // Desktop: Centered dialog
   return showDialog<LocationFormData>(
     context: context,
     builder: (context) => _LocationFormDialog(initialLocation: initialLocation),
   );
 }
 
-class _LocationFormDialog extends StatefulWidget {
+class _LocationFormDialog extends ConsumerStatefulWidget {
   const _LocationFormDialog({this.initialLocation});
 
   final Location? initialLocation;
@@ -35,10 +52,11 @@ class _LocationFormDialog extends StatefulWidget {
   bool get isEditing => initialLocation != null;
 
   @override
-  State<_LocationFormDialog> createState() => _LocationFormDialogState();
+  ConsumerState<_LocationFormDialog> createState() =>
+      _LocationFormDialogState();
 }
 
-class _LocationFormDialogState extends State<_LocationFormDialog> {
+class _LocationFormDialogState extends ConsumerState<_LocationFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
@@ -62,12 +80,15 @@ class _LocationFormDialogState extends State<_LocationFormDialog> {
           _ShareRow(
             id: share.id,
             ownerName: share.ownerName,
+            accountOwnerId: share.accountOwnerId,
             sharePercentage: share.sharePercentage.toStringAsFixed(1),
           ),
         );
       }
     } else {
-      _shareRows.add(_ShareRow(ownerName: '', sharePercentage: '100'));
+      _shareRows.add(
+        _ShareRow(ownerName: '', sharePercentage: '100'),
+      );
     }
   }
 
@@ -83,17 +104,22 @@ class _LocationFormDialogState extends State<_LocationFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.isEditing ? 'Edit Location' : 'Add Location'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final ownersController = ref.read(accountOwnersControllerProvider.notifier);
+    
+    // Ensure owners are loaded
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ownersController.ensureLoaded();
+    });
+    
+    final content = Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 16 : 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(
@@ -158,7 +184,34 @@ class _LocationFormDialogState extends State<_LocationFormDialog> {
               ],
             ),
           ),
+    );
+
+    if (isMobile) {
+      // Mobile: Full-screen with app bar
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(widget.isEditing ? 'Edit Location' : 'Add Location'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: _submit,
+              child: Text(widget.isEditing ? 'Save' : 'Create'),
+            ),
+          ],
         ),
+        body: SafeArea(child: content),
+      );
+    }
+
+    // Desktop: Centered dialog
+    return AlertDialog(
+      title: Text(widget.isEditing ? 'Edit Location' : 'Add Location'),
+      content: SizedBox(
+        width: 520,
+        child: content,
       ),
       actions: [
         TextButton(
@@ -175,21 +228,42 @@ class _LocationFormDialogState extends State<_LocationFormDialog> {
 
   Widget _buildShareRow(_ShareRow row) {
     final isRemovable = _shareRows.length > 1;
+    final ownersState = ref.watch(accountOwnersControllerProvider);
+    final owners = ownersState.owners.where((o) => o.isActive).toList();
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Expanded(
             flex: 3,
-            child: TextFormField(
-              controller: row.ownerController,
-              decoration: const InputDecoration(labelText: 'Owner name'),
+            child: DropdownButtonFormField<String?>(
+              value: row.accountOwnerId,
+              decoration: const InputDecoration(labelText: 'Owner'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Select owner...'),
+                ),
+                ...owners.map(
+                  (owner) => DropdownMenuItem<String?>(
+                    value: owner.id,
+                    child: Text(owner.name),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  row.accountOwnerId = value;
+                  if (value != null) {
+                    final owner = owners.firstWhere((o) => o.id == value);
+                    row.ownerController.text = owner.name;
+                  }
+                });
+              },
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Owner name required';
-                }
-                if (value.length > OwnershipShare.maxOwnerNameLength) {
-                  return 'Max ${OwnershipShare.maxOwnerNameLength} characters';
+                if (value == null || value.isEmpty) {
+                  return 'Owner selection required';
                 }
                 return null;
               },
@@ -257,6 +331,7 @@ class _LocationFormDialogState extends State<_LocationFormDialog> {
             id: row.id,
             ownerName: row.ownerController.text,
             sharePercentage: double.tryParse(row.shareController.text) ?? 0,
+            accountOwnerId: row.accountOwnerId,
           ),
         )
         .toList();
@@ -279,10 +354,12 @@ class _ShareRow {
     this.id,
     required String ownerName,
     required String sharePercentage,
+    this.accountOwnerId,
   }) : ownerController = TextEditingController(text: ownerName),
        shareController = TextEditingController(text: sharePercentage);
 
   final String? id;
+  String? accountOwnerId;
   final TextEditingController ownerController;
   final TextEditingController shareController;
 

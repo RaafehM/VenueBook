@@ -57,7 +57,8 @@ void main() {
       final attachmentStorage = AttachmentFileStorage();
       await _seedLocation(locationRepository, id: 'loc-1', name: 'Downtown');
       await typeRepository.seed(_expenseType(id: 'salary', name: 'Salary'));
-      final now = DateTime.utc(2025, 11, 24);
+      // Use a date within the last 7 days (default range)
+      final expenseDate = DateTime.now().subtract(const Duration(days: 1));
       await expenseRepository.seed(
         Expense(
           id: 'expense-1',
@@ -65,9 +66,9 @@ void main() {
           expenseTypeId: 'salary',
           amount: 450,
           description: 'Weekly payroll',
-          transactionDate: now,
-          createdAt: now,
-          updatedAt: now,
+          transactionDate: expenseDate,
+          createdAt: expenseDate,
+          updatedAt: expenseDate,
         ),
       );
 

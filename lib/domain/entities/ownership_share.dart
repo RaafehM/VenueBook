@@ -12,6 +12,7 @@ class OwnershipShare {
     required this.createdAt,
     required this.updatedAt,
     this.isActive = true,
+    this.accountOwnerId,
   }) : locationId = locationId.trim(),
        ownerName = ownerName.trim(),
        sharePercentage = sharePercentage {
@@ -19,6 +20,7 @@ class OwnershipShare {
     _validateLocationId(this.locationId);
     _validateOwnerName(this.ownerName);
     _validateSharePercentage(sharePercentage);
+    _validateAccountOwnerId(this.accountOwnerId);
   }
 
   /// Unique identifier for the ownership share.
@@ -28,7 +30,13 @@ class OwnershipShare {
   final String locationId;
 
   /// Human-readable owner name (max 100 characters, non-empty).
+  /// This is kept for backward compatibility. When accountOwnerId is set,
+  /// the ownerName should match the AccountOwner's name.
   final String ownerName;
+
+  /// Identifier of the AccountOwner entity this share belongs to.
+  /// If null, the share uses only the ownerName (legacy mode).
+  final String? accountOwnerId;
 
   /// Percentage value in the inclusive range [0, 100].
   final double sharePercentage;
@@ -41,6 +49,7 @@ class OwnershipShare {
 
   OwnershipShare copyWith({
     String? ownerName,
+    String? accountOwnerId,
     double? sharePercentage,
     bool? isActive,
     DateTime? updatedAt,
@@ -49,6 +58,7 @@ class OwnershipShare {
       id: id,
       locationId: locationId,
       ownerName: ownerName ?? this.ownerName,
+      accountOwnerId: accountOwnerId ?? this.accountOwnerId,
       sharePercentage: sharePercentage ?? this.sharePercentage,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -85,6 +95,12 @@ class OwnershipShare {
     }
     if (value < 0 || value > 100) {
       throw ArgumentError('Share percentage must be between 0 and 100');
+    }
+  }
+
+  static void _validateAccountOwnerId(String? value) {
+    if (value != null && value.trim().isEmpty) {
+      throw ArgumentError('AccountOwner ID cannot be empty if provided');
     }
   }
 

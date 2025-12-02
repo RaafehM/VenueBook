@@ -69,6 +69,15 @@ void main() {
 
 Future<void> _createSchema(Database db) async {
   await db.execute('''
+    CREATE TABLE IF NOT EXISTS account_owners (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1
+    );
+  ''');
+  await db.execute('''
     CREATE TABLE locations (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -83,10 +92,12 @@ Future<void> _createSchema(Database db) async {
       id TEXT PRIMARY KEY,
       location_id TEXT NOT NULL,
       owner_name TEXT NOT NULL,
+      account_owner_id TEXT,
       share_percentage REAL NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
-      FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE
+      FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+      FOREIGN KEY (account_owner_id) REFERENCES account_owners(id)
     );
   ''');
   await db.execute('''
@@ -131,7 +142,7 @@ Future<void> _createSchema(Database db) async {
     );
   ''');
   await db.execute('''
-    CREATE TABLE account_owners (
+    CREATE TABLE IF NOT EXISTS account_owners (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       created_at TEXT NOT NULL,

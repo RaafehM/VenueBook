@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:venuebook/application/providers/profit_providers.dart';
 import 'package:venuebook/application/use_cases/account_owner/account_owner_use_cases.dart';
 import 'package:venuebook/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart';
+import 'package:venuebook/application/use_cases/reports/owner_monthly_summary_use_case.dart';
 import 'package:venuebook/domain/repositories/account_owner_repository.dart';
 import 'package:venuebook/domain/repositories/owner_withdrawal_repository.dart';
 import 'package:venuebook/infrastructure/database/sqlite_account_owner_repository.dart';
@@ -49,6 +51,15 @@ final ownerWithdrawalRepositoryProvider = Provider<OwnerWithdrawalRepository>((
 final ownerWithdrawalValidationProvider =
     Provider<OwnerWithdrawalValidationService>((_) {
       return OwnerWithdrawalValidationService();
+    });
+
+final ownerMonthlySummaryUseCaseProvider =
+    Provider<OwnerMonthlySummaryUseCase>((ref) {
+      return OwnerMonthlySummaryUseCase(
+        profitCalculatorService: ref.watch(profitCalculatorServiceProvider),
+        accountOwnerRepository: ref.watch(accountOwnerRepositoryProvider),
+        ownerWithdrawalRepository: ref.watch(ownerWithdrawalRepositoryProvider),
+      );
     });
 
 final createOwnerWithdrawalUseCaseProvider =

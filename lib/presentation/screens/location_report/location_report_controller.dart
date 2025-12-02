@@ -120,6 +120,14 @@ class LocationReportController extends StateNotifier<LocationReportState> {
 
   Future<void> setLocation(String? locationId) async {
     final normalized = _normalize(locationId);
+    // Handle "All Locations" special value
+    if (normalized == '__ALL_LOCATIONS__') {
+      // For now, we'll treat "All" as null and show aggregate
+      // This will need use case support for true aggregation
+      state = state.copyWith(selectedLocationId: null);
+      state = state.copyWith(clearReport: true);
+      return;
+    }
     if (normalized == state.selectedLocationId) {
       return;
     }

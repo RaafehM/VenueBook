@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/presentation/screens/profit_analysis/profit_analysis_controller.dart';
 import 'package:venuebook/presentation/widgets/charts/owner_share_stacked_bar_chart.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class ProfitAnalysisScreen extends ConsumerWidget {
   const ProfitAnalysisScreen({super.key});
@@ -14,83 +16,200 @@ class ProfitAnalysisScreen extends ConsumerWidget {
     final state = ref.watch(profitAnalysisControllerProvider);
     final controller = ref.read(profitAnalysisControllerProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profit Analysis'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-            onPressed: state.isLoading ? null : controller.refresh,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (state.errorMessage != null)
-            _ErrorBanner(
-              message: state.errorMessage!,
-              onDismiss: controller.dismissError,
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final drawerScope = ShellDrawerScope.maybeOf(context);
+    final showDrawerButton = isMobile && drawerScope != null;
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: showDrawerButton
+              ? IconButton(
+                  icon: const Icon(Icons.menu),
+                  tooltip: 'Open navigation',
+                  onPressed: drawerScope.openDrawer,
+                )
+              : null,
+          title: const Text('Profit Analysis'),
+          actions: [
+            if (isMobile)
+              IconButton(
+                icon: const Icon(Icons.filter_list),
+                tooltip: 'Filters',
+                onPressed: () => _showFilterBottomSheet(
+                  context,
+                  state.quickRange,
+                  state.range,
+                  controller,
+                ),
+              ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+              onPressed: state.isLoading ? null : controller.refresh,
             ),
-          if (state.isLoading) const LinearProgressIndicator(minHeight: 2),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: controller.refresh,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _RangeControls(
-                    quickRange: state.quickRange,
-                    range: state.range,
-                    onQuickRangeSelected: (range) =>
-                        controller.applyQuickRange(range),
-                    onRangePicked: (picked) =>
-                        controller.setCustomRange(picked),
-                  ),
-                  const SizedBox(height: 16),
-                  _SummaryGrid(summary: state.summary),
-                  if (state.undistributedProfit.abs() > 0.01) ...[
-                    const SizedBox(height: 16),
-                    _UndistributedNotice(amount: state.undistributedProfit),
-                  ],
-                  const SizedBox(height: 24),
-                  Card(
-                    child: Padding(
+          ],
+          bottom: TabBar(
+            tabs: const [
+              Tab(text: 'Overview', icon: Icon(Icons.dashboard_outlined)),
+              Tab(text: 'Details', icon: Icon(Icons.list_outlined)),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            if (state.errorMessage != null)
+              _ErrorBanner(
+                message: state.errorMessage!,
+                onDismiss: controller.dismissError,
+              ),
+            if (state.isLoading) const LinearProgressIndicator(minHeight: 2),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: controller.refresh,
+                child: TabBarView(
+                  children: [
+                    // Tab 1: Overview
+                    ListView(
                       padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ownership Distribution',
-                            style: Theme.of(context).textTheme.titleMedium,
+                      children: [
+                        if (!isMobile)
+                          _RangeControls(
+                            quickRange: state.quickRange,
+                            range: state.range,
+                            onQuickRangeSelected: (range) =>
+                                controller.applyQuickRange(range),
+                            onRangePicked: (picked) =>
+                                controller.setCustomRange(picked),
                           ),
-                          const SizedBox(height: 12),
-                          OwnerShareStackedBarChart(
-                            entries: state.chartEntries,
-                          ),
+                        if (!isMobile) const SizedBox(height: 16),
+                        _SummaryGrid(summary: state.summary),
+                        if (state.undistributedProfit.abs() > 0.01) ...[
+                          const SizedBox(height: 16),
+                          _UndistributedNotice(amount: state.undistributedProfit),
                         ],
-                      ),
+                        const SizedBox(height: 24),
+                        if (state.ownerShares.isNotEmpty) ...[
+                          _ShareholderBreakdownCard(rows: state.ownerShares),
+                          const SizedBox(height: 24),
+                        ],
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Ownership Distribution',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 12),
+                                OwnerShareStackedBarChart(
+                                  entries: state.chartEntries,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  _LocationBreakdownCard(rows: state.locations),
-                  const SizedBox(height: 24),
-                  _OwnerTotalsCard(rows: state.ownerShares),
-                  if (!state.hasData)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 16),
-                      child: Text(
-                        'No profit data recorded for this period. Enter sales, expenses, '
-                        'and withdrawals to see breakdowns.',
-                        textAlign: TextAlign.center,
-                      ),
+                    // Tab 2: Details
+                    ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        _LocationBreakdownCard(rows: state.locations),
+                        const SizedBox(height: 24),
+                        _OwnerTotalsCard(rows: state.ownerShares),
+                        if (!state.hasData)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 16),
+                            child: Text(
+                              'No profit data recorded for this period. Enter sales, expenses, '
+                              'and withdrawals to see breakdowns.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Future<void> _showFilterBottomSheet(
+    BuildContext context,
+    ProfitAnalysisQuickRange quickRange,
+    DateTimeRange range,
+    ProfitAnalysisController controller,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.5,
+          minChildSize: 0.4,
+          maxChildSize: 0.8,
+          expand: false,
+          builder: (context, scrollController) {
+            return SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'Date Range',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(16),
+                      child: _RangeControls(
+                        quickRange: quickRange,
+                        range: range,
+                        onQuickRangeSelected: (range) async {
+                          await controller.applyQuickRange(range);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        onRangePicked: (picked) async {
+                          await controller.setCustomRange(picked);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -111,22 +230,50 @@ class _RangeControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = PlatformUtils.isMobilePlatform();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: ProfitAnalysisQuickRange.values.map((value) {
-            return ChoiceChip(
-              label: Text(_labelFor(value)),
-              selected: quickRange == value,
-              onSelected: value == ProfitAnalysisQuickRange.custom
-                  ? (_) => unawaited(_pickCustomRange(context))
-                  : (_) => unawaited(onQuickRangeSelected(value)),
-            );
-          }).toList(),
-        ),
+        if (isMobile)
+          DropdownButtonFormField<ProfitAnalysisQuickRange>(
+            initialValue: quickRange,
+            decoration: const InputDecoration(
+              labelText: 'Time Period',
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            ),
+            isExpanded: true,
+            items: ProfitAnalysisQuickRange.values.map((value) {
+              return DropdownMenuItem<ProfitAnalysisQuickRange>(
+                value: value,
+                child: Text(_labelFor(value)),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                if (value == ProfitAnalysisQuickRange.custom) {
+                  _pickCustomRange(context);
+                } else {
+                  onQuickRangeSelected(value);
+                }
+              }
+            },
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ProfitAnalysisQuickRange.values.map((value) {
+              return ChoiceChip(
+                label: Text(_labelFor(value)),
+                selected: quickRange == value,
+                onSelected: value == ProfitAnalysisQuickRange.custom
+                    ? (_) => unawaited(_pickCustomRange(context))
+                    : (_) => unawaited(onQuickRangeSelected(value)),
+              );
+            }).toList(),
+          ),
         const SizedBox(height: 8),
         DateRangeFilterChip(
           label: 'Range',
@@ -234,11 +381,23 @@ class _SummaryGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
-        final crossAxisCount = maxWidth > 1100
-            ? 3
-            : maxWidth > 700
-            ? 2
-            : 1;
+
+        int crossAxisCount;
+        double childAspectRatio;
+        if (maxWidth >= 1200) {
+          crossAxisCount = 3;
+          childAspectRatio = 1.2;
+        } else if (maxWidth >= 800) {
+          crossAxisCount = 2;
+          childAspectRatio = 1.15;
+        } else if (maxWidth >= 560) {
+          crossAxisCount = 2;
+          childAspectRatio = 1.3;
+        } else {
+          crossAxisCount = 1;
+          childAspectRatio = 1.9;
+        }
+
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -247,7 +406,7 @@ class _SummaryGrid extends StatelessWidget {
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 2.1,
+            childAspectRatio: childAspectRatio,
           ),
           itemBuilder: (context, index) => cards[index],
         );
@@ -397,6 +556,84 @@ class _LocationRow extends StatelessWidget {
         ),
         const Divider(),
       ],
+    );
+  }
+
+  String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _ShareholderBreakdownCard extends StatelessWidget {
+  const _ShareholderBreakdownCard({required this.rows});
+
+  final List<OwnerNetShareRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.people_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Shareholder Breakdown',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (rows.isEmpty)
+              const Text('No owner distributions for this period.')
+            else
+              ...rows.map(
+                (row) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          row.ownerName,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          _formatCurrency(row.amount),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${row.percentageOfNet.toStringAsFixed(1)}%',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -12,11 +12,30 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 7;
+  static const int _dbVersion = 8;
 
   sqflite.Database? _database;
   String? _databasePath;
   sqflite.DatabaseFactory? _activeFactory;
+
+  /// Gets the database version.
+  static int get dbVersion => _dbVersion;
+
+  /// Gets the current database file path.
+  ///
+  /// Returns null if the database hasn't been opened yet.
+  String? get databasePath => _databasePath;
+
+  /// Closes the database connection and clears the cached instance.
+  ///
+  /// This is useful when the database file needs to be replaced (e.g., during restore).
+  /// The database will be automatically reopened on the next access.
+  Future<void> close() async {
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+  }
 
   Future<sqflite.Database> get database async {
     _database ??= await _open();
@@ -94,6 +113,9 @@ class AppDatabase {
     if (oldVersion < 7 && newVersion >= 7) {
       await _addPerformanceIndexes(db);
     }
+    if (oldVersion < 8 && newVersion >= 8) {
+      await _addAccountOwnerIdToOwnershipShares(db);
+    }
   }
 
   Future<void> _createLocationSchema(sqflite.Database db) async {
@@ -113,11 +135,13 @@ class AppDatabase {
         id TEXT PRIMARY KEY,
         location_id TEXT NOT NULL,
         owner_name TEXT NOT NULL,
+        account_owner_id TEXT,
         share_percentage REAL NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1,
         FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+        FOREIGN KEY (account_owner_id) REFERENCES account_owners(id),
         CHECK (share_percentage >= 0 AND share_percentage <= 100)
       );
     ''');
@@ -443,5 +467,39 @@ class AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_attachments_reference_id '
       'ON attachments(reference_id);',
     );
+  }
+
+  Future<void> _addAccountOwnerIdToOwnershipShares(
+    sqflite.Database db,
+  ) async {
+    // Add account_owner_id column (nullable for backward compatibility)
+    try {
+      await db.execute(
+        'ALTER TABLE ownership_shares ADD COLUMN account_owner_id TEXT;',
+      );
+    } catch (e) {
+      // Column might already exist, ignore
+    }
+
+    // Create index for the new column
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ownership_shares_account_owner '
+      'ON ownership_shares(account_owner_id);',
+    );
+
+    // Try to match existing owner_name values to account_owners
+    // This migration attempts to link ownership shares to account owners
+    // where the names match (case-insensitive)
+    await db.execute('''
+      UPDATE ownership_shares
+      SET account_owner_id = (
+        SELECT id
+        FROM account_owners
+        WHERE lower(account_owners.name) = lower(ownership_shares.owner_name)
+          AND account_owners.is_active = 1
+        LIMIT 1
+      )
+      WHERE account_owner_id IS NULL;
+    ''');
   }
 }

@@ -45,15 +45,17 @@ void main() {
           updatedAt: now,
         ),
       );
+      // Use a date within the last 7 days (default range)
+      final withdrawalDate = DateTime.now().subtract(const Duration(days: 1));
       await withdrawalRepository.seed(
         OwnerWithdrawal(
           id: 'wd-1',
           accountOwnerId: 'owner-1',
           amount: 200,
           purpose: 'Weekly payout',
-          withdrawalDate: now,
-          createdAt: now,
-          updatedAt: now,
+          withdrawalDate: withdrawalDate,
+          createdAt: withdrawalDate,
+          updatedAt: withdrawalDate,
         ),
       );
 

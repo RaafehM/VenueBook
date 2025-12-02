@@ -10,7 +10,10 @@ import 'package:venuebook/presentation/screens/account_owners/widgets/account_ow
 import 'package:venuebook/presentation/screens/account_owners/widgets/account_owner_list_view.dart';
 import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_form_dialog.dart';
 import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_history_view.dart';
+import 'package:venuebook/presentation/screens/account_owners/owner_details_screen.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class AccountOwnerManagementScreen extends ConsumerWidget {
   const AccountOwnerManagementScreen({super.key});
@@ -25,8 +28,19 @@ class AccountOwnerManagementScreen extends ConsumerWidget {
     );
     final hasActiveOwners = ownersState.owners.any((owner) => owner.isActive);
 
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final drawerScope = ShellDrawerScope.maybeOf(context);
+    final showDrawerButton = isMobile && drawerScope != null;
+
     return Scaffold(
       appBar: AppBar(
+        leading: showDrawerButton
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Open navigation',
+                onPressed: drawerScope.openDrawer,
+              )
+            : null,
         title: const Text('Account Owners & Withdrawals'),
         actions: [
           IconButton(
@@ -67,7 +81,45 @@ class AccountOwnerManagementScreen extends ConsumerWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                final isMobile = PlatformUtils.isMobilePlatform();
                 final isWide = constraints.maxWidth >= 1100;
+
+                // Mobile: Navigation-based (list only, navigate to details)
+                if (isMobile) {
+                  return AccountOwnerListView(
+                    owners: ownersState.owners,
+                    isLoading: ownersState.isLoading,
+                    selectedOwnerId: ownersState.selectedOwnerId,
+                    totalsByOwner: withdrawalsState.totalsByOwner,
+                    onSelect: (ownerId) {
+                      ownersController.selectOwner(ownerId);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => OwnerDetailsScreen(ownerId: ownerId),
+                        ),
+                      );
+                    },
+                    onCreateRequest: () => _handleCreateOwner(
+                      context,
+                      ownersController,
+                      withdrawalsController,
+                    ),
+                    onEdit: (owner) => _handleEditOwner(
+                      context,
+                      ownersController,
+                      withdrawalsController,
+                      owner,
+                    ),
+                    onArchive: (owner) => _handleArchiveOwner(
+                      context,
+                      ownersController,
+                      withdrawalsController,
+                      owner,
+                    ),
+                  );
+                }
+
+                // Desktop: Side-by-side layout (unchanged)
                 if (isWide) {
                   return Row(
                     children: [
@@ -122,6 +174,7 @@ class AccountOwnerManagementScreen extends ConsumerWidget {
                   );
                 }
 
+                // Desktop narrow: Stacked layout (unchanged)
                 return Column(
                   children: [
                     Expanded(
@@ -465,6 +518,7 @@ class _FiltersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = PlatformUtils.isMobilePlatform();
     final ownerItems = ownersState.owners
         .map(
           (owner) => DropdownMenuItem<String?>(
@@ -473,6 +527,58 @@ class _FiltersRow extends StatelessWidget {
           ),
         )
         .toList();
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DateRangeFilterChip(
+            range: resolveLocalRange(
+              withdrawalsState.filterStart,
+              withdrawalsState.filterEnd,
+            ),
+            onRangeChanged: (picked) async {
+              controller.setFilters(
+                start: rangeStartUtc(picked.start),
+                end: rangeEndUtc(picked.end),
+              );
+              await controller.refresh();
+            },
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String?>(
+            initialValue: withdrawalsState.ownerId,
+            decoration: const InputDecoration(labelText: 'Owner filter'),
+            isExpanded: true,
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('All owners'),
+              ),
+              ...ownerItems,
+            ],
+            onChanged: (value) async {
+              controller.setFilters(ownerId: value);
+              await controller.refresh();
+            },
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final now = DateTime.now();
+              controller.setFilters(
+                start: rangeStartUtc(now.subtract(const Duration(days: 7))),
+                end: rangeEndUtc(now),
+                ownerId: null,
+              );
+              await controller.refresh();
+            },
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            label: const Text('Reset filters'),
+          ),
+        ],
+      );
+    }
 
     return Wrap(
       spacing: 12,

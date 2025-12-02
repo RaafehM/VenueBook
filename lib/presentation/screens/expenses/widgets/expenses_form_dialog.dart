@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
 import 'package:venuebook/presentation/widgets/attachments/attachment_picker_field.dart';
 
@@ -20,6 +21,25 @@ Future<ExpenseFormResult?> showExpenseFormDialog({
   Map<String, String> locationNames = const {},
   Map<String, String> expenseTypeNames = const {},
 }) {
+  final isMobile = PlatformUtils.isMobilePlatform();
+  
+  if (isMobile) {
+    // Mobile: Full-screen dialog
+    return showDialog<ExpenseFormResult>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        insetPadding: EdgeInsets.zero,
+        child: _ExpenseFormDialog(
+          initialExpense: initialExpense,
+          locationNames: locationNames,
+          expenseTypeNames: expenseTypeNames,
+        ),
+      ),
+    );
+  }
+  
+  // Desktop: Centered dialog
   return showDialog<ExpenseFormResult>(
     context: context,
     builder: (context) => _ExpenseFormDialog(
@@ -82,16 +102,16 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.isEditing ? 'Edit Expense' : 'Add Expense'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    final isMobile = PlatformUtils.isMobilePlatform();
+    
+    final content = Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 16 : 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedLocationId.isEmpty
                       ? null
@@ -189,7 +209,34 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
               ],
             ),
           ),
+    );
+
+    if (isMobile) {
+      // Mobile: Full-screen with app bar
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(widget.isEditing ? 'Edit Expense' : 'Add Expense'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: _submit,
+              child: Text(widget.isEditing ? 'Save' : 'Create'),
+            ),
+          ],
         ),
+        body: SafeArea(child: content),
+      );
+    }
+
+    // Desktop: Centered dialog
+    return AlertDialog(
+      title: Text(widget.isEditing ? 'Edit Expense' : 'Add Expense'),
+      content: SizedBox(
+        width: 420,
+        child: content,
       ),
       actions: [
         TextButton(

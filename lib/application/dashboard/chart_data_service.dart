@@ -1,7 +1,6 @@
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/services/app_logger.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
-import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/domain/repositories/dashboard_report_repository.dart';
 

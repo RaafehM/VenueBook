@@ -3,6 +3,7 @@ import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/domain/repositories/account_owner_repository.dart';
 import 'package:venuebook/domain/repositories/expense_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/domain/repositories/owner_withdrawal_repository.dart';
@@ -19,6 +20,7 @@ class ProfitCalculatorService {
     required ExpenseRepository expenseRepository,
     required OwnerWithdrawalRepository ownerWithdrawalRepository,
     required LocationRepository locationRepository,
+    AccountOwnerRepository? accountOwnerRepository,
   }) : _saleRepository = saleRepository,
        _expenseRepository = expenseRepository,
        _ownerWithdrawalRepository = ownerWithdrawalRepository,
@@ -177,6 +179,7 @@ class ProfitCalculatorService {
               .map(
                 (share) => OwnerShareAllocation(
                   ownerName: share.ownerName,
+                  accountOwnerId: share.accountOwnerId,
                   percentage: share.sharePercentage,
                   amount: adjustedProfit * (share.sharePercentage / 100),
                 ),
@@ -268,26 +271,41 @@ class ProfitCalculatorService {
   List<OwnerProfitShare> _aggregateOwnerProfits(
     List<LocationProfitBreakdown> breakdowns,
   ) {
-    final map = <String, double>{};
+    // Group by accountOwnerId when available, fallback to ownerName
+    final map = <String, _OwnerProfitAccumulator>{};
 
     for (final breakdown in breakdowns) {
       for (final allocation in breakdown.ownerAllocations) {
+        final key = allocation.accountOwnerId ?? allocation.ownerName;
         map.update(
-          allocation.ownerName,
-          (current) => current + allocation.amount,
-          ifAbsent: () => allocation.amount,
+          key,
+          (current) {
+            current.amount += allocation.amount;
+            // Keep the accountOwnerId if available
+            if (allocation.accountOwnerId != null) {
+              current.accountOwnerId = allocation.accountOwnerId;
+            }
+            return current;
+          },
+          ifAbsent: () => _OwnerProfitAccumulator(
+            ownerName: allocation.ownerName,
+            accountOwnerId: allocation.accountOwnerId,
+            amount: allocation.amount,
+          ),
         );
       }
     }
 
-    final entries =
-        map.entries
-            .map(
-              (entry) =>
-                  OwnerProfitShare(ownerName: entry.key, amount: entry.value),
-            )
-            .toList()
-          ..sort((a, b) => b.amount.compareTo(a.amount));
+    final entries = map.values
+        .map(
+          (accumulator) => OwnerProfitShare(
+            ownerName: accumulator.ownerName,
+            accountOwnerId: accumulator.accountOwnerId,
+            amount: accumulator.amount,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.amount.compareTo(a.amount));
 
     return List.unmodifiable(entries);
   }
@@ -388,18 +406,25 @@ class OwnerShareAllocation {
     required this.ownerName,
     required this.percentage,
     required this.amount,
+    this.accountOwnerId,
   });
 
   final String ownerName;
+  final String? accountOwnerId;
   final double percentage;
   final double amount;
 }
 
 /// Aggregated owner profit across all locations.
 class OwnerProfitShare {
-  const OwnerProfitShare({required this.ownerName, required this.amount});
+  const OwnerProfitShare({
+    required this.ownerName,
+    required this.amount,
+    this.accountOwnerId,
+  });
 
   final String ownerName;
+  final String? accountOwnerId;
   final double amount;
 }
 
@@ -416,4 +441,16 @@ class _LocationAccumulator {
 class _DailyAccumulator {
   double sales = 0;
   double expenses = 0;
+}
+
+class _OwnerProfitAccumulator {
+  _OwnerProfitAccumulator({
+    required this.ownerName,
+    this.accountOwnerId,
+    required this.amount,
+  });
+
+  final String ownerName;
+  String? accountOwnerId;
+  double amount;
 }

@@ -17,16 +17,23 @@ class ProfitAnalysisState {
     this.errorMessage,
   });
 
-  factory ProfitAnalysisState.initial() => ProfitAnalysisState(
-    range: _initialRange(),
-    quickRange: ProfitAnalysisQuickRange.month,
-    isLoading: false,
-    summary: ProfitAnalysisSummary.zero(),
-    locations: const [],
-    ownerShares: const [],
-    chartEntries: const [],
-    undistributedProfit: 0,
-  );
+  factory ProfitAnalysisState.initial() {
+    final now = DateTime.now();
+    final currentMonthRange = _rangeForPreset(
+      ProfitAnalysisQuickRange.month,
+      now,
+    );
+    return ProfitAnalysisState(
+      range: currentMonthRange,
+      quickRange: ProfitAnalysisQuickRange.month,
+      isLoading: false,
+      summary: ProfitAnalysisSummary.zero(),
+      locations: const [],
+      ownerShares: const [],
+      chartEntries: const [],
+      undistributedProfit: 0,
+    );
+  }
 
   final DateTimeRange range;
   final ProfitAnalysisQuickRange quickRange;

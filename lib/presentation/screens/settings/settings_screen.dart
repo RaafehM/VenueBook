@@ -13,7 +13,10 @@ import 'package:venuebook/infrastructure/sync/drive_remote_data_source.dart';
 import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
 import 'package:venuebook/presentation/screens/expense_types/expense_type_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales_categories/sales_category_management_screen.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -33,8 +36,21 @@ class SettingsScreen extends ConsumerWidget {
     final syncState = ref.watch(syncControllerProvider);
     final syncController = ref.read(syncControllerProvider.notifier);
 
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final drawerScope = ShellDrawerScope.maybeOf(context);
+    final showDrawerButton = isMobile && drawerScope != null;
+
+    final paddingValue = isMobile ? 12.0 : 24.0;
+
     return Scaffold(
       appBar: AppBar(
+        leading: showDrawerButton
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Open navigation',
+                onPressed: drawerScope.openDrawer,
+              )
+            : null,
         title: const Text('Settings & Maintenance'),
         actions: [
           IconButton(
@@ -44,52 +60,73 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _AppearanceCard(
-              preference: themePreference,
-              onChanged: themeController.setTheme,
-            ),
-            const SizedBox(height: 24),
-            _ManagementLinksCard(
-              onOpenSalesCategories: () => _openSalesCategories(context),
-              onOpenExpenseTypes: () => _openExpenseTypes(context),
-            ),
-            const SizedBox(height: 24),
-            _MissedDaySettingsCard(
-              state: notificationSettingsState,
-              controller: notificationSettingsController,
-            ),
-            const SizedBox(height: 24),
-            _CloudSyncCard(state: syncState, controller: syncController),
-            const SizedBox(height: 24),
-            if (state.errorMessage != null)
-              _ErrorBanner(
-                message: state.errorMessage!,
-                onDismissed: controller.dismissError,
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(paddingValue),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _AppearanceCard(
+                  preference: themePreference,
+                  onChanged: themeController.setTheme,
+                ),
               ),
-            _BackupHeader(
-              latestBackup: state.latestBackup,
-              isProcessing: state.isProcessing,
-              onCreateBackup: () => _runCreateBackup(context, controller),
-              onRestoreFromFile: () =>
-                  _promptRestoreFromFile(context, controller),
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: _BackupList(
-                backups: state.backups,
-                isBusy: state.isProcessing || state.isLoading,
-                onRestore: (record) =>
-                    _confirmRestore(context, controller, record),
-                onDelete: (record) =>
-                    _confirmDelete(context, controller, record),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _ManagementLinksCard(
+                  onOpenSalesCategories: () => _openSalesCategories(context),
+                  onOpenExpenseTypes: () => _openExpenseTypes(context),
+                ),
               ),
-            ),
-          ],
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _MissedDaySettingsCard(
+                  state: notificationSettingsState,
+                  controller: notificationSettingsController,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _CloudSyncCard(
+                  state: syncState,
+                  controller: syncController,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              if (state.errorMessage != null)
+                SliverToBoxAdapter(
+                  child: _ErrorBanner(
+                    message: state.errorMessage!,
+                    onDismissed: controller.dismissError,
+                  ),
+                ),
+              if (state.errorMessage != null)
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _BackupHeader(
+                  latestBackup: state.latestBackup,
+                  isProcessing: state.isProcessing,
+                  onCreateBackup: () => _runCreateBackup(context, controller),
+                  onRestoreFromFile: () =>
+                      _promptRestoreFromFile(context, controller),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 24),
+                sliver: SliverFillRemaining(
+                  hasScrollBody: true,
+                  child: _BackupList(
+                    backups: state.backups,
+                    isBusy: state.isProcessing || state.isLoading,
+                    onRestore: (record) =>
+                        _confirmRestore(context, controller, record),
+                    onDelete: (record) =>
+                        _confirmDelete(context, controller, record),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -173,53 +210,87 @@ class SettingsScreen extends ConsumerWidget {
     BuildContext context,
     BackupController controller,
   ) async {
-    final pathController = TextEditingController();
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Restore from file'),
-            content: TextField(
-              controller: pathController,
-              decoration: const InputDecoration(
-                labelText: 'JSON backup path',
-                hintText: r'/Users/me/Documents/VenueBooks/backups/backup.json',
-              ),
+    final isMobile = PlatformUtils.isMobilePlatform();
+
+    if (isMobile) {
+      // Use file picker on mobile
+      try {
+        final file = await openFile(
+          acceptedTypeGroups: [
+            const XTypeGroup(
+              label: 'Database files',
+              extensions: ['db'],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
+          ],
+        );
+        if (file == null) {
+          return;
+        }
+
+        final result = await controller.restoreBackup(filePath: file.path);
+        final messenger = ScaffoldMessenger.of(context);
+        if (result.isSuccess) {
+          messenger.showSnackBar(
+            SnackBar(content: Text('Backup restored from "${file.name}".')),
+          );
+        } else if (result.error != null) {
+          messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+        }
+      } catch (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to pick file: $error')),
+        );
+      }
+    } else {
+      // Desktop: Use text input dialog
+      final pathController = TextEditingController();
+      final confirmed =
+          await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Restore from file'),
+              content: TextField(
+                controller: pathController,
+                decoration: const InputDecoration(
+                  labelText: 'Database backup path',
+                  hintText: r'/Users/me/Documents/VenueBooks/backups/backup.db',
+                ),
               ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Restore'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Restore'),
+                ),
+              ],
+            ),
+          ) ??
+          false;
 
-    if (!confirmed) {
-      return;
-    }
+      if (!confirmed) {
+        return;
+      }
 
-    final path = pathController.text.trim();
-    if (path.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid path.')),
-      );
-      return;
-    }
+      final path = pathController.text.trim();
+      if (path.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a valid path.')),
+        );
+        return;
+      }
 
-    final result = await controller.restoreBackup(filePath: path);
-    final messenger = ScaffoldMessenger.of(context);
-    if (result.isSuccess) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Backup restored from "$path".')),
-      );
-    } else if (result.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+      final result = await controller.restoreBackup(filePath: path);
+      final messenger = ScaffoldMessenger.of(context);
+      if (result.isSuccess) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Backup restored from "$path".')),
+        );
+      } else if (result.error != null) {
+        messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+      }
     }
   }
 
@@ -279,6 +350,7 @@ class _BackupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = PlatformUtils.isMobilePlatform();
     final theme = Theme.of(context);
     final lastBackupText = latestBackup == null
         ? 'No backups yet'
@@ -289,13 +361,10 @@ class _BackupHeader extends StatelessWidget {
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.all(isMobile ? 12 : 16),
+        child: isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('Local backups', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
@@ -309,28 +378,61 @@ class _BackupHeader extends StatelessWidget {
                     'under a "backups" directory.',
                     style: theme.textTheme.bodyMedium,
                   ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.backup),
+                    label: const Text('Create backup'),
+                    onPressed: isProcessing ? null : onCreateBackup,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Restore from file'),
+                    onPressed: isProcessing ? null : onRestoreFromFile,
+                  ),
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Local backups', style: theme.textTheme.titleLarge),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Last backup: $lastBackupText',
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Backups are stored inside the application documents folder '
+                          'under a "backups" directory.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FilledButton.icon(
+                        icon: const Icon(Icons.backup),
+                        label: const Text('Create backup'),
+                        onPressed: isProcessing ? null : onCreateBackup,
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.upload_file),
+                        label: const Text('Restore from file'),
+                        onPressed: isProcessing ? null : onRestoreFromFile,
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FilledButton.icon(
-                  icon: const Icon(Icons.backup),
-                  label: const Text('Create backup'),
-                  onPressed: isProcessing ? null : onCreateBackup,
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Restore from file'),
-                  onPressed: isProcessing ? null : onRestoreFromFile,
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -357,6 +459,8 @@ class _BackupList extends StatelessWidget {
       );
     }
 
+    final isMobile = PlatformUtils.isMobilePlatform();
+
     return ListView.separated(
       itemCount: backups.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -366,24 +470,60 @@ class _BackupList extends StatelessWidget {
           leading: const Icon(Icons.insert_drive_file_outlined),
           title: Text(_formatDate(record.backupDate)),
           subtitle: Text(
-            '${_formatFileSize(record.fileSize)} • ${record.backupType} • '
-            '${record.backupPath}',
+            isMobile
+                ? '${_formatFileSize(record.fileSize)} • ${record.backupType}'
+                : '${_formatFileSize(record.fileSize)} • ${record.backupType} • '
+                    '${record.backupPath}',
           ),
-          trailing: Wrap(
-            spacing: 8,
-            children: [
-              IconButton(
-                tooltip: 'Restore',
-                onPressed: isBusy ? null : () => onRestore(record),
-                icon: const Icon(Icons.settings_backup_restore),
-              ),
-              IconButton(
-                tooltip: 'Delete',
-                onPressed: isBusy ? null : () => onDelete(record),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
+          trailing: isMobile
+              ? PopupMenuButton(
+                  onSelected: (value) {
+                    if (value == 'restore') {
+                      onRestore(record);
+                    } else if (value == 'delete') {
+                      onDelete(record);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'restore',
+                      enabled: !isBusy,
+                      child: const Row(
+                        children: [
+                          Icon(Icons.settings_backup_restore),
+                          SizedBox(width: 8),
+                          Text('Restore'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      enabled: !isBusy,
+                      child: const Row(
+                        children: [
+                          Icon(Icons.delete_outline),
+                          SizedBox(width: 8),
+                          Text('Delete'),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Wrap(
+                  spacing: 8,
+                  children: [
+                    IconButton(
+                      tooltip: 'Restore',
+                      onPressed: isBusy ? null : () => onRestore(record),
+                      icon: const Icon(Icons.settings_backup_restore),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete',
+                      onPressed: isBusy ? null : () => onDelete(record),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
+                ),
         );
       },
     );

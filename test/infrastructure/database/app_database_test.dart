@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:venuebook/infrastructure/database/app_database.dart';
 
@@ -70,9 +69,13 @@ void main() {
   });
 
   test('upgrades version 3 database with missing tables', () async {
+    // Ensure AppDatabase is closed and reset before creating legacy database
+    await AppDatabase.instance.resetForTesting();
+    
     final dbPath = p.join(tempDir.path, 'venuebook.db');
     final factory = databaseFactory;
 
+    // Create version 3 database manually
     final legacyDb = await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
@@ -80,11 +83,20 @@ void main() {
         onCreate: (db, version) async {
           await _createLegacySchema(db);
         },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          // Should not be called for initial creation
+        },
       ),
     );
+    // Verify version is set correctly
+    final version = await legacyDb.getVersion();
+    expect(version, equals(3));
     await legacyDb.close();
 
+    // Now open with AppDatabase which should upgrade from version 3 to 8
     final upgradedDb = await AppDatabase.instance.database;
+    final upgradedVersion = await upgradedDb.getVersion();
+    expect(upgradedVersion, equals(8));
 
     expect(await _tableExists(upgradedDb, 'missed_day_notifications'), isTrue);
     expect(await _tableExists(upgradedDb, 'app_settings'), isTrue);
@@ -124,6 +136,15 @@ Future<bool> _indexExists(Database db, String index) async {
 
 Future<void> _createLegacySchema(Database db) async {
   await db.execute('''
+    CREATE TABLE IF NOT EXISTS account_owners (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1
+    );
+  ''');
+  await db.execute('''
     CREATE TABLE locations (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -139,11 +160,13 @@ Future<void> _createLegacySchema(Database db) async {
       id TEXT PRIMARY KEY,
       location_id TEXT NOT NULL,
       owner_name TEXT NOT NULL,
+      account_owner_id TEXT,
       share_percentage REAL NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       is_active INTEGER NOT NULL DEFAULT 1,
       FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+      FOREIGN KEY (account_owner_id) REFERENCES account_owners(id),
       CHECK (share_percentage >= 0 AND share_percentage <= 100)
     );
   ''');
@@ -219,17 +242,9 @@ Future<void> _createLegacySchema(Database db) async {
     'ON expenses(expense_type_id);',
   );
 
-  await db.execute('''
-    CREATE TABLE account_owners (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      is_active INTEGER NOT NULL DEFAULT 1
-    );
-  ''');
+  // account_owners table already created at the beginning of this function
   await db.execute(
-    'CREATE UNIQUE INDEX idx_account_owners_name '
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_account_owners_name '
     'ON account_owners(lower(name));',
   );
 

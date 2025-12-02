@@ -8,7 +8,6 @@ import 'account_owner_providers.dart';
 import 'expense_providers.dart';
 import 'location_providers.dart';
 import 'sale_providers.dart';
-import 'sales_category_providers.dart';
 
 final dashboardReportRepositoryProvider = Provider<DashboardReportRepository>((
   ref,

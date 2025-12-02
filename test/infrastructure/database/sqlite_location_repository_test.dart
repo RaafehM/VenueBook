@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/ownership_share.dart';
@@ -23,6 +22,15 @@ void main() {
         },
         onCreate: (db, version) async {
           await db.execute('''
+            CREATE TABLE account_owners (
+              id TEXT PRIMARY KEY,
+              name TEXT NOT NULL,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              is_active INTEGER NOT NULL DEFAULT 1
+            );
+          ''');
+          await db.execute('''
             CREATE TABLE locations (
               id TEXT PRIMARY KEY,
               name TEXT NOT NULL,
@@ -37,11 +45,13 @@ void main() {
               id TEXT PRIMARY KEY,
               location_id TEXT NOT NULL,
               owner_name TEXT NOT NULL,
+              account_owner_id TEXT,
               share_percentage REAL NOT NULL,
               created_at TEXT NOT NULL,
               updated_at TEXT NOT NULL,
               is_active INTEGER NOT NULL DEFAULT 1,
               FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+              FOREIGN KEY (account_owner_id) REFERENCES account_owners(id),
               CHECK (share_percentage >= 0 AND share_percentage <= 100)
             );
           ''');

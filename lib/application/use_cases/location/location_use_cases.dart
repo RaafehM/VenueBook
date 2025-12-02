@@ -16,12 +16,14 @@ class OwnershipShareInput {
     required this.ownerName,
     required this.sharePercentage,
     this.isActive = true,
+    this.accountOwnerId,
   });
 
   final String? id;
   final String ownerName;
   final double sharePercentage;
   final bool isActive;
+  final String? accountOwnerId;
 }
 
 class CreateLocationCommand {
@@ -266,6 +268,7 @@ List<OwnershipShare> _mapShares(
           createdAt: effectiveTimestamp,
           updatedAt: effectiveTimestamp,
           isActive: input.isActive,
+          accountOwnerId: input.accountOwnerId,
         ),
       )
       .toList(growable: false);

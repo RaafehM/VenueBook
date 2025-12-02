@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_management_screen.dart';
@@ -20,6 +19,7 @@ import 'package:venuebook/presentation/screens/sales/sales_management_screen.dar
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/settings/settings_screen.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class _NavigationItem {
   const _NavigationItem({
@@ -77,6 +77,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ),
         );
 
+        final compactContent = ShellDrawerScope(
+          openDrawer: () => _mobileScaffoldKey.currentState?.openDrawer(),
+          child: content,
+        );
+
         if (isCompact) {
           return Scaffold(
             key: _mobileScaffoldKey,
@@ -87,32 +92,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 _handleDestinationSelected(value);
               },
             ),
-            body: Stack(
-              children: [
-                content,
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: SafeArea(
-                    child: Material(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surface
-                          .withOpacity(0.9),
-                      shape: const CircleBorder(),
-                      elevation: 2,
-                      clipBehavior: Clip.antiAlias,
-                      child: IconButton(
-                        tooltip: 'Open navigation',
-                        icon: const Icon(Icons.menu),
-                        onPressed: () =>
-                            _mobileScaffoldKey.currentState?.openDrawer(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            body: compactContent,
           );
         }
 

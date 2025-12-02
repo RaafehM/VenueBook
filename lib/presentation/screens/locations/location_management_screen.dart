@@ -4,10 +4,13 @@ import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/location/location_use_cases.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/presentation/screens/locations/location_controller.dart';
+import 'package:venuebook/presentation/screens/locations/location_details_screen.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_details_panel.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_form_dialog.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_list_view.dart';
 import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
+import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
 class LocationManagementScreen extends ConsumerWidget {
   const LocationManagementScreen({super.key});
@@ -17,8 +20,19 @@ class LocationManagementScreen extends ConsumerWidget {
     final state = ref.watch(locationControllerProvider);
     final controller = ref.read(locationControllerProvider.notifier);
 
+    final isMobile = PlatformUtils.isMobilePlatform();
+    final drawerScope = ShellDrawerScope.maybeOf(context);
+    final showDrawerButton = isMobile && drawerScope != null;
+
     return Scaffold(
       appBar: AppBar(
+        leading: showDrawerButton
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Open navigation',
+                onPressed: drawerScope.openDrawer,
+              )
+            : null,
         title: const Text('Location Management'),
         actions: [
           IconButton(
@@ -45,7 +59,31 @@ class LocationManagementScreen extends ConsumerWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                final isMobile = PlatformUtils.isMobilePlatform();
                 final isWide = constraints.maxWidth >= 900;
+
+                // Mobile: Navigation-based (list only, navigate to details)
+                if (isMobile) {
+                  return LocationListView(
+                    locations: state.locations,
+                    isLoading: state.isLoading,
+                    selectedLocationId: state.selectedLocationId,
+                    onSelect: (locationId) {
+                      controller.selectLocation(locationId);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => LocationDetailsScreen(
+                            locationId: locationId,
+                          ),
+                        ),
+                      );
+                    },
+                    onCreateRequest: () =>
+                        _handleCreateLocation(context, controller),
+                  );
+                }
+
+                // Desktop: Side-by-side layout (unchanged)
                 if (isWide) {
                   return Row(
                     children: [
@@ -92,6 +130,7 @@ class LocationManagementScreen extends ConsumerWidget {
                   );
                 }
 
+                // Desktop narrow: Stacked layout (unchanged)
                 return Column(
                   children: [
                     Expanded(

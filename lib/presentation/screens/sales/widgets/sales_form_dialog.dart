@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:venuebook/application/use_cases/sale/sale_use_cases.dart';
 import 'package:venuebook/domain/entities/sale.dart';
+import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
 import 'package:venuebook/presentation/widgets/attachments/attachment_picker_field.dart';
 
@@ -20,6 +21,25 @@ Future<SaleFormResult?> showSaleFormDialog({
   Map<String, String> locationNames = const {},
   Map<String, String> categoryNames = const {},
 }) {
+  final isMobile = PlatformUtils.isMobilePlatform();
+  
+  if (isMobile) {
+    // Mobile: Full-screen dialog
+    return showDialog<SaleFormResult>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        insetPadding: EdgeInsets.zero,
+        child: _SaleFormDialog(
+          initialSale: initialSale,
+          locationNames: locationNames,
+          categoryNames: categoryNames,
+        ),
+      ),
+    );
+  }
+  
+  // Desktop: Centered dialog
   return showDialog<SaleFormResult>(
     context: context,
     builder: (context) => _SaleFormDialog(
@@ -79,16 +99,16 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.isEditing ? 'Edit Sale' : 'Add Sale'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    final isMobile = PlatformUtils.isMobilePlatform();
+    
+    final content = Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 16 : 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedLocationId.isEmpty
                       ? null
@@ -184,7 +204,34 @@ class _SaleFormDialogState extends State<_SaleFormDialog> {
               ],
             ),
           ),
+    );
+
+    if (isMobile) {
+      // Mobile: Full-screen with app bar
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(widget.isEditing ? 'Edit Sale' : 'Add Sale'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: _submit,
+              child: Text(widget.isEditing ? 'Save' : 'Create'),
+            ),
+          ],
         ),
+        body: SafeArea(child: content),
+      );
+    }
+
+    // Desktop: Centered dialog
+    return AlertDialog(
+      title: Text(widget.isEditing ? 'Edit Sale' : 'Add Sale'),
+      content: SizedBox(
+        width: 420,
+        child: content,
       ),
       actions: [
         TextButton(

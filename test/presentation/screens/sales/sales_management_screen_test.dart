@@ -56,14 +56,16 @@ void main() {
       final attachmentRepository = InMemoryAttachmentRepository();
       final attachmentStorage = AttachmentFileStorage();
       await locationRepository.seed(_location('loc-1', 'Downtown'));
+      // Use a date within the last 7 days (default range)
+      final saleDate = DateTime.now().subtract(const Duration(days: 1));
       await saleRepository.seed(
         Sale(
           id: 'sale-1',
           locationId: 'loc-1',
           amount: 1200,
-          transactionDate: DateTime.utc(2025, 11, 24),
-          createdAt: DateTime.utc(2025, 11, 24),
-          updatedAt: DateTime.utc(2025, 11, 24),
+          transactionDate: saleDate,
+          createdAt: saleDate,
+          updatedAt: saleDate,
         ),
       );
 

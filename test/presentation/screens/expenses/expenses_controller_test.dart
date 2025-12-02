@@ -16,7 +16,7 @@ import '../../../support/in_memory_expense_type_repository.dart';
 import '../../../support/in_memory_location_repository.dart';
 
 void main() {
-  Expense _buildExpense({
+  Expense buildExpense({
     required String id,
     required DateTime transactionDate,
   }) {
@@ -33,7 +33,7 @@ void main() {
     );
   }
 
-  ExpensesController _buildController({
+  ExpensesController buildController({
     InMemoryExpenseRepository? expenseRepository,
     InMemoryLocationRepository? locationRepository,
     InMemoryExpenseTypeRepository? expenseTypeRepository,
@@ -69,14 +69,14 @@ void main() {
     late ExpensesController controller;
 
     setUp(() {
-      controller = _buildController();
+      controller = buildController();
       controller.state = controller.state.copyWith(
         expenses: [
-          _buildExpense(
+          buildExpense(
             id: 'newer',
             transactionDate: DateTime.utc(2025, 11, 24),
           ),
-          _buildExpense(
+          buildExpense(
             id: 'older',
             transactionDate: DateTime.utc(2025, 11, 20),
           ),
@@ -101,7 +101,7 @@ void main() {
     });
   });
 
-  Location _buildLocation() {
+  Location buildLocation() {
     final now = DateTime.now().toUtc();
     return Location(
       id: 'loc-1',
@@ -123,7 +123,7 @@ void main() {
     );
   }
 
-  ExpenseType _buildExpenseType() {
+  ExpenseType buildExpenseType() {
     final now = DateTime.now().toUtc();
     return ExpenseType(
       id: 'type-1',
@@ -137,7 +137,7 @@ void main() {
     late ExpensesController controller;
 
     setUp(() {
-      controller = _buildController();
+      controller = buildController();
     });
 
     test('toggles grouping state', () {
@@ -159,9 +159,9 @@ void main() {
       expenseRepository = InMemoryExpenseRepository();
       locationRepository = InMemoryLocationRepository();
       expenseTypeRepository = InMemoryExpenseTypeRepository();
-      await locationRepository.seed(_buildLocation());
-      await expenseTypeRepository.seed(_buildExpenseType());
-      controller = _buildController(
+      await locationRepository.seed(buildLocation());
+      await expenseTypeRepository.seed(buildExpenseType());
+      controller = buildController(
         expenseRepository: expenseRepository,
         locationRepository: locationRepository,
         expenseTypeRepository: expenseTypeRepository,
@@ -169,7 +169,7 @@ void main() {
       final now = DateTime.now().toUtc();
       for (var i = 0; i < 60; i++) {
         await expenseRepository.seed(
-          _buildExpense(
+          buildExpense(
             id: 'expense-$i',
             transactionDate: now.subtract(Duration(minutes: i)),
           ),
