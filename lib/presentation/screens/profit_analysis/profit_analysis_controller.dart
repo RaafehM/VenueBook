@@ -134,11 +134,19 @@ class OwnerNetShareRow {
     required this.ownerName,
     required this.amount,
     required this.percentageOfNet,
+    this.withdrawals = 0.0,
+    this.profitAfterWithdrawals,
   });
 
   final String ownerName;
   final double amount;
   final double percentageOfNet;
+  final double withdrawals;
+  final double? profitAfterWithdrawals;
+
+  /// Profit after withdrawals (owner profit - owner withdrawals).
+  double get profitAfterWithdrawalsValue =>
+      profitAfterWithdrawals ?? (amount - withdrawals);
 }
 
 class OwnerShareStackedBarEntry {
@@ -212,14 +220,13 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
       report.ownerProfits,
       report.profitAfterWithdrawals,
     );
-    final chartEntries = _buildStackedBarEntries(report.locationBreakdowns);
 
     state = state.copyWith(
       isLoading: false,
       summary: summary,
       locations: locations,
       ownerShares: ownerShares,
-      chartEntries: chartEntries,
+      chartEntries: const [],
       undistributedProfit: report.undistributedProfit,
       clearError: true,
     );
@@ -298,30 +305,13 @@ List<OwnerNetShareRow> _buildOwnerRows(
           percentageOfNet: denominator == null
               ? 0
               : (entry.amount / denominator) * 100,
+          withdrawals: entry.withdrawals,
+          profitAfterWithdrawals: entry.profitAfterWithdrawalsValue,
         ),
       )
       .toList(growable: false);
 }
 
-List<OwnerShareStackedBarEntry> _buildStackedBarEntries(
-  List<LocationProfitBreakdown> breakdowns,
-) {
-  return breakdowns
-      .map(
-        (breakdown) => OwnerShareStackedBarEntry(
-          locationName: breakdown.locationName,
-          segments: breakdown.ownerAllocations
-              .map(
-                (allocation) => OwnerShareStackSegment(
-                  ownerName: allocation.ownerName,
-                  amount: allocation.amount,
-                ),
-              )
-              .toList(growable: false),
-        ),
-      )
-      .toList(growable: false);
-}
 
 DateTimeRange _rangeForPreset(
   ProfitAnalysisQuickRange quickRange,

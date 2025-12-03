@@ -43,6 +43,7 @@ void main() {
               id: 'share-a1',
               locationId: 'loc-a',
               ownerName: 'Owner A',
+              accountOwnerId: 'owner-a',
               sharePercentage: 60,
               createdAt: start,
               updatedAt: start,
@@ -51,6 +52,7 @@ void main() {
               id: 'share-a2',
               locationId: 'loc-a',
               ownerName: 'Owner B',
+              accountOwnerId: 'owner-b',
               sharePercentage: 40,
               createdAt: start,
               updatedAt: start,
@@ -68,6 +70,7 @@ void main() {
               id: 'share-b1',
               locationId: 'loc-b',
               ownerName: 'Owner B',
+              accountOwnerId: 'owner-b',
               sharePercentage: 50,
               createdAt: start,
               updatedAt: start,
@@ -76,6 +79,7 @@ void main() {
               id: 'share-b2',
               locationId: 'loc-b',
               ownerName: 'Owner C',
+              accountOwnerId: 'owner-c',
               sharePercentage: 50,
               createdAt: start,
               updatedAt: start,
@@ -137,6 +141,7 @@ void main() {
       await withdrawalRepository.seed(
         _withdrawal(
           id: 'wd-1',
+          ownerId: 'owner-a',
           amount: 1000,
           date: start.add(const Duration(days: 2)),
         ),
@@ -144,6 +149,7 @@ void main() {
       await withdrawalRepository.seed(
         _withdrawal(
           id: 'wd-2',
+          ownerId: 'owner-b',
           amount: 500,
           date: start.add(const Duration(days: 4)),
         ),
@@ -172,8 +178,14 @@ void main() {
       );
 
       expect(ownerA.amount, closeTo(1600, 0.01));
+      expect(ownerA.withdrawals, closeTo(1000, 0.01));
+      expect(ownerA.profitAfterWithdrawalsValue, closeTo(600, 0.01));
       expect(ownerB.amount, closeTo(1233.33, 0.01));
+      expect(ownerB.withdrawals, closeTo(500, 0.01));
+      expect(ownerB.profitAfterWithdrawalsValue, closeTo(733.33, 0.01));
       expect(ownerC.amount, closeTo(166.66, 0.01));
+      expect(ownerC.withdrawals, closeTo(0, 0.01));
+      expect(ownerC.profitAfterWithdrawalsValue, closeTo(166.66, 0.01));
       expect(report.undistributedProfit.abs(), lessThan(0.001));
     });
 
@@ -194,6 +206,7 @@ void main() {
         await withdrawalRepository.seed(
           _withdrawal(
             id: 'wd-10',
+            ownerId: 'owner-a',
             amount: 200,
             date: start.add(const Duration(days: 1)),
           ),
@@ -239,8 +252,85 @@ void main() {
       );
 
       expect(ownerA.amount, closeTo(-300, 0.001));
+      expect(ownerA.withdrawals, closeTo(0, 0.001));
+      expect(ownerA.profitAfterWithdrawalsValue, closeTo(-300, 0.001));
       expect(ownerB.amount, closeTo(-200, 0.001));
+      expect(ownerB.withdrawals, closeTo(0, 0.001));
+      expect(ownerB.profitAfterWithdrawalsValue, closeTo(-200, 0.001));
       expect(report.undistributedProfit.abs(), lessThan(0.001));
+    });
+
+    test('calculates withdrawals per owner correctly', () async {
+      await saleRepository.seed(
+        _sale(
+          id: 'sale-1',
+          locationId: 'loc-a',
+          amount: 10000,
+          date: start.add(const Duration(days: 1)),
+        ),
+      );
+      await expenseRepository.seed(
+        _expense(
+          id: 'expense-1',
+          locationId: 'loc-a',
+          amount: 2000,
+          date: start.add(const Duration(days: 2)),
+        ),
+      );
+
+      // Withdrawals are deducted from total profit before distribution
+      // periodProfit = 8000, totalWithdrawals = 3500, profitAfterWithdrawals = 4500
+      // Owner A has 60% share, so should get 2700 (4500 * 0.6)
+      // Owner B has 40% share, so should get 1800 (4500 * 0.4)
+      await withdrawalRepository.seed(
+        _withdrawal(
+          id: 'wd-a1',
+          ownerId: 'owner-a',
+          amount: 2000,
+          date: start.add(const Duration(days: 3)),
+        ),
+      );
+      await withdrawalRepository.seed(
+        _withdrawal(
+          id: 'wd-a2',
+          ownerId: 'owner-a',
+          amount: 1000,
+          date: start.add(const Duration(days: 4)),
+        ),
+      );
+      await withdrawalRepository.seed(
+        _withdrawal(
+          id: 'wd-b1',
+          ownerId: 'owner-b',
+          amount: 500,
+          date: start.add(const Duration(days: 3)),
+        ),
+      );
+
+      final result = await service.calculate(start: start, end: end);
+      expect(result.isSuccess, true);
+      final report = result.data!;
+
+      expect(report.periodProfit, closeTo(8000, 0.001));
+      expect(report.totalWithdrawals, closeTo(3500, 0.001));
+      expect(report.profitAfterWithdrawals, closeTo(4500, 0.001));
+
+      final ownerA = report.ownerProfits.firstWhere(
+        (entry) => entry.ownerName == 'Owner A',
+      );
+      final ownerB = report.ownerProfits.firstWhere(
+        (entry) => entry.ownerName == 'Owner B',
+      );
+
+      // Owner A: 2700 profit (60% of 4500) - 3000 withdrawals = -300 after withdrawals
+      expect(ownerA.amount, closeTo(2700, 0.01));
+      expect(ownerA.withdrawals, closeTo(3000, 0.01));
+      expect(ownerA.profitAfterWithdrawalsValue, closeTo(-300, 0.01));
+
+      // Owner B: 1800 profit (40% of 4500) - 500 withdrawals = 1300 after withdrawals
+      expect(ownerB.amount, closeTo(1800, 0.01));
+      expect(ownerB.withdrawals, closeTo(500, 0.01));
+      expect(ownerB.profitAfterWithdrawalsValue, closeTo(1300, 0.01));
     });
   });
 }
@@ -303,11 +393,12 @@ OwnerWithdrawal _withdrawal({
   required String id,
   required double amount,
   required DateTime date,
+  String? ownerId,
 }) {
   final timestamp = DateTime.utc(2025, 1, 1);
   return OwnerWithdrawal(
     id: id,
-    accountOwnerId: 'owner',
+    accountOwnerId: ownerId ?? 'owner',
     amount: amount,
     purpose: 'Test',
     withdrawalDate: date,

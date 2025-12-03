@@ -109,19 +109,19 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/presentation/screens/location_report/location_report_screen.dart` - Update UI for "All Locations" message
 
 **Checklist:**
-- [ ] Update `LocationReportState.initial()` to use current month (first day to last day) instead of rolling 30 days
-- [ ] Update `_refreshForSelection()` to handle `null` locationId for "All Locations"
-- [ ] Create new use case method or extend existing to support all locations aggregation:
-  - [ ] Aggregate sales across all locations
-  - [ ] Aggregate expenses across all locations
-  - [ ] Calculate total profit
-  - [ ] Show combined statistics
-- [ ] Update UI to show appropriate message when "All Locations" is selected and no location is chosen
-- [ ] Update UI to display aggregate report when "All Locations" is selected
-- [ ] Ensure filter still works with "All Locations" option
-- [ ] Write unit tests for all locations aggregation
-- [ ] Write integration tests for location reports with all locations
-- [ ] Run full test suite and fix any failures
+- [x] Update `LocationReportState.initial()` to use current month (first day to last day) instead of rolling 30 days
+- [x] Update `_refreshForSelection()` to handle `null` locationId for "All Locations"
+- [x] Create new use case method or extend existing to support all locations aggregation:
+  - [x] Aggregate sales across all locations
+  - [x] Aggregate expenses across all locations
+  - [x] Calculate total profit
+  - [x] Show combined statistics
+- [x] Update UI to show appropriate message when "All Locations" is selected and no location is chosen
+- [x] Update UI to display aggregate report when "All Locations" is selected
+- [x] Ensure filter still works with "All Locations" option
+- [x] Write unit tests for all locations aggregation
+- [x] Write integration tests for location reports with all locations
+- [x] Run full test suite and fix any failures
 
 ### Task 5: Refactor Profit Analysis Page
 
@@ -134,24 +134,24 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/presentation/widgets/charts/owner_share_stacked_bar_chart.dart` - May be removed if unused
 
 **Checklist:**
-- [ ] Remove "Ownership Distribution" chart card from overview tab (lines 97-114)
-- [ ] Remove old "Shareholder Breakdown" card from overview tab (if different from new one)
-- [ ] Update details pane to show locations as collapsible sections:
-  - [ ] Use `ExpansionTile` or similar for each location
-  - [ ] Show location name and total profit in header
-  - [ ] Show detailed breakdown when expanded
-- [ ] Show total profit on the side (summary card or sidebar)
-- [ ] Update initial range in controller to use current month (calendar month)
-- [ ] Update shareholder breakdown calculation:
-  - [ ] Calculate owner profit based on share percentage across all locations
-  - [ ] Fetch withdrawals for each owner within the time period
-  - [ ] Calculate profit after withdrawals (owner profit - owner withdrawals)
-  - [ ] Display both values in shareholder breakdown
-- [ ] Update `_buildOwnerRows()` to include withdrawal information
-- [ ] Update UI to display owner profit and profit after withdrawals
-- [ ] Write unit tests for withdrawal deduction per owner
-- [ ] Write integration tests for profit analysis with withdrawals
-- [ ] Run full test suite and fix any failures
+- [x] Remove "Ownership Distribution" chart card from overview tab (lines 97-114)
+- [x] Remove old "Shareholder Breakdown" card from overview tab (if different from new one)
+- [x] Update details pane to show locations as collapsible sections:
+  - [x] Use `ExpansionTile` or similar for each location
+  - [x] Show location name and total profit in header
+  - [x] Show detailed breakdown when expanded
+- [x] Show total profit on the side (summary card or sidebar)
+- [x] Update initial range in controller to use current month (calendar month)
+- [x] Update shareholder breakdown calculation:
+  - [x] Calculate owner profit based on share percentage across all locations
+  - [x] Fetch withdrawals for each owner within the time period
+  - [x] Calculate profit after withdrawals (owner profit - owner withdrawals)
+  - [x] Display both values in shareholder breakdown
+- [x] Update `_buildOwnerRows()` to include withdrawal information
+- [x] Update UI to display owner profit and profit after withdrawals
+- [x] Write unit tests for withdrawal deduction per owner
+- [x] Write integration tests for profit analysis with withdrawals
+- [x] Run full test suite and fix any failures
 
 ### Task 6: Restructure Owner/Shareholder Relationship
 

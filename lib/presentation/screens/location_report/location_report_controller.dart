@@ -105,7 +105,8 @@ class LocationReportController extends StateNotifier<LocationReportState> {
     }
     final locationId = state.selectedLocationId;
     if (locationId == null) {
-      await _loadLocations();
+      // "All Locations" selected - load aggregate report
+      await _refreshForAllLocations();
       return;
     }
     await _refreshForSelection(locationId);
@@ -123,10 +124,8 @@ class LocationReportController extends StateNotifier<LocationReportState> {
     final normalized = _normalize(locationId);
     // Handle "All Locations" special value
     if (normalized == '__ALL_LOCATIONS__') {
-      // For now, we'll treat "All" as null and show aggregate
-      // This will need use case support for true aggregation
       state = state.copyWith(selectedLocationId: null);
-      state = state.copyWith(clearReport: true);
+      await refresh();
       return;
     }
     if (normalized == state.selectedLocationId) {
@@ -174,7 +173,8 @@ class LocationReportController extends StateNotifier<LocationReportState> {
         selectedLocationId: selection,
       );
       if (selection == null) {
-        state = state.copyWith(isLoading: false);
+        // "All Locations" selected - load aggregate report
+        await _refreshForAllLocations();
         return;
       }
       await _refreshForSelection(selection);
@@ -196,6 +196,27 @@ class LocationReportController extends StateNotifier<LocationReportState> {
     final end = state.filterEnd!;
     final result = await getLocationReportUseCase.execute(
       locationId: locationId,
+      start: start,
+      end: end,
+    );
+    if (result.isSuccess) {
+      state = state.copyWith(isLoading: false, report: result.data);
+    } else {
+      state = state.copyWith(isLoading: false, errorMessage: result.error);
+    }
+    _refreshInProgress = false;
+  }
+
+  Future<void> _refreshForAllLocations() async {
+    if (_refreshInProgress) {
+      return;
+    }
+    _refreshInProgress = true;
+    state = state.copyWith(isLoading: true, clearError: true);
+    final start = state.filterStart!;
+    final end = state.filterEnd!;
+    final result = await getLocationReportUseCase.execute(
+      locationId: null, // null means all locations
       start: start,
       end: end,
     );

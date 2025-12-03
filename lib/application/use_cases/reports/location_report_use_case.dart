@@ -77,14 +77,10 @@ class GetLocationReportUseCase {
   final ExpenseRepository _expenseRepository;
 
   Future<UseCaseResult<LocationReport>> execute({
-    required String locationId,
+    String? locationId,
     required DateTime start,
     required DateTime end,
   }) async {
-    final trimmedLocationId = _normalize(locationId);
-    if (trimmedLocationId == null) {
-      return UseCaseResult.failure('A location is required for this report.');
-    }
     if (start.isAfter(end)) {
       return UseCaseResult.failure(
         'Start date must be before or equal to the end date.',
@@ -95,6 +91,20 @@ class GetLocationReportUseCase {
     final normalizedEnd = end.toUtc();
 
     try {
+      // Handle "All Locations" aggregation
+      if (locationId == null) {
+        return await _buildAllLocationsReport(
+          normalizedStart,
+          normalizedEnd,
+        );
+      }
+
+      // Handle single location report
+      final trimmedLocationId = _normalize(locationId);
+      if (trimmedLocationId == null) {
+        return UseCaseResult.failure('A location is required for this report.');
+      }
+
       final location = await _locationRepository.findById(trimmedLocationId);
       if (location == null) {
         return UseCaseResult.failure(
@@ -224,6 +234,188 @@ class GetLocationReportUseCase {
 
   DateTime _startOfDay(DateTime value) =>
       DateTime.utc(value.year, value.month, value.day);
+
+  Future<UseCaseResult<LocationReport>> _buildAllLocationsReport(
+    DateTime start,
+    DateTime end,
+  ) async {
+    try {
+      // Fetch all sales and expenses across all locations
+      final salesFuture = _saleRepository.fetchByDateRange(
+        start: start,
+        end: end,
+        locationId: null,
+      );
+      final expensesFuture = _expenseRepository.fetchByDateRange(
+        start: start,
+        end: end,
+        locationId: null,
+      );
+      final locationsFuture = _locationRepository.fetchLocations(
+        includeInactive: true,
+      );
+
+      final sales = await salesFuture;
+      final expenses = await expensesFuture;
+      final locations = await locationsFuture;
+
+      final sortedSales = List<Sale>.from(sales)
+        ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+      final sortedExpenses = List<Expense>.from(expenses)
+        ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+
+      final totalSales = _sumAmounts(sortedSales, (sale) => sale.amount);
+      final totalExpenses = _sumAmounts(
+        sortedExpenses,
+        (expense) => expense.amount,
+      );
+      final netProfit = totalSales - totalExpenses;
+
+      // Build aggregated owner shares across all locations
+      final ownerShares = _buildAggregatedOwnerShares(
+        locations,
+        sortedSales,
+        sortedExpenses,
+        start,
+        end,
+      );
+
+      final dailySnapshots = _buildDailySnapshots(
+        start,
+        end,
+        sortedSales,
+        sortedExpenses,
+      );
+
+      // Create synthetic "All Locations" location
+      final allLocationsLocation = Location(
+        id: '__ALL_LOCATIONS__',
+        name: 'All Locations',
+        description: 'Aggregate report for all locations',
+        createdAt: DateTime.now().toUtc(),
+        updatedAt: DateTime.now().toUtc(),
+        isActive: true,
+        ownershipShares: ownerShares
+            .map(
+              (share) => OwnershipShare(
+                id: '${share.ownerName}_all',
+                locationId: '__ALL_LOCATIONS__',
+                ownerName: share.ownerName,
+                sharePercentage: share.percentage,
+                createdAt: DateTime.now().toUtc(),
+                updatedAt: DateTime.now().toUtc(),
+                isActive: true,
+              ),
+            )
+            .toList(),
+      );
+
+      final report = LocationReport(
+        location: allLocationsLocation,
+        start: start,
+        end: end,
+        totalSales: totalSales,
+        totalExpenses: totalExpenses,
+        netProfit: netProfit,
+        ownerShares: ownerShares,
+        dailySnapshots: dailySnapshots,
+        sales: List.unmodifiable(sortedSales),
+        expenses: List.unmodifiable(sortedExpenses),
+      );
+
+      return UseCaseResult.success(report);
+    } catch (error) {
+      return UseCaseResult.failure(
+        'Unable to build all locations report. ${error.toString()}',
+      );
+    }
+  }
+
+  List<LocationOwnerShare> _buildAggregatedOwnerShares(
+    List<Location> locations,
+    List<Sale> allSales,
+    List<Expense> allExpenses,
+    DateTime start,
+    DateTime end,
+  ) {
+    // Calculate profit per location
+    final locationProfits = <String, double>{};
+    final locationSales = <String, List<Sale>>{};
+    final locationExpenses = <String, List<Expense>>{};
+
+    for (final location in locations) {
+      final locationSalesList = allSales
+          .where((sale) => sale.locationId == location.id)
+          .toList();
+      final locationExpensesList = allExpenses
+          .where((expense) => expense.locationId == location.id)
+          .toList();
+
+      locationSales[location.id] = locationSalesList;
+      locationExpenses[location.id] = locationExpensesList;
+
+      final locationTotalSales =
+          _sumAmounts(locationSalesList, (sale) => sale.amount);
+      final locationTotalExpenses =
+          _sumAmounts(locationExpensesList, (expense) => expense.amount);
+      locationProfits[location.id] = locationTotalSales - locationTotalExpenses;
+    }
+
+    // Aggregate owner shares across all locations
+    // For each owner, sum their profit share from all locations
+    final ownerTotalProfit = <String, double>{};
+    final ownerTotalPercentage = <String, double>{};
+
+    for (final location in locations) {
+      final locationProfit = locationProfits[location.id] ?? 0.0;
+      if (locationProfit <= 0) {
+        continue; // Skip locations with no profit
+      }
+
+      for (final share in location.ownershipShares) {
+        if (!share.isActive) {
+          continue;
+        }
+
+        final ownerKey = share.accountOwnerId ?? share.ownerName;
+        final ownerShareAmount = locationProfit * (share.sharePercentage / 100);
+
+        ownerTotalProfit[ownerKey] =
+            (ownerTotalProfit[ownerKey] ?? 0.0) + ownerShareAmount;
+        // Track weighted average percentage (simplified - just sum for now)
+        ownerTotalPercentage[ownerKey] =
+            (ownerTotalPercentage[ownerKey] ?? 0.0) +
+                share.sharePercentage;
+      }
+    }
+
+    // Calculate total profit for percentage calculation
+    final totalProfit = ownerTotalProfit.values.fold<double>(0, (a, b) => a + b);
+
+    // Build LocationOwnerShare list
+    final aggregatedShares = <LocationOwnerShare>[];
+    for (final entry in ownerTotalProfit.entries) {
+      final ownerName = entry.key;
+      final profitAmount = entry.value;
+      // Calculate percentage based on total aggregated profit
+      final percentage = totalProfit > 0
+          ? (profitAmount / totalProfit) * 100
+          : 0.0;
+
+      aggregatedShares.add(
+        LocationOwnerShare(
+          ownerName: ownerName,
+          percentage: percentage,
+          amount: profitAmount,
+        ),
+      );
+    }
+
+    // Sort by amount descending
+    aggregatedShares.sort((a, b) => b.amount.compareTo(a.amount));
+
+    return aggregatedShares;
+  }
 
   String? _normalize(String value) {
     final trimmed = value.trim();
