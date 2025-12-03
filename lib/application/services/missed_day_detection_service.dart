@@ -123,6 +123,17 @@ class MissedDayDetectionService {
     }
   }
 
+  Future<UseCaseResult<void>> dismissNotification(String id) async {
+    try {
+      await notificationRepository.dismiss(id);
+      return UseCaseResult.success(null);
+    } catch (_) {
+      return UseCaseResult.failure(
+        'Failed to dismiss notification. Please try again.',
+      );
+    }
+  }
+
   Future<UseCaseResult<void>> restoreNotification(String id) async {
     try {
       await notificationRepository.restore(id);

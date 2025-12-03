@@ -59,13 +59,12 @@ class MissedDayNotificationHistoryController
   final MissedDayNotificationRepository repository;
   final MissedDayDetectionService detectionService;
 
-  Future<void> load({DateTimeRange? range}) async {
-    final nextRange = range ?? state.range;
-    state = state.copyWith(range: nextRange, isLoading: true, clearError: true);
+  Future<void> load() async {
+    state = state.copyWith(isLoading: true, clearError: true);
     try {
       final history = await repository.fetchHistory(
-        start: _startOfDayUtc(nextRange.start),
-        end: _startOfDayUtc(nextRange.end),
+        start: _startOfDayUtc(state.range.start),
+        end: _startOfDayUtc(state.range.end),
       );
       if (!mounted) {
         return;
@@ -81,9 +80,27 @@ class MissedDayNotificationHistoryController
       }
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Unable to load notification history.',
+        errorMessage: 'Unable to load notifications.',
       );
     }
+  }
+
+  Future<UseCaseResult<void>> dismissNotification(String id) async {
+    state = state.copyWith(isRestoring: true, clearError: true);
+    final result = await detectionService.dismissNotification(id);
+    if (!result.isSuccess) {
+      state = state.copyWith(
+        isRestoring: false,
+        errorMessage: result.error,
+      );
+      return result;
+    }
+    await load();
+    if (!mounted) {
+      return result;
+    }
+    state = state.copyWith(isRestoring: false);
+    return result;
   }
 
   Future<UseCaseResult<void>> restoreNotification(String id) async {
@@ -104,13 +121,10 @@ class MissedDayNotificationHistoryController
     return result;
   }
 
-  void setRange(DateTimeRange range) {
-    load(range: range);
-  }
-
   DateTime _startOfDayUtc(DateTime value) {
     final utc = value.toUtc();
     return DateTime.utc(utc.year, utc.month, utc.day);
   }
 }
+
 

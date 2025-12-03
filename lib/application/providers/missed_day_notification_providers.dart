@@ -32,7 +32,7 @@ final missedDayNotificationHistoryControllerProvider = StateNotifierProvider
   final settings = ref.watch(notificationSettingsControllerProvider).settings;
   final now = DateTime.now();
   final start = DateTime(now.year, now.month, now.day)
-      .subtract(Duration(days: settings.historyRangeDays - 1));
+      .subtract(Duration(days: settings.lookbackDays - 1));
   final end = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
   return MissedDayNotificationHistoryController(
     repository: ref.watch(missedDayNotificationRepositoryProvider),

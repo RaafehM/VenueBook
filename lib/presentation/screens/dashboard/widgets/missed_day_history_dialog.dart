@@ -23,27 +23,16 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(missedDayNotificationHistoryControllerProvider);
-    final controller =
-        ref.read(missedDayNotificationHistoryControllerProvider.notifier);
     final isBusy = state.isLoading || state.isRestoring;
 
     return AlertDialog(
-      title: const Text('Notification history'),
+      title: const Text('Notifications'),
       content: SizedBox(
         width: 640,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             children: [
-              _RangePicker(
-                range: state.range,
-                isDisabled: isBusy,
-                onPickRange: (range) {
-                  if (range != null) {
-                    controller.setRange(range);
-                  }
-                },
-              ),
               if (state.errorMessage != null) ...[
                 const SizedBox(height: 8),
                 Align(
@@ -61,13 +50,14 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
                 height: 360,
                 child: state.notifications.isEmpty && !state.isLoading
                     ? const Center(
-                        child: Text('No notifications within this range.'),
+                        child: Text('No notifications found.'),
                       )
                     : ListView.builder(
                         itemCount: state.notifications.length,
                         itemBuilder: (context, index) {
                           final notification = state.notifications[index];
                           final canRestore = notification.isDismissed;
+                          final canDismiss = !notification.isDismissed;
                           return Card(
                             child: ListTile(
                               title: Text(_formatDate(notification.missedDate)),
@@ -93,8 +83,23 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                              trailing: canRestore
-                                  ? TextButton(
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (canDismiss)
+                                    IconButton(
+                                      icon: const Icon(Icons.close),
+                                      tooltip: 'Dismiss',
+                                      onPressed: isBusy
+                                          ? null
+                                          : () => _dismissNotification(
+                                                context,
+                                                ref,
+                                                notification.id,
+                                              ),
+                                    ),
+                                  if (canRestore)
+                                    TextButton(
                                       onPressed: isBusy
                                           ? null
                                           : () => _restoreNotification(
@@ -103,8 +108,9 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
                                                 notification.id,
                                               ),
                                       child: const Text('Re-enable'),
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             ),
                           );
                         },
@@ -121,6 +127,25 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _dismissNotification(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
+    final controller =
+        ref.read(missedDayNotificationHistoryControllerProvider.notifier);
+    final result = await controller.dismissNotification(id);
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isSuccess) {
+      await onRefreshDashboard();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Notification dismissed.')),
+      );
+    } else if (result.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
+    }
   }
 
   Future<void> _restoreNotification(
@@ -140,48 +165,6 @@ class _MissedDayHistoryDialog extends ConsumerWidget {
     } else if (result.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(result.error!)));
     }
-  }
-}
-
-class _RangePicker extends StatelessWidget {
-  const _RangePicker({
-    required this.range,
-    required this.isDisabled,
-    required this.onPickRange,
-  });
-
-  final DateTimeRange range;
-  final bool isDisabled;
-  final ValueChanged<DateTimeRange?> onPickRange;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = '${_formatDate(range.start)} → ${_formatDate(range.end)}';
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'History range',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-        ),
-        FilledButton.icon(
-          onPressed: isDisabled
-              ? null
-              : () async {
-                  final picked = await showDateRangePicker(
-                    context: context,
-                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                    lastDate: DateTime.now(),
-                    initialDateRange: range,
-                  );
-                  onPickRange(picked);
-                },
-          icon: const Icon(Icons.calendar_month),
-          label: Text(label),
-        ),
-      ],
-    );
   }
 }
 

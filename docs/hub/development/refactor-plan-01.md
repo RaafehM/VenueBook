@@ -68,21 +68,21 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/application/services/missed_day_detection_service.dart` - Add dismiss notification method
 
 **Checklist:**
-- [ ] Rename dialog title from "Notification history" to "Notifications"
-- [ ] Remove `_RangePicker` widget and range selection functionality
-- [ ] Update `MissedDayNotificationHistoryController` to use `lookbackDays` from settings instead of `historyRangeDays`
-- [ ] Update initial range calculation in provider to use lookback days (default 5 days)
-- [ ] Add dismiss button (cross/tick icon) to each notification in the list
-- [ ] Implement `dismissNotification()` method in controller
-- [ ] Add `dismiss()` method to repository interface
-- [ ] Implement `dismiss()` in SQLite repository (update `isDismissed` and `dismissedAt`)
-- [ ] Add dismiss method to detection service
-- [ ] Filter out dismissed notifications from default view (or show them separately)
-- [ ] Update UI to show dismiss button only for non-dismissed notifications
-- [ ] Ensure dismissed notifications don't appear in dashboard notification prompts
-- [ ] Write unit tests for dismiss functionality
-- [ ] Write integration tests for notification dismissal
-- [ ] Run full test suite and fix any failures
+- [x] Rename dialog title from "Notification history" to "Notifications"
+- [x] Remove `_RangePicker` widget and range selection functionality
+- [x] Update `MissedDayNotificationHistoryController` to use `lookbackDays` from settings instead of `historyRangeDays`
+- [x] Update initial range calculation in provider to use lookback days (default 5 days)
+- [x] Add dismiss button (cross/tick icon) to each notification in the list
+- [x] Implement `dismissNotification()` method in controller
+- [x] Add `dismiss()` method to repository interface
+- [x] Implement `dismiss()` in SQLite repository (update `isDismissed` and `dismissedAt`)
+- [x] Add dismiss method to detection service
+- [x] Filter out dismissed notifications from default view (or show them separately)
+- [x] Update UI to show dismiss button only for non-dismissed notifications
+- [x] Ensure dismissed notifications don't appear in dashboard notification prompts
+- [x] Write unit tests for dismiss functionality
+- [x] Write integration tests for notification dismissal
+- [x] Run full test suite and fix any failures
 
 ### Task 3: Remove Missed Entry Reminders from Dashboard
 
