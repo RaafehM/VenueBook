@@ -17,6 +17,7 @@ import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/domain/repositories/missed_day_notification_repository.dart';
 import 'package:venuebook/domain/entities/dashboard_metrics.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class DashboardState {
   const DashboardState({
@@ -489,33 +490,24 @@ DateTimeRange _rangeForPreset(DashboardQuickRange quickRange, DateTime now) {
     case DashboardQuickRange.today:
       return DateTimeRange(start: todayStart, end: todayEnd);
     case DashboardQuickRange.week:
-      final start = _startOfDay(now.subtract(const Duration(days: 6)));
-      return DateTimeRange(start: start, end: todayEnd);
+      final start = startOfCurrentWeek(now);
+      final end = endOfCurrentWeek(now);
+      return DateTimeRange(start: start, end: end);
     case DashboardQuickRange.month:
-      final start = DateTime(now.year, now.month, 1);
-      final end = _lastDayOfMonth(now.year, now.month);
+      final start = startOfCurrentMonth(now);
+      final end = endOfCurrentMonth(now);
       return DateTimeRange(start: start, end: end);
     case DashboardQuickRange.quarter:
-      final quarterIndex = (now.month - 1) ~/ 3;
-      final firstMonth = quarterIndex * 3 + 1;
-      final start = DateTime(now.year, firstMonth, 1);
-      final end = _lastDayOfMonth(now.year, firstMonth + 2);
+      final start = startOfCurrentQuarter(now);
+      final end = endOfCurrentQuarter(now);
       return DateTimeRange(start: start, end: end);
     case DashboardQuickRange.year:
-      final start = DateTime(now.year, 1, 1);
-      final end = DateTime(now.year, 12, 31, 23, 59, 59, 999);
+      final start = startOfCurrentYear(now);
+      final end = endOfCurrentYear(now);
       return DateTimeRange(start: start, end: end);
     case DashboardQuickRange.custom:
       return DateTimeRange(start: todayStart, end: todayEnd);
   }
-}
-
-DateTime _lastDayOfMonth(int year, int month) {
-  final firstDayNextMonth = month >= 12
-      ? DateTime(year + 1, 1, 1)
-      : DateTime(year, month + 1, 1);
-  final lastDay = firstDayNextMonth.subtract(const Duration(milliseconds: 1));
-  return lastDay;
 }
 
 DateTime _startOfDay(DateTime date) =>

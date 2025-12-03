@@ -108,6 +108,7 @@ void main() {
     });
 
     test('applyQuickRange updates preset range deterministically', () async {
+      // May 15, 2025 is a Thursday, so the week starts on Monday, May 12
       final referenceDate = DateTime(2025, 5, 15, 12);
       await controller.applyQuickRange(
         ProfitAnalysisQuickRange.week,
@@ -116,8 +117,9 @@ void main() {
 
       final state = controller.state;
       expect(state.quickRange, ProfitAnalysisQuickRange.week);
-      expect(state.range.start, DateTime(2025, 5, 9));
-      expect(state.range.end, DateTime(2025, 5, 15, 23, 59, 59, 999));
+      // Calendar week: Monday (May 12) to Sunday (May 18)
+      expect(state.range.start, DateTime(2025, 5, 12));
+      expect(state.range.end, DateTime(2025, 5, 18, 23, 59, 59, 999));
     });
   });
 }

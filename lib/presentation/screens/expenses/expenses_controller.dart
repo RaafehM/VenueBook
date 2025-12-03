@@ -15,6 +15,7 @@ import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.da
 import 'package:venuebook/presentation/shared/sort_direction.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
 import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class ExpensesState {
   const ExpensesState({
@@ -46,8 +47,8 @@ class ExpensesState {
       expenseTypeNames: const {},
       sortDirection: SortDirection.descending,
       groupByType: false,
-      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
-      filterEnd: rangeEndUtc(now),
+      filterStart: rangeStartUtc(startOfCurrentMonth(now)),
+      filterEnd: rangeEndUtc(endOfCurrentMonth(now)),
     );
   }
 

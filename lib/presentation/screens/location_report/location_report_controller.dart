@@ -7,6 +7,7 @@ import 'package:venuebook/application/use_cases/reports/location_report_use_case
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class LocationReportState {
   const LocationReportState({
@@ -25,8 +26,8 @@ class LocationReportState {
       isLoading: false,
       locations: const [],
       selectedLocationId: null,
-      filterStart: rangeStartUtc(now.subtract(const Duration(days: 30))),
-      filterEnd: rangeEndUtc(now),
+      filterStart: rangeStartUtc(startOfCurrentMonth(now)),
+      filterEnd: rangeEndUtc(endOfCurrentMonth(now)),
     );
   }
 

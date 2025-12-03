@@ -7,6 +7,7 @@ import 'package:venuebook/application/use_cases/expense/expense_breakdown_report
 import 'package:venuebook/domain/repositories/expense_type_repository.dart';
 import 'package:venuebook/domain/repositories/location_repository.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class ExpenseBreakdownState {
   const ExpenseBreakdownState({
@@ -30,8 +31,8 @@ class ExpenseBreakdownState {
       totalAmount: 0,
       locationNames: const {},
       expenseTypeNames: const {},
-      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
-      filterEnd: rangeEndUtc(now),
+      filterStart: rangeStartUtc(startOfCurrentMonth(now)),
+      filterEnd: rangeEndUtc(endOfCurrentMonth(now)),
     );
   }
 

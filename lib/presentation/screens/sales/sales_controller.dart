@@ -16,6 +16,7 @@ import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.d
 import 'package:venuebook/presentation/widgets/attachments/attachment_draft.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 import 'package:venuebook/presentation/shared/sort_direction.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class SalesState {
   const SalesState({
@@ -44,8 +45,8 @@ class SalesState {
       locationNames: const {},
       categoryNames: const {},
       sortDirection: SortDirection.descending,
-      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
-      filterEnd: rangeEndUtc(now),
+      filterStart: rangeStartUtc(startOfCurrentMonth(now)),
+      filterEnd: rangeEndUtc(endOfCurrentMonth(now)),
     );
   }
 
