@@ -34,6 +34,7 @@ void main() {
         sharePercentage: 60,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: 'owner-alex',
       ),
       OwnershipShare(
         id: 'share-b',
@@ -42,6 +43,7 @@ void main() {
         sharePercentage: 40,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: 'owner-blake',
       ),
     ];
     downtown = Location(
@@ -149,6 +151,7 @@ void main() {
           sharePercentage: 50,
           createdAt: now,
           updatedAt: now,
+          accountOwnerId: 'owner-alex',
         ),
         OwnershipShare(
           id: 'share-d',
@@ -157,6 +160,7 @@ void main() {
           sharePercentage: 50,
           createdAt: now,
           updatedAt: now,
+          accountOwnerId: 'owner-blake',
         ),
       ];
       uptown = Location(
@@ -307,6 +311,7 @@ void main() {
             sharePercentage: 100,
             createdAt: now,
             updatedAt: now,
+            accountOwnerId: 'owner-charlie',
           ),
         ],
       );

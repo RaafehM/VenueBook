@@ -26,8 +26,8 @@ void main() {
             name: '  Downtown ',
             description: ' HQ ',
             ownershipShares: [
-              OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-              OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+              OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+              OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
             ],
           ),
         );
@@ -53,8 +53,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -63,8 +63,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -83,8 +83,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -101,8 +101,8 @@ void main() {
           name: 'Cafe Updated',
           description: 'New desc',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner C', sharePercentage: 70),
-            OwnershipShareInput(ownerName: 'Owner D', sharePercentage: 30),
+            OwnershipShareInput(ownerName: 'Owner C', sharePercentage: 70, accountOwnerId: 'owner-c'),
+            OwnershipShareInput(ownerName: 'Owner D', sharePercentage: 30, accountOwnerId: 'owner-d'),
           ],
           isActive: false,
         ),
@@ -128,8 +128,8 @@ void main() {
           id: 'does-not-exist',
           name: 'Name',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -148,8 +148,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -184,8 +184,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe One',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+            OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+            OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
           ],
         ),
       );
@@ -193,8 +193,8 @@ void main() {
         CreateLocationCommand(
           name: 'Cafe Two',
           ownershipShares: [
-            OwnershipShareInput(ownerName: 'Owner C', sharePercentage: 50),
-            OwnershipShareInput(ownerName: 'Owner D', sharePercentage: 50),
+            OwnershipShareInput(ownerName: 'Owner C', sharePercentage: 50, accountOwnerId: 'owner-c'),
+            OwnershipShareInput(ownerName: 'Owner D', sharePercentage: 50, accountOwnerId: 'owner-d'),
           ],
         ),
       );
@@ -212,15 +212,15 @@ void main() {
       final useCase = ValidateOwnershipSharesUseCase();
 
       final invalid = useCase.execute([
-        OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 50),
-        OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 25),
+        OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 50, accountOwnerId: 'owner-a'),
+        OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 25, accountOwnerId: 'owner-b'),
       ]);
       expect(invalid.isSuccess, isFalse);
       expect(invalid.error, contains('100%'));
 
       final valid = useCase.execute([
-        OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60),
-        OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40),
+        OwnershipShareInput(ownerName: 'Owner A', sharePercentage: 60, accountOwnerId: 'owner-a'),
+        OwnershipShareInput(ownerName: 'Owner B', sharePercentage: 40, accountOwnerId: 'owner-b'),
       ]);
       expect(valid.isSuccess, isTrue);
     });

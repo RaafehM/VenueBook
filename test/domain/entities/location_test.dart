@@ -11,6 +11,7 @@ void main() {
       required double percentage,
       String owner = 'Owner',
       String locationId = 'loc-1',
+      String accountOwnerId = 'owner-1',
     }) {
       return OwnershipShare(
         id: id,
@@ -19,6 +20,7 @@ void main() {
         sharePercentage: percentage,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: accountOwnerId,
       );
     }
 
@@ -32,8 +34,8 @@ void main() {
       final resolvedShares =
           shares ??
           [
-            buildShare(id: 'share-1', percentage: 60, owner: 'Owner A'),
-            buildShare(id: 'share-2', percentage: 40, owner: 'Owner B'),
+            buildShare(id: 'share-1', percentage: 60, owner: 'Owner A', accountOwnerId: 'owner-a'),
+            buildShare(id: 'share-2', percentage: 40, owner: 'Owner B', accountOwnerId: 'owner-b'),
           ];
 
       return Location(

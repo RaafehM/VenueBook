@@ -29,6 +29,7 @@ void main() {
           sharePercentage: 70,
           createdAt: now,
           updatedAt: now,
+          accountOwnerId: 'owner-a',
         ),
         OwnershipShare(
           id: 'share-2',
@@ -37,6 +38,7 @@ void main() {
           sharePercentage: 30,
           createdAt: now,
           updatedAt: now,
+          accountOwnerId: 'owner-b',
         ),
       ],
     );

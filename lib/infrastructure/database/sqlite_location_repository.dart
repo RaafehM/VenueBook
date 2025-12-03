@@ -207,6 +207,13 @@ class SqliteLocationRepository implements LocationRepository {
   }
 
   OwnershipShare _mapShare(Map<String, Object?> row) {
+    final accountOwnerId = row['account_owner_id'] as String?;
+    if (accountOwnerId == null || accountOwnerId.trim().isEmpty) {
+      throw StateError(
+        'Ownership share ${row['id']} is missing required accountOwnerId. '
+        'Please update the location to select an owner for all shares.',
+      );
+    }
     return OwnershipShare(
       id: row['id'] as String,
       locationId: row['location_id'] as String,
@@ -215,7 +222,7 @@ class SqliteLocationRepository implements LocationRepository {
       createdAt: _parseDate(row['created_at']),
       updatedAt: _parseDate(row['updated_at']),
       isActive: _readBool(row['is_active']),
-      accountOwnerId: row['account_owner_id'] as String?,
+      accountOwnerId: accountOwnerId,
     );
   }
 

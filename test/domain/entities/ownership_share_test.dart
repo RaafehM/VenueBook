@@ -8,6 +8,7 @@ void main() {
     OwnershipShare buildShare({
       double sharePercentage = 60,
       String ownerName = 'Owner A',
+      String accountOwnerId = 'owner-a',
     }) {
       return OwnershipShare(
         id: 'share-1',
@@ -16,6 +17,7 @@ void main() {
         sharePercentage: sharePercentage,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: accountOwnerId,
       );
     }
 

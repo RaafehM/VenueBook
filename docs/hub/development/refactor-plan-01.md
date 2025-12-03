@@ -165,31 +165,31 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/application/use_cases/owner_withdrawal/owner_withdrawal_use_cases.dart` - Ensure validation requires accountOwnerId
 
 **Checklist:**
-- [ ] Update location form dialog:
-  - [ ] Replace `TextEditingController` for owner name with owner selection dropdown
-  - [ ] Fetch list of active owners from repository
-  - [ ] Display owner dropdown instead of text field
-  - [ ] Store `accountOwnerId` when owner is selected
-  - [ ] Update `_ShareRow` to use owner selection
-- [ ] Update location use cases:
-  - [ ] Modify `_validateShares()` to ensure `accountOwnerId` is present
-  - [ ] Update `_mapShares()` to use `accountOwnerId` from selected owner
-  - [ ] Ensure owner name is populated from selected owner entity
-- [ ] Update `OwnershipShare` entity validation:
-  - [ ] Make `accountOwnerId` required (not nullable)
-  - [ ] Ensure owner name matches selected owner
-- [ ] Update database schema if needed:
-  - [ ] Ensure `accountOwnerId` column exists and is not null
-  - [ ] Add migration if schema change is needed
-- [ ] Update withdrawal validation:
-  - [ ] Ensure withdrawals can only be created for existing owners
-  - [ ] Verify `accountOwnerId` is required in withdrawal creation
-- [ ] Update profit calculations to use `accountOwnerId` for owner matching
-- [ ] Write unit tests for location creation with owner selection
-- [ ] Write unit tests for ownership share validation with accountOwnerId
-- [ ] Write integration tests for location creation flow
-- [ ] Write tests to ensure withdrawals require valid owner
-- [ ] Run full test suite and fix any failures
+- [x] Update location form dialog:
+  - [x] Replace `TextEditingController` for owner name with owner selection dropdown
+  - [x] Fetch list of active owners from repository
+  - [x] Display owner dropdown instead of text field
+  - [x] Store `accountOwnerId` when owner is selected
+  - [x] Update `_ShareRow` to use owner selection
+- [x] Update location use cases:
+  - [x] Modify `_validateShares()` to ensure `accountOwnerId` is present
+  - [x] Update `_mapShares()` to use `accountOwnerId` from selected owner
+  - [x] Ensure owner name is populated from selected owner entity
+- [x] Update `OwnershipShare` entity validation:
+  - [x] Make `accountOwnerId` required (not nullable)
+  - [x] Ensure owner name matches selected owner
+- [x] Update database schema if needed:
+  - [x] Ensure `accountOwnerId` column exists and is not null
+  - [x] Add migration if schema change is needed
+- [x] Update withdrawal validation:
+  - [x] Ensure withdrawals can only be created for existing owners
+  - [x] Verify `accountOwnerId` is required in withdrawal creation
+- [x] Update profit calculations to use `accountOwnerId` for owner matching
+- [x] Write unit tests for location creation with owner selection
+- [x] Write unit tests for ownership share validation with accountOwnerId
+- [x] Write integration tests for location creation flow
+- [x] Write tests to ensure withdrawals require valid owner
+- [x] Run full test suite and fix any failures
 
 ### Task 7: Update Owner Profit Calculations with Withdrawals
 

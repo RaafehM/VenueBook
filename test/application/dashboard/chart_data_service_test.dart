@@ -243,6 +243,7 @@ Location _location(String id, String name, DateTime timestamp) {
         sharePercentage: 100,
         createdAt: timestamp,
         updatedAt: timestamp,
+        accountOwnerId: 'owner-$id',
       ),
     ],
   );

@@ -297,15 +297,36 @@ class GetLocationReportUseCase {
         isActive: true,
         ownershipShares: ownerShares
             .map(
-              (share) => OwnershipShare(
-                id: '${share.ownerName}_all',
-                locationId: '__ALL_LOCATIONS__',
-                ownerName: share.ownerName,
-                sharePercentage: share.percentage,
-                createdAt: DateTime.now().toUtc(),
-                updatedAt: DateTime.now().toUtc(),
-                isActive: true,
-              ),
+              (share) {
+                // Find accountOwnerId from the original locations
+                // We need to look up the accountOwnerId for this ownerName
+                String? accountOwnerId;
+                for (final location in locations) {
+                  final matchingShare = location.ownershipShares.firstWhere(
+                    (s) => s.ownerName == share.ownerName && s.isActive,
+                    orElse: () => location.ownershipShares.first,
+                  );
+                  if (matchingShare.ownerName == share.ownerName) {
+                    accountOwnerId = matchingShare.accountOwnerId;
+                    break;
+                  }
+                }
+                if (accountOwnerId == null) {
+                  throw StateError(
+                    'Could not find accountOwnerId for owner ${share.ownerName}',
+                  );
+                }
+                return OwnershipShare(
+                  id: '${share.ownerName}_all',
+                  locationId: '__ALL_LOCATIONS__',
+                  ownerName: share.ownerName,
+                  sharePercentage: share.percentage,
+                  createdAt: DateTime.now().toUtc(),
+                  updatedAt: DateTime.now().toUtc(),
+                  isActive: true,
+                  accountOwnerId: accountOwnerId,
+                );
+              },
             )
             .toList(),
       );
@@ -365,6 +386,8 @@ class GetLocationReportUseCase {
     // For each owner, sum their profit share from all locations
     final ownerTotalProfit = <String, double>{};
     final ownerTotalPercentage = <String, double>{};
+    final ownerAccountIds = <String, String>{}; // Map ownerName to accountOwnerId
+    final ownerNames = <String, String>{}; // Map accountOwnerId to ownerName
 
     for (final location in locations) {
       final locationProfit = locationProfits[location.id] ?? 0.0;
@@ -377,7 +400,7 @@ class GetLocationReportUseCase {
           continue;
         }
 
-        final ownerKey = share.accountOwnerId ?? share.ownerName;
+        final ownerKey = share.accountOwnerId;
         final ownerShareAmount = locationProfit * (share.sharePercentage / 100);
 
         ownerTotalProfit[ownerKey] =
@@ -386,6 +409,8 @@ class GetLocationReportUseCase {
         ownerTotalPercentage[ownerKey] =
             (ownerTotalPercentage[ownerKey] ?? 0.0) +
                 share.sharePercentage;
+        ownerAccountIds[share.ownerName] = share.accountOwnerId;
+        ownerNames[share.accountOwnerId] = share.ownerName;
       }
     }
 
@@ -395,8 +420,9 @@ class GetLocationReportUseCase {
     // Build LocationOwnerShare list
     final aggregatedShares = <LocationOwnerShare>[];
     for (final entry in ownerTotalProfit.entries) {
-      final ownerName = entry.key;
+      final accountOwnerId = entry.key;
       final profitAmount = entry.value;
+      final ownerName = ownerNames[accountOwnerId] ?? accountOwnerId;
       // Calculate percentage based on total aggregated profit
       final percentage = totalProfit > 0
           ? (profitAmount / totalProfit) * 100

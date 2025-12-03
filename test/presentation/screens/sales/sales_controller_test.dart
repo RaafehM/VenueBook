@@ -47,6 +47,7 @@ void main() {
           sharePercentage: 100,
           createdAt: now,
           updatedAt: now,
+          accountOwnerId: 'owner-1',
         ),
       ],
     );
