@@ -563,13 +563,23 @@ class AppDatabase {
 
     // Copy data from old table to new table, excluding rows without account_owner_id
     // and rows with invalid share_percentage values (outside 0-100 range)
-    // (these should have been handled above, but we're being safe)
+    // Clamp share_percentage to valid range to handle floating point precision issues
     await db.execute('''
-      INSERT INTO ownership_shares_new
-      SELECT * FROM ownership_shares
+      INSERT INTO ownership_shares_new (
+        id, location_id, owner_name, account_owner_id, 
+        share_percentage, created_at, updated_at, is_active
+      )
+      SELECT 
+        id, location_id, owner_name, account_owner_id,
+        CASE 
+          WHEN share_percentage < 0 THEN 0.0
+          WHEN share_percentage > 100 THEN 100.0
+          ELSE share_percentage
+        END as share_percentage,
+        created_at, updated_at, is_active
+      FROM ownership_shares
       WHERE account_owner_id IS NOT NULL
-        AND share_percentage >= 0
-        AND share_percentage <= 100;
+        AND share_percentage IS NOT NULL;
     ''');
 
     // Drop old table and rename new one
