@@ -9,6 +9,7 @@ import 'package:venuebook/presentation/screens/expense_breakdown/expense_breakdo
 import 'package:venuebook/presentation/screens/expense_breakdown/expense_breakdown_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
+import 'package:venuebook/presentation/screens/withdrawals/withdrawals_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_controller.dart';
 import 'package:venuebook/presentation/screens/profit_analysis/profit_analysis_controller.dart';
@@ -145,18 +146,20 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       case 2:
         ref.read(profitAnalysisControllerProvider.notifier).refresh();
         break;
-      case 4:
+      case 3:
         ref.read(salesControllerProvider.notifier).refresh();
         break;
-      case 5:
+      case 4:
         ref.read(expensesControllerProvider.notifier).refresh();
+        break;
+      case 5:
+        ref.read(ownerWithdrawalsControllerProvider.notifier).refresh();
         break;
       case 6:
         ref.read(expenseBreakdownControllerProvider.notifier).refresh();
         break;
       case 7:
         ref.read(accountOwnersControllerProvider.notifier).refresh();
-        ref.read(ownerWithdrawalsControllerProvider.notifier).refresh();
         break;
       case 8:
         ref.read(backupControllerProvider.notifier).refresh();
@@ -223,6 +226,11 @@ const List<_NavigationItem> _navigationItems = [
     selectedIcon: Icons.money_off,
   ),
   _NavigationItem(
+    label: 'Withdrawals',
+    icon: Icons.account_balance_wallet_outlined,
+    selectedIcon: Icons.account_balance_wallet,
+  ),
+  _NavigationItem(
     label: 'Breakdown',
     icon: Icons.pie_chart_outline,
     selectedIcon: Icons.pie_chart,
@@ -245,6 +253,7 @@ const List<Widget> _defaultPages = [
   ProfitAnalysisScreen(),
   SalesManagementScreen(),
   ExpensesManagementScreen(),
+  WithdrawalsManagementScreen(),
   ExpenseBreakdownScreen(),
   AccountOwnerManagementScreen(),
   SettingsScreen(),

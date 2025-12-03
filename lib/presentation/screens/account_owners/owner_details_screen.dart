@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
-import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/use_cases/reports/owner_monthly_summary_use_case.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
-import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
-import 'package:venuebook/presentation/screens/account_owners/owner_withdrawal_controller.dart';
-import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_form_dialog.dart';
-import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_history_view.dart';
-import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
 
 /// Mobile-only screen for displaying owner details and withdrawals.
 ///
@@ -26,19 +20,13 @@ class OwnerDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ownersState = ref.watch(accountOwnersControllerProvider);
-    final withdrawalsState = ref.watch(ownerWithdrawalsControllerProvider);
     final ownersController = ref.read(accountOwnersControllerProvider.notifier);
-    final withdrawalsController = ref.read(
-      ownerWithdrawalsControllerProvider.notifier,
-    );
 
     // Find the owner by ID
     final owner = ownersState.owners.firstWhere(
       (o) => o.id == ownerId,
       orElse: () => ownersState.owners.first,
     );
-
-    final hasActiveOwners = ownersState.owners.any((o) => o.isActive);
 
     return Scaffold(
       appBar: AppBar(
@@ -47,193 +35,28 @@ class OwnerDetailsScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
-            onPressed: ownersState.isLoading || withdrawalsState.isLoading
+            onPressed: ownersState.isLoading
                 ? null
                 : () async {
                     await ownersController.refresh();
-                    await withdrawalsController.refresh();
                   },
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab-owner-details',
-        onPressed: withdrawalsState.isSaving || !hasActiveOwners
-            ? null
-            : () => _handleCreateWithdrawal(
-                context,
-                ownersState,
-                withdrawalsController,
-              ),
-        icon: const Icon(Icons.account_balance_wallet_outlined),
-        label: const Text('Record Withdrawal'),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _OwnerInfoCard(owner: owner),
-                  const SizedBox(height: 16),
-                  _MonthlySummarySection(ownerId: ownerId),
-                  const SizedBox(height: 16),
-                  _WithdrawalsFilters(
-                    ownersState: ownersState,
-                    withdrawalsState: withdrawalsState,
-                    controller: withdrawalsController,
-                  ),
-                  const SizedBox(height: 16),
-                  _TotalsCard(withdrawalsState: withdrawalsState),
-                ],
-              ),
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: OwnerWithdrawalHistoryView(
-              withdrawals: withdrawalsState.withdrawals,
-              isLoading: withdrawalsState.isLoading,
-              ownerNameResolver: withdrawalsState.ownerNameFor,
-              onEdit: (withdrawal) => _handleEditWithdrawal(
-                context,
-                withdrawalsController,
-                withdrawal,
-                ownersState,
-              ),
-              onDelete: (withdrawal) => _handleDeleteWithdrawal(
-                context,
-                withdrawalsController,
-                withdrawal,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _handleCreateWithdrawal(
-    BuildContext context,
-    AccountOwnersState ownersState,
-    OwnerWithdrawalsController controller,
-  ) async {
-    final ownerMap = {
-      for (final owner in ownersState.owners.where((o) => o.isActive))
-        owner.id: owner.name,
-    };
-    if (ownerMap.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active owners available for withdrawal.'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _OwnerInfoCard(owner: owner),
+            const SizedBox(height: 16),
+            _MonthlySummarySection(ownerId: ownerId),
+          ],
         ),
-      );
-      return;
-    }
-    final result = await showOwnerWithdrawalFormDialog(
-      context: context,
-      ownerNames: ownerMap,
-    );
-    if (result == null) {
-      return;
-    }
-    final response = await controller.createWithdrawal(result);
-    _showSnackBarForResult(
-      context,
-      response,
-      successMessage: 'Withdrawal recorded.',
+      ),
     );
   }
 
-  Future<void> _handleEditWithdrawal(
-    BuildContext context,
-    OwnerWithdrawalsController controller,
-    OwnerWithdrawal withdrawal,
-    AccountOwnersState ownersState,
-  ) async {
-    final ownerMap = {
-      for (final owner in ownersState.owners.where((o) => o.isActive))
-        owner.id: owner.name,
-    };
-    AccountOwner? matchingOwner;
-    for (final owner in ownersState.owners) {
-      if (owner.id == withdrawal.accountOwnerId) {
-        matchingOwner = owner;
-        break;
-      }
-    }
-    final fallbackName = matchingOwner?.name ?? withdrawal.accountOwnerId;
-    if (!ownerMap.containsKey(withdrawal.accountOwnerId)) {
-      ownerMap[withdrawal.accountOwnerId] = fallbackName;
-    }
-    final result = await showOwnerWithdrawalFormDialog(
-      context: context,
-      ownerNames: ownerMap,
-      initialWithdrawal: withdrawal,
-    );
-    if (result == null) {
-      return;
-    }
-    final response = await controller.updateWithdrawal(withdrawal.id, result);
-    _showSnackBarForResult(
-      context,
-      response,
-      successMessage: 'Withdrawal updated.',
-    );
-  }
-
-  Future<void> _handleDeleteWithdrawal(
-    BuildContext context,
-    OwnerWithdrawalsController controller,
-    OwnerWithdrawal withdrawal,
-  ) async {
-    final confirm =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete withdrawal'),
-            content: Text(
-              'Delete the withdrawal recorded on '
-              '${withdrawal.withdrawalDate.toLocal().toString().split(' ').first}?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirm) {
-      return;
-    }
-    final response = await controller.deleteWithdrawal(withdrawal.id);
-    _showSnackBarForResult(
-      context,
-      response,
-      successMessage: 'Withdrawal deleted.',
-    );
-  }
-
-  void _showSnackBarForResult<T>(
-    BuildContext context,
-    UseCaseResult<T> result, {
-    required String successMessage,
-  }) {
-    final messenger = ScaffoldMessenger.of(context);
-    if (result.isSuccess) {
-      messenger.showSnackBar(SnackBar(content: Text(successMessage)));
-    } else if (result.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(result.error!)));
-    }
-  }
 }
 
 class _OwnerInfoCard extends StatelessWidget {
@@ -273,83 +96,6 @@ class _OwnerInfoCard extends StatelessWidget {
   }
 }
 
-class _WithdrawalsFilters extends StatelessWidget {
-  const _WithdrawalsFilters({
-    required this.ownersState,
-    required this.withdrawalsState,
-    required this.controller,
-  });
-
-  final AccountOwnersState ownersState;
-  final OwnerWithdrawalsState withdrawalsState;
-  final OwnerWithdrawalsController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final ownerItems = ownersState.owners
-        .map(
-          (owner) => DropdownMenuItem<String?>(
-            value: owner.id,
-            child: Text(owner.name),
-          ),
-        )
-        .toList();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DateRangeFilterChip(
-              range: resolveLocalRange(
-                withdrawalsState.filterStart,
-                withdrawalsState.filterEnd,
-              ),
-              onRangeChanged: (picked) async {
-                controller.setFilters(
-                  start: rangeStartUtc(picked.start),
-                  end: rangeEndUtc(picked.end),
-                );
-                await controller.refresh();
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: withdrawalsState.ownerId,
-              decoration: const InputDecoration(labelText: 'Owner filter'),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('All owners'),
-                ),
-                ...ownerItems,
-              ],
-              onChanged: (value) async {
-                controller.setFilters(ownerId: value);
-                await controller.refresh();
-              },
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final now = DateTime.now();
-                controller.setFilters(
-                  start: rangeStartUtc(now.subtract(const Duration(days: 7))),
-                  end: rangeEndUtc(now),
-                  ownerId: null,
-                );
-                await controller.refresh();
-              },
-              icon: const Icon(Icons.filter_alt_off_outlined),
-              label: const Text('Reset filters'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _MonthlySummarySection extends ConsumerStatefulWidget {
   const _MonthlySummarySection({required this.ownerId});
@@ -590,39 +336,5 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-class _TotalsCard extends StatelessWidget {
-  const _TotalsCard({required this.withdrawalsState});
-
-  final OwnerWithdrawalsState withdrawalsState;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = withdrawalsState.withdrawals.fold<double>(
-      0,
-      (sum, w) => sum + w.amount,
-    );
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Total Withdrawals',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              '${total.toStringAsFixed(2)} AED',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 

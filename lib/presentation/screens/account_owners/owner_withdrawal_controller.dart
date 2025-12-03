@@ -120,8 +120,11 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
       final owners = await accountOwnerRepository.fetchOwners(
         includeInactive: true,
       );
+      // Sort withdrawals chronologically (newest first)
+      final sortedWithdrawals = List<OwnerWithdrawal>.from(result.data!)
+        ..sort((a, b) => b.withdrawalDate.compareTo(a.withdrawalDate));
       state = state.copyWith(
-        withdrawals: result.data!,
+        withdrawals: sortedWithdrawals,
         ownerNames: {for (final owner in owners) owner.id: owner.name},
         isLoading: false,
         isSaving: false,
