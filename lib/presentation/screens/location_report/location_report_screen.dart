@@ -157,7 +157,11 @@ class _ReportBody extends ConsumerWidget {
           const SizedBox(height: 16),
           _OwnerShareCard(ownerShares: report.ownerShares),
           const SizedBox(height: 16),
-          _DailySnapshotCard(snapshots: report.dailySnapshots),
+          _DailySnapshotCard(
+            snapshots: report.dailySnapshots,
+            start: report.start,
+            end: report.end,
+          ),
           const SizedBox(height: 16),
           _TransactionsCard.sales(sales: report.sales),
           const SizedBox(height: 16),
@@ -361,42 +365,66 @@ class _OwnerShareCard extends StatelessWidget {
 }
 
 class _DailySnapshotCard extends StatelessWidget {
-  const _DailySnapshotCard({required this.snapshots});
+  const _DailySnapshotCard({
+    required this.snapshots,
+    required this.start,
+    required this.end,
+  });
 
   final List<DailyLocationReportSnapshot> snapshots;
+  final DateTime start;
+  final DateTime end;
 
   @override
   Widget build(BuildContext context) {
-    // Filter to current month only
-    final now = DateTime.now();
-    final currentMonthStart = DateTime(now.year, now.month, 1);
-    final currentMonthEnd = DateTime(now.year, now.month + 1, 0);
+    // Filter snapshots strictly to the report date range
+    // Both report dates and snapshot dates are in UTC
+    // Compare by date components to ensure strict month boundaries
+    final rangeStart = start.toUtc();
+    final rangeEnd = end.toUtc();
     
-    final currentMonthSnapshots = snapshots.where((snapshot) {
-      final snapshotDate = snapshot.date.toLocal();
-      return snapshotDate.isAfter(currentMonthStart.subtract(const Duration(days: 1))) &&
-          snapshotDate.isBefore(currentMonthEnd.add(const Duration(days: 1)));
+    final filteredSnapshots = snapshots.where((snapshot) {
+      final snapshotDate = snapshot.date.toUtc();
+      // Compare date components (year, month, day) to ensure strict boundaries
+      // Snapshot date must be on or after rangeStart and on or before rangeEnd
+      final snapshotDay = DateTime.utc(
+        snapshotDate.year,
+        snapshotDate.month,
+        snapshotDate.day,
+      );
+      final startDay = DateTime.utc(
+        rangeStart.year,
+        rangeStart.month,
+        rangeStart.day,
+      );
+      final endDay = DateTime.utc(
+        rangeEnd.year,
+        rangeEnd.month,
+        rangeEnd.day,
+      );
+      // Use inclusive boundaries: snapshot date must be >= start and <= end
+      return !snapshotDay.isBefore(startDay) && !snapshotDay.isAfter(endDay);
     }).toList();
 
-    // Calculate totals
+    // Calculate totals only from filtered snapshots
     double totalSales = 0;
     double totalExpenses = 0;
-    for (final snapshot in currentMonthSnapshots) {
+    for (final snapshot in filteredSnapshots) {
       totalSales += snapshot.totalSales;
       totalExpenses += snapshot.totalExpenses;
     }
     final totalProfit = totalSales - totalExpenses;
 
-    if (currentMonthSnapshots.isEmpty) {
+    if (filteredSnapshots.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
-              Text('Daily Performance (Current Month)'),
+              Text('Daily Performance'),
               SizedBox(height: 8),
-              Text('No transactions were recorded for this month.'),
+              Text('No transactions were recorded for this period.'),
             ],
           ),
         ),
@@ -415,7 +443,7 @@ class _DailySnapshotCard extends StatelessWidget {
             DataColumn(label: Text('Profit')),
           ],
           rows: [
-            ...currentMonthSnapshots
+            ...filteredSnapshots
                 .map(
                   (snapshot) => DataRow(
                     cells: [

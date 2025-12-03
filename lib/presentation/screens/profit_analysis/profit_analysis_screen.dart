@@ -132,7 +132,10 @@ class ProfitAnalysisScreen extends ConsumerWidget {
                                   children: [
                                     _ProfitSummaryCard(summary: state.summary),
                                     const SizedBox(height: 16),
-                                    _OwnerTotalsCard(rows: state.ownerShares),
+                                    _OwnerTotalsCard(
+                                      rows: state.ownerShares,
+                                      locations: state.locations,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -146,7 +149,10 @@ class ProfitAnalysisScreen extends ConsumerWidget {
                               const SizedBox(height: 16),
                               _LocationBreakdownCard(rows: state.locations),
                               const SizedBox(height: 16),
-                              _OwnerTotalsCard(rows: state.ownerShares),
+                              _OwnerTotalsCard(
+                                rows: state.ownerShares,
+                                locations: state.locations,
+                              ),
                               if (!state.hasData)
                                 const Padding(
                                   padding: EdgeInsets.only(top: 16),
@@ -801,10 +807,13 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         Text(
@@ -820,9 +829,13 @@ class _SummaryRow extends StatelessWidget {
 }
 
 class _OwnerTotalsCard extends StatelessWidget {
-  const _OwnerTotalsCard({required this.rows});
+  const _OwnerTotalsCard({
+    required this.rows,
+    required this.locations,
+  });
 
   final List<OwnerNetShareRow> rows;
+  final List<ProfitAnalysisLocationRow> locations;
 
   @override
   Widget build(BuildContext context) {
@@ -844,40 +857,9 @@ class _OwnerTotalsCard extends StatelessWidget {
               Column(
                 children: rows
                     .map(
-                      (row) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              row.ownerName,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 4),
-                            _OwnerTotalRow(
-                              label: 'Owner Profit',
-                              value: _formatCurrency(row.amount),
-                              color: theme.colorScheme.primary,
-                            ),
-                            if (row.withdrawals > 0) ...[
-                              const SizedBox(height: 4),
-                              _OwnerTotalRow(
-                                label: 'Withdrawals',
-                                value: _formatCurrency(row.withdrawals),
-                                color: Colors.orange.shade700,
-                              ),
-                              const SizedBox(height: 4),
-                              _OwnerTotalRow(
-                                label: 'After Withdrawals',
-                                value: _formatCurrency(row.profitAfterWithdrawalsValue),
-                                color: theme.colorScheme.tertiary,
-                                isBold: true,
-                              ),
-                            ],
-                            const SizedBox(height: 8),
-                            const Divider(),
-                          ],
-                        ),
+                      (row) => _OwnerExpansionTile(
+                        row: row,
+                        locations: locations,
                       ),
                     )
                     .toList(),
@@ -887,8 +869,148 @@ class _OwnerTotalsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OwnerExpansionTile extends StatelessWidget {
+  const _OwnerExpansionTile({
+    required this.row,
+    required this.locations,
+  });
+
+  final OwnerNetShareRow row;
+  final List<ProfitAnalysisLocationRow> locations;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    // Find all locations where this owner has allocations
+    final ownerLocationBreakdowns = <_OwnerLocationBreakdown>[];
+    for (final location in locations) {
+      final allocation = location.ownerAllocations.firstWhere(
+        (alloc) => alloc.ownerName == row.ownerName,
+        orElse: () => const OwnerAllocationRow(
+          ownerName: '',
+          percentage: 0,
+          amount: 0,
+        ),
+      );
+      if (allocation.ownerName.isNotEmpty && allocation.amount > 0) {
+        ownerLocationBreakdowns.add(
+          _OwnerLocationBreakdown(
+            locationName: location.locationName,
+            profit: allocation.amount,
+          ),
+        );
+      }
+    }
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(
+          color: theme.dividerColor.withOpacity(0.5),
+        ),
+      ),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        title: Text(
+          row.ownerName,
+          style: theme.textTheme.titleMedium,
+        ),
+        subtitle: Text(
+          'Total Profit: ${_formatCurrency(row.amount)}',
+          style: theme.textTheme.bodySmall,
+        ),
+        trailing: Text(
+          _formatCurrency(row.profitAfterWithdrawalsValue),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Location breakdown
+                if (ownerLocationBreakdowns.isNotEmpty) ...[
+                  Text(
+                    'Profit by Location',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  ...ownerLocationBreakdowns
+                      .map(
+                        (breakdown) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  breakdown.locationName,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
+                              Text(
+                                _formatCurrency(breakdown.profit),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                ],
+                // Profit before withdrawals
+                _OwnerTotalRow(
+                  label: 'Profit Before Withdrawals',
+                  value: _formatCurrency(row.amount),
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 8),
+                // Withdrawals
+                _OwnerTotalRow(
+                  label: 'Withdrawals',
+                  value: _formatCurrency(row.withdrawals),
+                  color: Colors.orange.shade700,
+                ),
+                const SizedBox(height: 8),
+                // Profit after withdrawals
+                _OwnerTotalRow(
+                  label: 'Profit After Withdrawals',
+                  value: _formatCurrency(row.profitAfterWithdrawalsValue),
+                  color: theme.colorScheme.tertiary,
+                  isBold: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _formatCurrency(double amount) => '${amount.toStringAsFixed(2)} AED';
+}
+
+class _OwnerLocationBreakdown {
+  const _OwnerLocationBreakdown({
+    required this.locationName,
+    required this.profit,
+  });
+
+  final String locationName;
+  final double profit;
 }
 
 class _OwnerTotalRow extends StatelessWidget {
@@ -910,10 +1032,13 @@ class _OwnerTotalRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         Text(

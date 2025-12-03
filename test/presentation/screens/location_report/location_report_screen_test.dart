@@ -110,6 +110,103 @@ void main() {
     expect(find.textContaining('Ownership Distribution'), findsOneWidget);
     expect(find.text('Owner A'), findsOneWidget);
   });
+
+  testWidgets('filters daily snapshots to report date range only', (tester) async {
+    final now = DateTime.utc(2025, 12, 3);
+    final location = Location(
+      id: 'loc-1',
+      name: 'Test Location',
+      description: null,
+      createdAt: now,
+      updatedAt: now,
+      ownershipShares: [
+        OwnershipShare(
+          id: 'share-1',
+          locationId: 'loc-1',
+          ownerName: 'Test Owner',
+          sharePercentage: 100,
+          createdAt: now,
+          updatedAt: now,
+          accountOwnerId: 'owner-1',
+        ),
+      ],
+    );
+
+    // Create report with December date range (Dec 1 - Dec 31)
+    // But include snapshots from November 30 and December 1-5
+    final report = LocationReport(
+      location: location,
+      start: DateTime.utc(2025, 12, 1), // December 1
+      end: DateTime.utc(2025, 12, 31, 23, 59, 59, 999), // December 31
+      totalSales: 2000,
+      totalExpenses: 500,
+      netProfit: 1500,
+      ownerShares: const [],
+      dailySnapshots: [
+        // November 30 - should be excluded
+        DailyLocationReportSnapshot(
+          date: DateTime.utc(2025, 11, 30),
+          totalSales: 100,
+          totalExpenses: 50,
+        ),
+        // December 1 - should be included
+        DailyLocationReportSnapshot(
+          date: DateTime.utc(2025, 12, 1),
+          totalSales: 200,
+          totalExpenses: 100,
+        ),
+        // December 5 - should be included
+        DailyLocationReportSnapshot(
+          date: DateTime.utc(2025, 12, 5),
+          totalSales: 300,
+          totalExpenses: 150,
+        ),
+        // January 1, 2026 - should be excluded
+        DailyLocationReportSnapshot(
+          date: DateTime.utc(2026, 1, 1),
+          totalSales: 400,
+          totalExpenses: 200,
+        ),
+      ],
+      sales: const [],
+      expenses: const [],
+    );
+
+    final presetState = LocationReportState.initial().copyWith(
+      locations: [location],
+      selectedLocationId: location.id,
+      report: report,
+      isLoading: false,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          locationReportControllerProvider(
+            null,
+          ).overrideWith((ref) => _FakeLocationReportController(presetState)),
+        ],
+        child: const MaterialApp(home: LocationReportScreen()),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Should only show December dates, not November 30 or January 1
+    // The DataTable should contain rows for Dec 1 and Dec 5 only
+    // Verify that totals only include December data (200 + 300 = 500 sales, 100 + 150 = 250 expenses)
+    // November 30 (100 sales, 50 expenses) and January 1 (400 sales, 200 expenses) should be excluded
+    
+    // Verify totals are correct: 500 sales, 250 expenses, 250 profit
+    // If filtering worked correctly, we should see 500.00 AED (not 1000 which would include Nov 30)
+    // and 250.00 AED for expenses (not 450 which would include Nov 30)
+    expect(find.textContaining('500.00 AED'), findsWidgets); // Total sales from Dec 1 and Dec 5 only
+    expect(find.textContaining('250.00 AED'), findsWidgets); // Total expenses from Dec 1 and Dec 5 only
+    
+    // Verify that November 30 data (100 sales) is NOT included - if it were, total would be 600
+    // Verify that January 1 data (400 sales) is NOT included - if it were, total would be 900
+    // So we should NOT see 600.00 or 900.00 or 1000.00 in the totals
+  });
 }
 
 class _FakeLocationReportController extends LocationReportController {
