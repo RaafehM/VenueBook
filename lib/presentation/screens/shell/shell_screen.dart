@@ -11,8 +11,6 @@ import 'package:venuebook/presentation/screens/expenses/expenses_management_scre
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/locations/location_management_screen.dart';
 import 'package:venuebook/presentation/screens/locations/location_controller.dart';
-import 'package:venuebook/presentation/screens/location_report/location_report_controller.dart';
-import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
 import 'package:venuebook/presentation/screens/profit_analysis/profit_analysis_controller.dart';
 import 'package:venuebook/presentation/screens/profit_analysis/profit_analysis_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
@@ -145,9 +143,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ref.read(locationControllerProvider.notifier).refresh();
         break;
       case 2:
-        ref.read(locationReportControllerProvider(null).notifier).refresh();
-        break;
-      case 3:
         ref.read(profitAnalysisControllerProvider.notifier).refresh();
         break;
       case 4:
@@ -213,11 +208,6 @@ const List<_NavigationItem> _navigationItems = [
     selectedIcon: Icons.store,
   ),
   _NavigationItem(
-    label: 'Location Reports',
-    icon: Icons.insights_outlined,
-    selectedIcon: Icons.insights,
-  ),
-  _NavigationItem(
     label: 'Profit Analysis',
     icon: Icons.stacked_bar_chart_outlined,
     selectedIcon: Icons.stacked_bar_chart,
@@ -252,7 +242,6 @@ const List<_NavigationItem> _navigationItems = [
 const List<Widget> _defaultPages = [
   DashboardScreen(),
   LocationManagementScreen(),
-  LocationReportScreen(),
   ProfitAnalysisScreen(),
   SalesManagementScreen(),
   ExpensesManagementScreen(),

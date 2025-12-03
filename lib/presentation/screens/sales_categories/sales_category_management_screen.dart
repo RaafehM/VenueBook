@@ -26,6 +26,7 @@ class SalesCategoryManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-sales-categories',
         onPressed: state.isSaving
             ? null
             : () => _handleCreateCategory(context, controller),

@@ -56,6 +56,7 @@ class AccountOwnerManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-account-owners',
         onPressed: withdrawalsState.isSaving || !hasActiveOwners
             ? null
             : () => _handleCreateWithdrawal(

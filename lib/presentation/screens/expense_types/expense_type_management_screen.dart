@@ -27,6 +27,7 @@ class ExpenseTypeManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-expense-types',
         onPressed: state.isSaving
             ? null
             : () => _handleCreateType(context, controller),

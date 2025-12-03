@@ -14,6 +14,9 @@ import 'package:venuebook/presentation/widgets/charts/profit_by_location_bar_cha
 import 'package:venuebook/presentation/widgets/charts/sales_expense_line_chart.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 import 'package:venuebook/presentation/screens/dashboard/widgets/notification_widgets.dart';
+import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
+import 'package:venuebook/presentation/screens/account_owners/owner_withdrawal_controller.dart';
+import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_form_dialog.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -42,6 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         (expensesState) => expensesState.expenseTypeNames,
       ),
     );
+    final ownersState = ref.watch(accountOwnersControllerProvider);
 
     final isMobile = PlatformUtils.isMobilePlatform();
     final drawerScope = ShellDrawerScope.maybeOf(context);
@@ -87,12 +91,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         endDrawerEnableOpenDragGesture: false,
         floatingActionButton: isMobile
           ? FloatingActionButton(
-              onPressed: () => _showQuickAddBottomSheet(
+              heroTag: 'fab-dashboard',
+              onPressed: () =>               _showQuickAddBottomSheet(
                 context,
                 ref,
                 saleLocationNames,
                 expenseLocationNames,
                 expenseTypeNames,
+                ownersState,
               ),
               child: const Icon(Icons.add),
             )
@@ -138,6 +144,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ref,
                           expenseLocationNames,
                           expenseTypeNames,
+                        ),
+                        onAddWithdrawal: () => _openWithdrawalDialog(
+                          context,
+                          ref,
+                          ownersState,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -240,6 +251,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final messenger = ScaffoldMessenger.of(context);
     if (outcome.isSuccess) {
       messenger.showSnackBar(const SnackBar(content: Text('Sale recorded.')));
+      // Refresh dashboard after creating sale
+      ref.read(dashboardControllerProvider.notifier).refresh();
     } else if (outcome.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
@@ -288,6 +301,52 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       messenger.showSnackBar(
         const SnackBar(content: Text('Expense recorded.')),
       );
+      // Refresh dashboard after creating expense
+      ref.read(dashboardControllerProvider.notifier).refresh();
+    } else if (outcome.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
+    }
+  }
+
+  Future<void> _openWithdrawalDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AccountOwnersState ownersState,
+  ) async {
+    var owners = ownersState.owners;
+    if (owners.isEmpty) {
+      await ref.read(accountOwnersControllerProvider.notifier).refresh();
+      owners = ref.read(accountOwnersControllerProvider).owners;
+    }
+    final activeOwners = owners.where((o) => o.isActive).toList();
+    if (activeOwners.isEmpty) {
+      _showPrerequisiteSnack(
+        context,
+        'Add an active account owner before recording withdrawals.',
+      );
+      return;
+    }
+    final ownerMap = {
+      for (final owner in activeOwners) owner.id: owner.name,
+    };
+    final withdrawalsController = ref.read(
+      ownerWithdrawalsControllerProvider.notifier,
+    );
+    final result = await showOwnerWithdrawalFormDialog(
+      context: context,
+      ownerNames: ownerMap,
+    );
+    if (result == null) {
+      return;
+    }
+    final outcome = await withdrawalsController.createWithdrawal(result);
+    final messenger = ScaffoldMessenger.of(context);
+    if (outcome.isSuccess) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Withdrawal recorded.')),
+      );
+      // Refresh dashboard after creating withdrawal
+      ref.read(dashboardControllerProvider.notifier).refresh();
     } else if (outcome.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
@@ -305,6 +364,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     Map<String, String> saleLocationNames,
     Map<String, String> expenseLocationNames,
     Map<String, String> expenseTypeNames,
+    AccountOwnersState ownersState,
   ) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -332,6 +392,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     expenseLocationNames,
                     expenseTypeNames,
                   );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.account_balance_wallet),
+                title: const Text('Add Withdrawal'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openWithdrawalDialog(context, ref, ownersState);
                 },
               ),
             ],
@@ -914,10 +982,15 @@ class _ChartSummaryRow {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onAddSale, required this.onAddExpense});
+  const _QuickActions({
+    required this.onAddSale,
+    required this.onAddExpense,
+    required this.onAddWithdrawal,
+  });
 
   final Future<void> Function()? onAddSale;
   final Future<void> Function()? onAddExpense;
+  final Future<void> Function()? onAddWithdrawal;
 
   @override
   Widget build(BuildContext context) {
@@ -934,6 +1007,11 @@ class _QuickActions extends StatelessWidget {
           icon: const Icon(Icons.money_off),
           label: const Text('Add Expense'),
           onPressed: onAddExpense == null ? null : () => onAddExpense!(),
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.account_balance_wallet),
+          label: const Text('Add Withdrawal'),
+          onPressed: onAddWithdrawal == null ? null : () => onAddWithdrawal!(),
         ),
       ],
     );

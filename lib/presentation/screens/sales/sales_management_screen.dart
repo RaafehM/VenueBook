@@ -47,6 +47,7 @@ class SalesManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-sales',
         onPressed: state.isSaving || state.locationNames.isEmpty
             ? null
             : () => _showCreateDialog(context, controller, state),

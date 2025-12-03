@@ -50,6 +50,7 @@ class ExpensesManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-expenses',
         onPressed: state.isSaving || !canCreate
             ? null
             : () => _showCreateDialog(context, controller, state),

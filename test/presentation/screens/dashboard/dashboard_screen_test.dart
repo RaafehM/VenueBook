@@ -12,6 +12,7 @@ import 'package:venuebook/application/providers/sale_providers.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
 import 'package:venuebook/application/providers/sales_category_providers.dart';
 import 'package:venuebook/infrastructure/storage/attachment_file_storage.dart';
+import 'package:venuebook/domain/entities/account_owner.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
 import 'package:venuebook/domain/entities/location.dart';
@@ -24,6 +25,7 @@ import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.da
 import 'package:venuebook/presentation/screens/dashboard/dashboard_screen.dart';
 
 import '../../../support/fake_dashboard_report_repository.dart';
+import '../../../support/in_memory_account_owner_repository.dart';
 import '../../../support/in_memory_attachment_repository.dart';
 import '../../../support/in_memory_expense_repository.dart';
 import '../../../support/in_memory_expense_type_repository.dart';
@@ -58,6 +60,7 @@ void main() {
       ),
     ]);
     final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
+    final accountOwnerRepository = InMemoryAccountOwnerRepository();
     final missedNotificationRepository =
         InMemoryMissedDayNotificationRepository();
     final fixedNow = DateTime.utc(2025, 11, 24);
@@ -99,6 +102,15 @@ void main() {
       ),
     );
 
+    await accountOwnerRepository.seed(
+      AccountOwner(
+        id: 'owner-1',
+        name: 'Owner',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
     final appSettings = _FakeAppSettingsRepository();
 
     final salesCategoryRepository = InMemorySalesCategoryRepository();
@@ -117,6 +129,9 @@ void main() {
           ),
           ownerWithdrawalRepositoryProvider.overrideWithValue(
             withdrawalRepository,
+          ),
+          accountOwnerRepositoryProvider.overrideWithValue(
+            accountOwnerRepository,
           ),
           salesCategoryRepositoryProvider.overrideWithValue(
             salesCategoryRepository,
@@ -178,6 +193,7 @@ void main() {
     // Check for quick action buttons first (they're at the top)
     expect(find.text('Add Sale'), findsOneWidget);
     expect(find.text('Add Expense'), findsOneWidget);
+    expect(find.text('Add Withdrawal'), findsOneWidget);
 
     // Verify summary data is loaded correctly
     final dashboardSummary = container
