@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/providers/account_owner_providers.dart';
 import 'package:venuebook/domain/entities/account_owner.dart';
-import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/presentation/screens/account_owners/account_owner_management_screen.dart';
 
 import '../../../support/in_memory_account_owner_repository.dart';
@@ -33,7 +32,7 @@ void main() {
       expect(find.text('No account owners yet'), findsOneWidget);
     });
 
-    testWidgets('renders owners and withdrawals', (tester) async {
+    testWidgets('renders owners list', (tester) async {
       final ownerRepository = InMemoryAccountOwnerRepository();
       final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
 
@@ -45,17 +44,12 @@ void main() {
           updatedAt: now,
         ),
       );
-      // Use a date within the last 7 days (default range)
-      final withdrawalDate = DateTime.now().subtract(const Duration(days: 1));
-      await withdrawalRepository.seed(
-        OwnerWithdrawal(
-          id: 'wd-1',
-          accountOwnerId: 'owner-1',
-          amount: 200,
-          purpose: 'Weekly payout',
-          withdrawalDate: withdrawalDate,
-          createdAt: withdrawalDate,
-          updatedAt: withdrawalDate,
+      await ownerRepository.seed(
+        AccountOwner(
+          id: 'owner-2',
+          name: 'Bob',
+          createdAt: now,
+          updatedAt: now,
         ),
       );
 
@@ -73,7 +67,8 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('Alice'), findsWidgets);
-      expect(find.text('Weekly payout'), findsWidgets);
+      expect(find.text('Bob'), findsWidgets);
+      // Withdrawals are no longer shown on this screen - they're on the separate withdrawals page
     });
   });
 }

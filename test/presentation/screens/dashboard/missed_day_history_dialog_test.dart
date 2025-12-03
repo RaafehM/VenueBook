@@ -50,7 +50,7 @@ void main() {
     await tester.tap(find.text('Open history'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Notification history'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Sales missing'), findsOneWidget);
 
     await tester.tap(find.text('Re-enable'));
@@ -93,8 +93,8 @@ class _FakeHistoryController extends MissedDayNotificationHistoryController {
   final List<String> restoredIds;
 
   @override
-  Future<void> load({DateTimeRange? range}) async {
-    state = state.copyWith(range: range ?? state.range, isLoading: false);
+  Future<void> load() async {
+    state = state.copyWith(isLoading: false);
   }
 
   @override

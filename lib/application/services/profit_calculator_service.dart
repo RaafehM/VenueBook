@@ -116,7 +116,11 @@ class ProfitCalculatorService {
         periodProfit,
         profitAfterWithdrawals,
       );
-      final ownerProfits = _aggregateOwnerProfits(locationBreakdowns);
+      final ownerProfits = await _aggregateOwnerProfitsWithWithdrawals(
+        locationBreakdowns,
+        normalizedStart,
+        normalizedEnd,
+      );
       final dailyProfits = _buildDailyProfits(
         normalizedStart,
         normalizedEnd,
@@ -268,9 +272,11 @@ class ProfitCalculatorService {
         .toList(growable: false);
   }
 
-  List<OwnerProfitShare> _aggregateOwnerProfits(
+  Future<List<OwnerProfitShare>> _aggregateOwnerProfitsWithWithdrawals(
     List<LocationProfitBreakdown> breakdowns,
-  ) {
+    DateTime start,
+    DateTime end,
+  ) async {
     // Group by accountOwnerId when available, fallback to ownerName
     final map = <String, _OwnerProfitAccumulator>{};
 
@@ -296,13 +302,40 @@ class ProfitCalculatorService {
       }
     }
 
+    // Fetch withdrawals for each owner
+    final ownerWithdrawals = <String, double>{};
+    for (final entry in map.entries) {
+      if (entry.value.accountOwnerId != null) {
+        final withdrawals = await _ownerWithdrawalRepository.fetchByDateRange(
+          start: start,
+          end: end,
+          ownerId: entry.value.accountOwnerId,
+        );
+        final totalWithdrawals = withdrawals.fold<double>(
+          0,
+          (sum, withdrawal) => sum + withdrawal.amount,
+        );
+        ownerWithdrawals[entry.key] = totalWithdrawals;
+      } else {
+        // Fallback: try to match by owner name if accountOwnerId is not available
+        // This is less reliable but handles legacy data
+        ownerWithdrawals[entry.key] = 0.0;
+      }
+    }
+
     final entries = map.values
         .map(
-          (accumulator) => OwnerProfitShare(
-            ownerName: accumulator.ownerName,
-            accountOwnerId: accumulator.accountOwnerId,
-            amount: accumulator.amount,
-          ),
+          (accumulator) {
+            final key = accumulator.accountOwnerId ?? accumulator.ownerName;
+            final withdrawals = ownerWithdrawals[key] ?? 0.0;
+            return OwnerProfitShare(
+              ownerName: accumulator.ownerName,
+              accountOwnerId: accumulator.accountOwnerId,
+              amount: accumulator.amount,
+              withdrawals: withdrawals,
+              profitAfterWithdrawals: accumulator.amount - withdrawals,
+            );
+          },
         )
         .toList()
       ..sort((a, b) => b.amount.compareTo(a.amount));
@@ -421,11 +454,19 @@ class OwnerProfitShare {
     required this.ownerName,
     required this.amount,
     this.accountOwnerId,
+    this.withdrawals = 0.0,
+    this.profitAfterWithdrawals,
   });
 
   final String ownerName;
   final String? accountOwnerId;
   final double amount;
+  final double withdrawals;
+  final double? profitAfterWithdrawals;
+
+  /// Profit after withdrawals (owner profit - owner withdrawals).
+  double get profitAfterWithdrawalsValue =>
+      profitAfterWithdrawals ?? (amount - withdrawals);
 }
 
 class _LocationAccumulator {

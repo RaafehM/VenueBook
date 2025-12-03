@@ -6,7 +6,6 @@ import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/presentation/screens/locations/location_controller.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_details_panel.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_form_dialog.dart';
-import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
 
 /// Mobile-only screen for displaying location details.
 ///
@@ -47,7 +46,6 @@ class LocationDetailsScreen extends ConsumerWidget {
         isProcessing: state.isSaving,
         onEdit: () => _handleEditLocation(context, controller, location),
         onArchive: () => _handleArchiveLocation(context, controller, location),
-        onViewReport: () => _openLocationReport(context, location),
       ),
     );
   }
@@ -139,15 +137,5 @@ class LocationDetailsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _openLocationReport(
-    BuildContext context,
-    Location location,
-  ) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => LocationReportScreen(initialLocationId: location.id),
-      ),
-    );
-  }
 }
 

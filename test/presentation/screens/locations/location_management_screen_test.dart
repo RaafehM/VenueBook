@@ -79,6 +79,7 @@ Location _sampleLocation({
         sharePercentage: 60,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: 'owner-a',
       ),
       OwnershipShare(
         id: '${id}_share2',
@@ -87,6 +88,7 @@ Location _sampleLocation({
         sharePercentage: 40,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: 'owner-b',
       ),
     ],
   );

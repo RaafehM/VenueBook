@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
-import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
-import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
-import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
 import 'package:venuebook/presentation/screens/dashboard/widgets/missed_day_history_dialog.dart';
@@ -17,6 +14,9 @@ import 'package:venuebook/presentation/widgets/charts/profit_by_location_bar_cha
 import 'package:venuebook/presentation/widgets/charts/sales_expense_line_chart.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 import 'package:venuebook/presentation/screens/dashboard/widgets/notification_widgets.dart';
+import 'package:venuebook/presentation/screens/account_owners/account_owner_controller.dart';
+import 'package:venuebook/presentation/screens/account_owners/owner_withdrawal_controller.dart';
+import 'package:venuebook/presentation/screens/account_owners/widgets/owner_withdrawal_form_dialog.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -45,6 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         (expensesState) => expensesState.expenseTypeNames,
       ),
     );
+    final ownersState = ref.watch(accountOwnersControllerProvider);
 
     final isMobile = PlatformUtils.isMobilePlatform();
     final drawerScope = ShellDrawerScope.maybeOf(context);
@@ -90,12 +91,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         endDrawerEnableOpenDragGesture: false,
         floatingActionButton: isMobile
           ? FloatingActionButton(
-              onPressed: () => _showQuickAddBottomSheet(
+              heroTag: 'fab-dashboard',
+              onPressed: () =>               _showQuickAddBottomSheet(
                 context,
                 ref,
                 saleLocationNames,
                 expenseLocationNames,
                 expenseTypeNames,
+                ownersState,
               ),
               child: const Icon(Icons.add),
             )
@@ -131,15 +134,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           _pickCustomRange(context, controller, state.range),
                       currentRange: state.range,
                     ),
-                    if (notifications.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      NotificationInboxPrompt(
-                        totalCount: notifications.length,
-                        unreadCount: unreadNotificationCount,
-                        onOpenInbox: () =>
-                            _openNotificationHistory(context, ref, controller),
-                      ),
-                    ],
                     if (!isMobile) ...[
                       const SizedBox(height: 16),
                       _QuickActions(
@@ -150,6 +144,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ref,
                           expenseLocationNames,
                           expenseTypeNames,
+                        ),
+                        onAddWithdrawal: () => _openWithdrawalDialog(
+                          context,
+                          ref,
+                          ownersState,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -187,15 +186,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         padding: EdgeInsets.only(bottom: 12),
                         child: LinearProgressIndicator(),
                       ),
-                    if (notifications.isNotEmpty) ...[
-                      NotificationInboxPrompt(
-                        totalCount: notifications.length,
-                        unreadCount: unreadNotificationCount,
-                        onOpenInbox: () =>
-                            _openNotificationHistory(context, ref, controller),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
                     _ExpenseBreakdownCard(entries: state.expenseBreakdown),
                     const SizedBox(height: 24),
                     _RecentTransactionsCard(transactions: state.transactions),
@@ -235,10 +225,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
   }
 
-  void _openQuickEntry(BuildContext context, Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-  }
-
   Future<void> _openSaleDialog(
     BuildContext context,
     WidgetRef ref,
@@ -265,6 +251,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final messenger = ScaffoldMessenger.of(context);
     if (outcome.isSuccess) {
       messenger.showSnackBar(const SnackBar(content: Text('Sale recorded.')));
+      // Refresh dashboard after creating sale
+      ref.read(dashboardControllerProvider.notifier).refresh();
     } else if (outcome.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
@@ -313,6 +301,52 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       messenger.showSnackBar(
         const SnackBar(content: Text('Expense recorded.')),
       );
+      // Refresh dashboard after creating expense
+      ref.read(dashboardControllerProvider.notifier).refresh();
+    } else if (outcome.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
+    }
+  }
+
+  Future<void> _openWithdrawalDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AccountOwnersState ownersState,
+  ) async {
+    var owners = ownersState.owners;
+    if (owners.isEmpty) {
+      await ref.read(accountOwnersControllerProvider.notifier).refresh();
+      owners = ref.read(accountOwnersControllerProvider).owners;
+    }
+    final activeOwners = owners.where((o) => o.isActive).toList();
+    if (activeOwners.isEmpty) {
+      _showPrerequisiteSnack(
+        context,
+        'Add an active account owner before recording withdrawals.',
+      );
+      return;
+    }
+    final ownerMap = {
+      for (final owner in activeOwners) owner.id: owner.name,
+    };
+    final withdrawalsController = ref.read(
+      ownerWithdrawalsControllerProvider.notifier,
+    );
+    final result = await showOwnerWithdrawalFormDialog(
+      context: context,
+      ownerNames: ownerMap,
+    );
+    if (result == null) {
+      return;
+    }
+    final outcome = await withdrawalsController.createWithdrawal(result);
+    final messenger = ScaffoldMessenger.of(context);
+    if (outcome.isSuccess) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Withdrawal recorded.')),
+      );
+      // Refresh dashboard after creating withdrawal
+      ref.read(dashboardControllerProvider.notifier).refresh();
     } else if (outcome.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
     }
@@ -330,6 +364,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     Map<String, String> saleLocationNames,
     Map<String, String> expenseLocationNames,
     Map<String, String> expenseTypeNames,
+    AccountOwnersState ownersState,
   ) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -359,89 +394,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   );
                 },
               ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _handleNotificationTap(
-    BuildContext context,
-    MissedDayNotification notification,
-  ) {
-    if (notification.missingBoth) {
-      _showEntryChoiceSheet(context, notification);
-      return;
-    }
-    if (notification.missingSales) {
-      _openQuickEntry(context, const SalesManagementScreen());
-    } else {
-      _openQuickEntry(context, const ExpensesManagementScreen());
-    }
-  }
-
-  Future<void> _showEntryChoiceSheet(
-    BuildContext context,
-    MissedDayNotification notification,
-  ) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        final dateText = _formatNotificationDate(notification.missedDate);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
               ListTile(
-                title: Text('Missing entries for $dateText'),
-                subtitle: const Text('Choose which entry to add'),
+                leading: const Icon(Icons.account_balance_wallet),
+                title: const Text('Add Withdrawal'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openWithdrawalDialog(context, ref, ownersState);
+                },
               ),
-              if (notification.missingSales)
-                ListTile(
-                  leading: const Icon(Icons.trending_up),
-                  title: const Text('Add sale'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _openQuickEntry(context, const SalesManagementScreen());
-                  },
-                ),
-              if (notification.missingExpenses)
-                ListTile(
-                  leading: const Icon(Icons.money_off),
-                  title: const Text('Add expense'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _openQuickEntry(context, const ExpensesManagementScreen());
-                  },
-                ),
             ],
           ),
         );
       },
     );
   }
-}
 
-
-
-String _formatNotificationDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final month = months[date.month - 1];
-  return '$month ${date.day}, ${date.year}';
 }
 
 class _QuickRangeSelector extends StatelessWidget {
@@ -1015,10 +982,15 @@ class _ChartSummaryRow {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onAddSale, required this.onAddExpense});
+  const _QuickActions({
+    required this.onAddSale,
+    required this.onAddExpense,
+    required this.onAddWithdrawal,
+  });
 
   final Future<void> Function()? onAddSale;
   final Future<void> Function()? onAddExpense;
+  final Future<void> Function()? onAddWithdrawal;
 
   @override
   Widget build(BuildContext context) {
@@ -1035,6 +1007,11 @@ class _QuickActions extends StatelessWidget {
           icon: const Icon(Icons.money_off),
           label: const Text('Add Expense'),
           onPressed: onAddExpense == null ? null : () => onAddExpense!(),
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.account_balance_wallet),
+          label: const Text('Add Withdrawal'),
+          onPressed: onAddWithdrawal == null ? null : () => onAddWithdrawal!(),
         ),
       ],
     );

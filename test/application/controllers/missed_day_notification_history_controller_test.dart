@@ -55,6 +55,30 @@ void main() {
       expect(controller.state.notifications.first.id, 'history-1');
     });
 
+    test('dismissNotification marks notification as dismissed', () async {
+      await repository.seed(
+        MissedDayNotification(
+          id: 'active',
+          missedDate: DateTime.utc(2023, 11, 20),
+          missingSales: true,
+          missingExpenses: true,
+          createdAt: DateTime.utc(2023, 11, 21),
+        ),
+      );
+      await controller.load();
+
+      final result = await controller.dismissNotification('active');
+      expect(result.isSuccess, isTrue);
+
+      final active = await repository.fetchActive();
+      expect(active, isEmpty);
+
+      final all = await repository.fetchAll();
+      expect(all.single.id, 'active');
+      expect(all.single.isDismissed, isTrue);
+      expect(all.single.dismissedAt, isNotNull);
+    });
+
     test('restoreNotification reinstates dismissed entries', () async {
       await repository.seed(
         MissedDayNotification(

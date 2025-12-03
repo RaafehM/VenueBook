@@ -12,7 +12,7 @@ class OwnershipShare {
     required this.createdAt,
     required this.updatedAt,
     this.isActive = true,
-    this.accountOwnerId,
+    required this.accountOwnerId,
   }) : locationId = locationId.trim(),
        ownerName = ownerName.trim(),
        sharePercentage = sharePercentage {
@@ -35,8 +35,8 @@ class OwnershipShare {
   final String ownerName;
 
   /// Identifier of the AccountOwner entity this share belongs to.
-  /// If null, the share uses only the ownerName (legacy mode).
-  final String? accountOwnerId;
+  /// Required - all ownership shares must be linked to an account owner.
+  final String accountOwnerId;
 
   /// Percentage value in the inclusive range [0, 100].
   final double sharePercentage;
@@ -98,9 +98,9 @@ class OwnershipShare {
     }
   }
 
-  static void _validateAccountOwnerId(String? value) {
-    if (value != null && value.trim().isEmpty) {
-      throw ArgumentError('AccountOwner ID cannot be empty if provided');
+  static void _validateAccountOwnerId(String value) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError('AccountOwner ID is required');
     }
   }
 

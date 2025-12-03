@@ -110,6 +110,7 @@ Location _location(String id, String name) {
         sharePercentage: 100,
         createdAt: now,
         updatedAt: now,
+        accountOwnerId: 'owner-1',
       ),
     ],
   );

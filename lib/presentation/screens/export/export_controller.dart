@@ -6,6 +6,7 @@ import 'package:path/path.dart' as path;
 import 'package:venuebook/application/providers/export_providers.dart';
 import 'package:venuebook/application/use_cases/export/export_use_cases.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class ExportState {
   const ExportState({
@@ -22,8 +23,8 @@ class ExportState {
     final now = DateTime.now();
     return ExportState(
       isExporting: false,
-      startDate: rangeStartUtc(now.subtract(const Duration(days: 30))),
-      endDate: rangeEndUtc(now),
+      startDate: rangeStartUtc(startOfCurrentMonth(now)),
+      endDate: rangeEndUtc(endOfCurrentMonth(now)),
       selectedExportType: ExportType.complete,
       selectedFormat: ExportFormat.excel,
     );

@@ -8,7 +8,6 @@ import 'package:venuebook/presentation/screens/locations/location_details_screen
 import 'package:venuebook/presentation/screens/locations/widgets/location_details_panel.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_form_dialog.dart';
 import 'package:venuebook/presentation/screens/locations/widgets/location_list_view.dart';
-import 'package:venuebook/presentation/screens/location_report/location_report_screen.dart';
 import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 
@@ -43,6 +42,7 @@ class LocationManagementScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-locations',
         onPressed: state.isSaving
             ? null
             : () => _handleCreateLocation(context, controller),
@@ -118,12 +118,6 @@ class LocationManagementScreen extends ConsumerWidget {
                                   controller,
                                   state.selectedLocation!,
                                 ),
-                          onViewReport: state.selectedLocation == null
-                              ? null
-                              : () => _openLocationReport(
-                                  context,
-                                  state.selectedLocation!,
-                                ),
                         ),
                       ),
                     ],
@@ -160,12 +154,6 @@ class LocationManagementScreen extends ConsumerWidget {
                             : () => _handleArchiveLocation(
                                 context,
                                 controller,
-                                state.selectedLocation!,
-                              ),
-                        onViewReport: state.selectedLocation == null
-                            ? null
-                            : () => _openLocationReport(
-                                context,
                                 state.selectedLocation!,
                               ),
                       ),
@@ -285,16 +273,6 @@ class LocationManagementScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _openLocationReport(
-    BuildContext context,
-    Location location,
-  ) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => LocationReportScreen(initialLocationId: location.id),
-      ),
-    );
-  }
 }
 
 class _ErrorBanner extends StatelessWidget {

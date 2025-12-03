@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:venuebook/app/venue_book_app.dart';
-import 'package:venuebook/application/providers/location_providers.dart';
-import 'package:venuebook/infrastructure/database/app_database.dart';
+import 'package:venuebook/app/database_loader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final database = await AppDatabase.instance.database;
-  runApp(
-    ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(database)],
-      child: const VenueBookApp(),
-    ),
-  );
+  
+  // Don't start database initialization here - let DatabaseLoader handle it
+  // after the first frame renders to avoid blocking the main thread
+  runApp(const DatabaseLoader());
 }

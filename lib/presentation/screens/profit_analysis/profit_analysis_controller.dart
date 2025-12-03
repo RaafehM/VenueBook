@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/application/providers/profit_providers.dart';
 import 'package:venuebook/application/services/profit_calculator_service.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class ProfitAnalysisState {
   const ProfitAnalysisState({
@@ -133,11 +134,19 @@ class OwnerNetShareRow {
     required this.ownerName,
     required this.amount,
     required this.percentageOfNet,
+    this.withdrawals = 0.0,
+    this.profitAfterWithdrawals,
   });
 
   final String ownerName;
   final double amount;
   final double percentageOfNet;
+  final double withdrawals;
+  final double? profitAfterWithdrawals;
+
+  /// Profit after withdrawals (owner profit - owner withdrawals).
+  double get profitAfterWithdrawalsValue =>
+      profitAfterWithdrawals ?? (amount - withdrawals);
 }
 
 class OwnerShareStackedBarEntry {
@@ -211,14 +220,13 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
       report.ownerProfits,
       report.profitAfterWithdrawals,
     );
-    final chartEntries = _buildStackedBarEntries(report.locationBreakdowns);
 
     state = state.copyWith(
       isLoading: false,
       summary: summary,
       locations: locations,
       ownerShares: ownerShares,
-      chartEntries: chartEntries,
+      chartEntries: const [],
       undistributedProfit: report.undistributedProfit,
       clearError: true,
     );
@@ -297,33 +305,13 @@ List<OwnerNetShareRow> _buildOwnerRows(
           percentageOfNet: denominator == null
               ? 0
               : (entry.amount / denominator) * 100,
+          withdrawals: entry.withdrawals,
+          profitAfterWithdrawals: entry.profitAfterWithdrawalsValue,
         ),
       )
       .toList(growable: false);
 }
 
-List<OwnerShareStackedBarEntry> _buildStackedBarEntries(
-  List<LocationProfitBreakdown> breakdowns,
-) {
-  return breakdowns
-      .map(
-        (breakdown) => OwnerShareStackedBarEntry(
-          locationName: breakdown.locationName,
-          segments: breakdown.ownerAllocations
-              .map(
-                (allocation) => OwnerShareStackSegment(
-                  ownerName: allocation.ownerName,
-                  amount: allocation.amount,
-                ),
-              )
-              .toList(growable: false),
-        ),
-      )
-      .toList(growable: false);
-}
-
-DateTimeRange _initialRange() =>
-    _rangeForPreset(ProfitAnalysisQuickRange.month, DateTime.now());
 
 DateTimeRange _rangeForPreset(
   ProfitAnalysisQuickRange quickRange,
@@ -335,21 +323,20 @@ DateTimeRange _rangeForPreset(
     case ProfitAnalysisQuickRange.today:
       return DateTimeRange(start: todayStart, end: todayEnd);
     case ProfitAnalysisQuickRange.week:
-      final start = _startOfDay(now.subtract(const Duration(days: 6)));
-      return DateTimeRange(start: start, end: todayEnd);
+      final start = startOfCurrentWeek(now);
+      final end = endOfCurrentWeek(now);
+      return DateTimeRange(start: start, end: end);
     case ProfitAnalysisQuickRange.month:
-      final start = DateTime(now.year, now.month, 1);
-      final end = _lastDayOfMonth(now.year, now.month);
+      final start = startOfCurrentMonth(now);
+      final end = endOfCurrentMonth(now);
       return DateTimeRange(start: start, end: end);
     case ProfitAnalysisQuickRange.quarter:
-      final quarterIndex = (now.month - 1) ~/ 3;
-      final firstMonth = quarterIndex * 3 + 1;
-      final start = DateTime(now.year, firstMonth, 1);
-      final end = _lastDayOfMonth(now.year, firstMonth + 2);
+      final start = startOfCurrentQuarter(now);
+      final end = endOfCurrentQuarter(now);
       return DateTimeRange(start: start, end: end);
     case ProfitAnalysisQuickRange.year:
-      final start = DateTime(now.year, 1, 1);
-      final end = DateTime(now.year, 12, 31, 23, 59, 59, 999);
+      final start = startOfCurrentYear(now);
+      final end = endOfCurrentYear(now);
       return DateTimeRange(start: start, end: end);
     case ProfitAnalysisQuickRange.custom:
       return DateTimeRange(start: todayStart, end: todayEnd);
@@ -361,13 +348,6 @@ DateTime _startOfDay(DateTime date) =>
 
 DateTime _endOfDay(DateTime date) =>
     DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
-
-DateTime _lastDayOfMonth(int year, int month) {
-  final firstDayNextMonth = month >= 12
-      ? DateTime(year + 1, 1, 1)
-      : DateTime(year, month + 1, 1);
-  return firstDayNextMonth.subtract(const Duration(milliseconds: 1));
-}
 
 const double _epsilon = 0.0001;
 

@@ -182,6 +182,27 @@ void main() {
       expect(all.where((n) => n.id == 'old'), isNotEmpty);
     });
 
+    test('dismissNotification marks notification as dismissed', () async {
+      await notificationRepository.seed(
+        MissedDayNotification(
+          id: 'n1',
+          missedDate: referenceDate,
+          missingSales: true,
+          missingExpenses: true,
+          createdAt: referenceDate,
+        ),
+      );
+
+      final outcome = await service.dismissNotification('n1');
+      expect(outcome.isSuccess, isTrue);
+      final active = await notificationRepository.fetchActive();
+      expect(active, isEmpty);
+      final all = await notificationRepository.fetchAll();
+      expect(all.single.id, 'n1');
+      expect(all.single.isDismissed, isTrue);
+      expect(all.single.dismissedAt, isNotNull);
+    });
+
     test('restoreNotification reactivates entries', () async {
       await notificationRepository.seed(
         MissedDayNotification(

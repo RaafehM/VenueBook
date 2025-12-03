@@ -87,7 +87,7 @@ class _LocationFormDialogState extends ConsumerState<_LocationFormDialog> {
       }
     } else {
       _shareRows.add(
-        _ShareRow(ownerName: '', sharePercentage: '100'),
+        _ShareRow(ownerName: '', sharePercentage: '100', accountOwnerId: null),
       );
     }
   }
@@ -238,7 +238,7 @@ class _LocationFormDialogState extends ConsumerState<_LocationFormDialog> {
           Expanded(
             flex: 3,
             child: DropdownButtonFormField<String?>(
-              value: row.accountOwnerId,
+              initialValue: row.accountOwnerId,
               decoration: const InputDecoration(labelText: 'Owner'),
               items: [
                 const DropdownMenuItem<String?>(
@@ -257,7 +257,9 @@ class _LocationFormDialogState extends ConsumerState<_LocationFormDialog> {
                   row.accountOwnerId = value;
                   if (value != null) {
                     final owner = owners.firstWhere((o) => o.id == value);
-                    row.ownerController.text = owner.name;
+                    row.ownerName = owner.name;
+                  } else {
+                    row.ownerName = null;
                   }
                 });
               },
@@ -327,12 +329,17 @@ class _LocationFormDialogState extends ConsumerState<_LocationFormDialog> {
     }
     final shares = _shareRows
         .map(
-          (row) => OwnershipShareInput(
-            id: row.id,
-            ownerName: row.ownerController.text,
-            sharePercentage: double.tryParse(row.shareController.text) ?? 0,
-            accountOwnerId: row.accountOwnerId,
-          ),
+          (row) {
+            if (row.accountOwnerId == null || row.ownerName == null) {
+              throw StateError('Owner must be selected for all shares');
+            }
+            return OwnershipShareInput(
+              id: row.id,
+              ownerName: row.ownerName!,
+              sharePercentage: double.tryParse(row.shareController.text) ?? 0,
+              accountOwnerId: row.accountOwnerId,
+            );
+          },
         )
         .toList();
 
@@ -355,16 +362,14 @@ class _ShareRow {
     required String ownerName,
     required String sharePercentage,
     this.accountOwnerId,
-  }) : ownerController = TextEditingController(text: ownerName),
-       shareController = TextEditingController(text: sharePercentage);
+  }) : shareController = TextEditingController(text: sharePercentage);
 
   final String? id;
   String? accountOwnerId;
-  final TextEditingController ownerController;
+  String? ownerName; // Populated from selected owner
   final TextEditingController shareController;
 
   void dispose() {
-    ownerController.dispose();
     shareController.dispose();
   }
 }

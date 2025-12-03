@@ -71,6 +71,7 @@ void main() {
     required String id,
     required double percentage,
     String ownerName = 'Owner',
+    String accountOwnerId = 'owner-1',
     DateTime? createdAt,
     DateTime? updatedAt,
     bool isActive = true,
@@ -83,6 +84,7 @@ void main() {
       createdAt: createdAt ?? baseTime,
       updatedAt: updatedAt ?? baseTime,
       isActive: isActive,
+      accountOwnerId: accountOwnerId,
     );
   }
 
@@ -103,12 +105,14 @@ void main() {
             id: '${id}_share1',
             percentage: 60,
             ownerName: 'Owner A',
+            accountOwnerId: 'owner-a',
           ),
           buildShare(
             locationId: id,
             id: '${id}_share2',
             percentage: 40,
             ownerName: 'Owner B',
+            accountOwnerId: 'owner-b',
           ),
         ];
 
@@ -123,7 +127,33 @@ void main() {
     );
   }
 
+  Future<void> seedAccountOwner({
+    String id = 'owner-1',
+    String name = 'Owner',
+  }) async {
+    await database.insert(
+      'account_owners',
+      {
+        'id': id,
+        'name': name,
+        'created_at': baseTime.toIso8601String(),
+        'updated_at': baseTime.toIso8601String(),
+        'is_active': 1,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
   Future<void> seedLocation(Location location) async {
+    // Create account owners for all shares first
+    final ownerIds = location.ownershipShares
+        .map((share) => share.accountOwnerId)
+        .toSet();
+    for (final ownerId in ownerIds) {
+      final share = location.ownershipShares
+          .firstWhere((s) => s.accountOwnerId == ownerId);
+      await seedAccountOwner(id: ownerId, name: share.ownerName);
+    }
     await repository.create(location);
   }
 
@@ -131,7 +161,7 @@ void main() {
     test('create + findById round-trips data with ownership shares', () async {
       final location = buildLocation();
 
-      await repository.create(location);
+      await seedLocation(location);
       final stored = await repository.findById(location.id);
 
       expect(stored, isNotNull);
@@ -190,18 +220,24 @@ void main() {
       final location = buildLocation();
       await seedLocation(location);
 
+      // Create account owners for new shares
+      await seedAccountOwner(id: 'owner-c', name: 'Owner C');
+      await seedAccountOwner(id: 'owner-d', name: 'Owner D');
+
       final newShares = [
         buildShare(
           locationId: location.id,
           id: 'share-new-1',
           percentage: 70,
           ownerName: 'Owner C',
+          accountOwnerId: 'owner-c',
         ),
         buildShare(
           locationId: location.id,
           id: 'share-new-2',
           percentage: 30,
           ownerName: 'Owner D',
+          accountOwnerId: 'owner-d',
         ),
       ];
 

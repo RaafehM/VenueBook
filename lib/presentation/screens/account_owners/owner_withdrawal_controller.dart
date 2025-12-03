@@ -6,6 +6,7 @@ import 'package:venuebook/application/providers/data_refresh_provider.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
 import 'package:venuebook/domain/repositories/account_owner_repository.dart';
 import 'package:venuebook/presentation/widgets/filters/date_range_filter_chip.dart';
+import 'package:venuebook/presentation/shared/calendar_period_utils.dart';
 
 class OwnerWithdrawalsState {
   const OwnerWithdrawalsState({
@@ -26,8 +27,8 @@ class OwnerWithdrawalsState {
       isLoading: false,
       isSaving: false,
       ownerNames: const {},
-      filterStart: rangeStartUtc(now.subtract(const Duration(days: 7))),
-      filterEnd: rangeEndUtc(now),
+      filterStart: rangeStartUtc(startOfCurrentMonth(now)),
+      filterEnd: rangeEndUtc(endOfCurrentMonth(now)),
     );
   }
 
@@ -119,8 +120,11 @@ class OwnerWithdrawalsController extends StateNotifier<OwnerWithdrawalsState> {
       final owners = await accountOwnerRepository.fetchOwners(
         includeInactive: true,
       );
+      // Sort withdrawals chronologically (newest first)
+      final sortedWithdrawals = List<OwnerWithdrawal>.from(result.data!)
+        ..sort((a, b) => b.withdrawalDate.compareTo(a.withdrawalDate));
       state = state.copyWith(
-        withdrawals: result.data!,
+        withdrawals: sortedWithdrawals,
         ownerNames: {for (final owner in owners) owner.id: owner.name},
         isLoading: false,
         isSaving: false,

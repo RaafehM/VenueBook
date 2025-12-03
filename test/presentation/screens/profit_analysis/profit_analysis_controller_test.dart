@@ -50,6 +50,7 @@ void main() {
               id: 'share-1',
               locationId: 'loc-1',
               ownerName: 'Owner A',
+              accountOwnerId: 'owner-a',
               sharePercentage: 60,
               createdAt: DateTime.utc(2025, 1, 1),
               updatedAt: DateTime.utc(2025, 1, 1),
@@ -58,6 +59,7 @@ void main() {
               id: 'share-2',
               locationId: 'loc-1',
               ownerName: 'Owner B',
+              accountOwnerId: 'owner-b',
               sharePercentage: 40,
               createdAt: DateTime.utc(2025, 1, 1),
               updatedAt: DateTime.utc(2025, 1, 1),
@@ -83,7 +85,12 @@ void main() {
         ),
       );
       await withdrawalRepository.seed(
-        _withdrawal(id: 'wd-1', amount: 500, date: DateTime.utc(2025, 1, 15)),
+        _withdrawal(
+          id: 'wd-1',
+          ownerId: 'owner-a',
+          amount: 500,
+          date: DateTime.utc(2025, 1, 15),
+        ),
       );
     });
 
@@ -103,11 +110,17 @@ void main() {
       expect(locationRow.distributableProfit, closeTo(1300, 0.001));
 
       expect(state.ownerShares, hasLength(2));
-      expect(state.ownerShares.first.ownerName, equals('Owner A'));
-      expect(state.chartEntries, hasLength(1));
+      final ownerA = state.ownerShares.firstWhere((row) => row.ownerName == 'Owner A');
+      expect(ownerA.ownerName, equals('Owner A'));
+      // Owner A gets 60% of 1300 (profit after withdrawals) = 780
+      expect(ownerA.amount, closeTo(780, 0.01));
+      expect(ownerA.withdrawals, closeTo(500, 0.001));
+      expect(ownerA.profitAfterWithdrawalsValue, closeTo(280, 0.001)); // 780 - 500
+      expect(state.chartEntries, isEmpty);
     });
 
     test('applyQuickRange updates preset range deterministically', () async {
+      // May 15, 2025 is a Thursday, so the week starts on Monday, May 12
       final referenceDate = DateTime(2025, 5, 15, 12);
       await controller.applyQuickRange(
         ProfitAnalysisQuickRange.week,
@@ -116,8 +129,9 @@ void main() {
 
       final state = controller.state;
       expect(state.quickRange, ProfitAnalysisQuickRange.week);
-      expect(state.range.start, DateTime(2025, 5, 9));
-      expect(state.range.end, DateTime(2025, 5, 15, 23, 59, 59, 999));
+      // Calendar week: Monday (May 12) to Sunday (May 18)
+      expect(state.range.start, DateTime(2025, 5, 12));
+      expect(state.range.end, DateTime(2025, 5, 18, 23, 59, 59, 999));
     });
   });
 }
@@ -180,11 +194,12 @@ OwnerWithdrawal _withdrawal({
   required String id,
   required double amount,
   required DateTime date,
+  String? ownerId,
 }) {
   final timestamp = DateTime.utc(2025, 1, 1);
   return OwnerWithdrawal(
     id: id,
-    accountOwnerId: 'owner',
+    accountOwnerId: ownerId ?? 'owner',
     amount: amount,
     purpose: 'Test withdrawal',
     withdrawalDate: date,

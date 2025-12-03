@@ -237,6 +237,9 @@ String? _validateShares(List<OwnershipShareInput> ownershipShares) {
     if (trimmedOwner.length > OwnershipShare.maxOwnerNameLength) {
       return 'Owner name cannot exceed ${OwnershipShare.maxOwnerNameLength} characters.';
     }
+    if (share.accountOwnerId == null || share.accountOwnerId!.trim().isEmpty) {
+      return 'Account owner must be selected for each share.';
+    }
     if (!share.sharePercentage.isFinite) {
       return 'Share percentages must be finite numbers.';
     }
@@ -260,16 +263,21 @@ List<OwnershipShare> _mapShares(
   final effectiveTimestamp = (timestamp ?? DateTime.now()).toUtc();
   return inputs
       .map(
-        (input) => OwnershipShare(
-          id: input.id ?? idGenerator(),
-          locationId: locationId,
-          ownerName: input.ownerName.trim(),
-          sharePercentage: input.sharePercentage,
-          createdAt: effectiveTimestamp,
-          updatedAt: effectiveTimestamp,
-          isActive: input.isActive,
-          accountOwnerId: input.accountOwnerId,
-        ),
+        (input) {
+          if (input.accountOwnerId == null || input.accountOwnerId!.trim().isEmpty) {
+            throw ArgumentError('AccountOwner ID is required for all ownership shares');
+          }
+          return OwnershipShare(
+            id: input.id ?? idGenerator(),
+            locationId: locationId,
+            ownerName: input.ownerName.trim(),
+            sharePercentage: input.sharePercentage,
+            createdAt: effectiveTimestamp,
+            updatedAt: effectiveTimestamp,
+            isActive: input.isActive,
+            accountOwnerId: input.accountOwnerId!.trim(),
+          );
+        },
       )
       .toList(growable: false);
 }

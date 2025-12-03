@@ -47,8 +47,8 @@ void main() {
     await tester.tap(find.text('Sales'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Page 4'), findsWidgets);
-    expect(tappedIndices.contains(4), isTrue);
+    expect(find.text('Page 3'), findsWidgets);
+    expect(tappedIndices.contains(3), isTrue);
   });
 
   testWidgets('uses NavigationRail on expansive widths', (tester) async {
@@ -81,8 +81,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.money_off_outlined).first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Page 5'), findsWidgets);
-    expect(tappedIndices.contains(5), isTrue);
+    expect(find.text('Page 4'), findsWidgets);
+    expect(tappedIndices.contains(4), isTrue);
   });
 }
 
