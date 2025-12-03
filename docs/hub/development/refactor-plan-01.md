@@ -93,11 +93,11 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/presentation/screens/dashboard/widgets/notification_widgets.dart` - May need updates if used elsewhere
 
 **Checklist:**
-- [ ] Remove `NotificationInboxPrompt` from dashboard overview tab (around line 134-142)
-- [ ] Remove `NotificationInboxPrompt` from dashboard details tab (around line 190-198)
-- [ ] Remove unused imports if `NotificationInboxPrompt` is not used elsewhere
-- [ ] Verify notifications are still accessible via other navigation (if applicable)
-- [ ] Run full test suite and fix any failures
+- [x] Remove `NotificationInboxPrompt` from dashboard overview tab (around line 134-142)
+- [x] Remove `NotificationInboxPrompt` from dashboard details tab (around line 190-198)
+- [x] Remove unused imports if `NotificationInboxPrompt` is not used elsewhere
+- [x] Verify notifications are still accessible via other navigation (if applicable)
+- [x] Run full test suite and fix any failures
 
 ### Task 4: Update Location Reports for Current Month and All Locations Aggregation
 

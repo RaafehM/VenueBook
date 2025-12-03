@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
-import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/presentation/screens/dashboard/dashboard_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/expenses_controller.dart';
 import 'package:venuebook/presentation/screens/expenses/widgets/expenses_form_dialog.dart';
-import 'package:venuebook/presentation/screens/expenses/expenses_management_screen.dart';
-import 'package:venuebook/presentation/screens/sales/sales_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales/sales_controller.dart';
 import 'package:venuebook/presentation/screens/sales/widgets/sales_form_dialog.dart';
 import 'package:venuebook/presentation/screens/dashboard/widgets/missed_day_history_dialog.dart';
@@ -131,15 +128,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           _pickCustomRange(context, controller, state.range),
                       currentRange: state.range,
                     ),
-                    if (notifications.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      NotificationInboxPrompt(
-                        totalCount: notifications.length,
-                        unreadCount: unreadNotificationCount,
-                        onOpenInbox: () =>
-                            _openNotificationHistory(context, ref, controller),
-                      ),
-                    ],
                     if (!isMobile) ...[
                       const SizedBox(height: 16),
                       _QuickActions(
@@ -187,15 +175,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         padding: EdgeInsets.only(bottom: 12),
                         child: LinearProgressIndicator(),
                       ),
-                    if (notifications.isNotEmpty) ...[
-                      NotificationInboxPrompt(
-                        totalCount: notifications.length,
-                        unreadCount: unreadNotificationCount,
-                        onOpenInbox: () =>
-                            _openNotificationHistory(context, ref, controller),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
                     _ExpenseBreakdownCard(entries: state.expenseBreakdown),
                     const SizedBox(height: 24),
                     _RecentTransactionsCard(transactions: state.transactions),
@@ -233,10 +212,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (picked != null) {
       await controller.setCustomRange(picked);
     }
-  }
-
-  void _openQuickEntry(BuildContext context, Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   Future<void> _openSaleDialog(
@@ -366,82 +341,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  void _handleNotificationTap(
-    BuildContext context,
-    MissedDayNotification notification,
-  ) {
-    if (notification.missingBoth) {
-      _showEntryChoiceSheet(context, notification);
-      return;
-    }
-    if (notification.missingSales) {
-      _openQuickEntry(context, const SalesManagementScreen());
-    } else {
-      _openQuickEntry(context, const ExpensesManagementScreen());
-    }
-  }
-
-  Future<void> _showEntryChoiceSheet(
-    BuildContext context,
-    MissedDayNotification notification,
-  ) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        final dateText = _formatNotificationDate(notification.missedDate);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text('Missing entries for $dateText'),
-                subtitle: const Text('Choose which entry to add'),
-              ),
-              if (notification.missingSales)
-                ListTile(
-                  leading: const Icon(Icons.trending_up),
-                  title: const Text('Add sale'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _openQuickEntry(context, const SalesManagementScreen());
-                  },
-                ),
-              if (notification.missingExpenses)
-                ListTile(
-                  leading: const Icon(Icons.money_off),
-                  title: const Text('Add expense'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _openQuickEntry(context, const ExpensesManagementScreen());
-                  },
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-
-
-String _formatNotificationDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final month = months[date.month - 1];
-  return '$month ${date.day}, ${date.year}';
 }
 
 class _QuickRangeSelector extends StatelessWidget {
