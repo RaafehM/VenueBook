@@ -201,20 +201,20 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/domain/repositories/owner_withdrawal_repository.dart` - May need method to fetch withdrawals by owner and date range
 
 **Checklist:**
-- [ ] Add method to fetch withdrawals by owner and date range in withdrawal repository
-- [ ] Update profit calculator service:
-  - [ ] Calculate owner profit share across all locations for the period
-  - [ ] Fetch withdrawals for each owner within the period
-  - [ ] Calculate profit after withdrawals (owner profit - owner withdrawals)
-  - [ ] Return both values in owner profit data structure
-- [ ] Update profit analysis controller to display:
-  - [ ] Owner profit (based on share percentage)
-  - [ ] Owner withdrawals (for the period)
-  - [ ] Profit after withdrawals
-- [ ] Update UI components to show all three values clearly
-- [ ] Write unit tests for owner profit calculation with withdrawals
-- [ ] Write integration tests for profit analysis with owner withdrawals
-- [ ] Run full test suite and fix any failures
+- [x] Add method to fetch withdrawals by owner and date range in withdrawal repository
+- [x] Update profit calculator service:
+  - [x] Calculate owner profit share across all locations for the period
+  - [x] Fetch withdrawals for each owner within the period
+  - [x] Calculate profit after withdrawals (owner profit - owner withdrawals)
+  - [x] Return both values in owner profit data structure
+- [x] Update profit analysis controller to display:
+  - [x] Owner profit (based on share percentage)
+  - [x] Owner withdrawals (for the period)
+  - [x] Profit after withdrawals
+- [x] Update UI components to show all three values clearly
+- [x] Write unit tests for owner profit calculation with withdrawals
+- [x] Write integration tests for profit analysis with owner withdrawals
+- [x] Run full test suite and fix any failures
 
 ### Task 8: Database Migration (if needed)
 
@@ -225,13 +225,13 @@ This plan implements comprehensive changes to time period handling, notification
 - `lib/infrastructure/database/migrations/` - Create new migration file if needed
 
 **Checklist:**
-- [ ] Review current database schema for `ownership_shares` table
-- [ ] If `accountOwnerId` is nullable, create migration to:
-  - [ ] Make `accountOwnerId` NOT NULL
-  - [ ] Handle existing data (may need to create owners for existing shares)
-- [ ] Test migration on sample database
-- [ ] Write migration tests
-- [ ] Run full test suite and fix any failures
+- [x] Review current database schema for `ownership_shares` table
+- [x] If `accountOwnerId` is nullable, create migration to:
+  - [x] Make `accountOwnerId` NOT NULL
+  - [x] Handle existing data (may need to create owners for existing shares)
+- [x] Test migration on sample database
+- [x] Write migration tests
+- [x] Run full test suite and fix any failures
 
 ### Task 9: Testing and Validation
 

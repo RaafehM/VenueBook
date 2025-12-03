@@ -161,6 +161,16 @@ void main() {
 
 Future<void> _seedBaseData(Database db) async {
   final now = DateTime.now().toUtc().toIso8601String();
+  
+  // Create account owner first
+  await db.insert('account_owners', {
+    'id': 'owner-a',
+    'name': 'Owner A',
+    'created_at': now,
+    'updated_at': now,
+    'is_active': 1,
+  });
+  
   await db.insert('locations', {
     'id': 'loc-1',
     'name': 'Main',
@@ -181,6 +191,7 @@ Future<void> _seedBaseData(Database db) async {
     'id': 'share-1',
     'location_id': 'loc-1',
     'owner_name': 'Owner A',
+    'account_owner_id': 'owner-a',
     'share_percentage': 100,
     'created_at': now,
     'updated_at': now,
@@ -190,6 +201,7 @@ Future<void> _seedBaseData(Database db) async {
     'id': 'share-2',
     'location_id': 'loc-2',
     'owner_name': 'Owner A',
+    'account_owner_id': 'owner-a',
     'share_percentage': 100,
     'created_at': now,
     'updated_at': now,

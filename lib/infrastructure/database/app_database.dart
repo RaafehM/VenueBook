@@ -12,7 +12,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 8;
+  static const int _dbVersion = 9;
 
   sqflite.Database? _database;
   String? _databasePath;
@@ -116,6 +116,9 @@ class AppDatabase {
     if (oldVersion < 8 && newVersion >= 8) {
       await _addAccountOwnerIdToOwnershipShares(db);
     }
+    if (oldVersion < 9 && newVersion >= 9) {
+      await _makeAccountOwnerIdRequired(db);
+    }
   }
 
   Future<void> _createLocationSchema(sqflite.Database db) async {
@@ -135,7 +138,7 @@ class AppDatabase {
         id TEXT PRIMARY KEY,
         location_id TEXT NOT NULL,
         owner_name TEXT NOT NULL,
-        account_owner_id TEXT,
+        account_owner_id TEXT NOT NULL,
         share_percentage REAL NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
@@ -501,5 +504,80 @@ class AppDatabase {
       )
       WHERE account_owner_id IS NULL;
     ''');
+  }
+
+  Future<void> _makeAccountOwnerIdRequired(
+    sqflite.Database db,
+  ) async {
+    // First, create account owners for any ownership shares that don't have one
+    // This handles legacy data where owner_name exists but no matching account_owner
+    await db.execute('''
+      INSERT INTO account_owners (id, name, created_at, updated_at, is_active)
+      SELECT 
+        'owner-' || lower(hex(randomblob(8))),
+        owner_name,
+        MIN(created_at),
+        MAX(updated_at),
+        1
+      FROM ownership_shares
+      WHERE account_owner_id IS NULL
+        AND owner_name IS NOT NULL
+        AND owner_name != ''
+      GROUP BY owner_name
+      ON CONFLICT DO NOTHING;
+    ''');
+
+    // Now link those ownership shares to the newly created owners
+    await db.execute('''
+      UPDATE ownership_shares
+      SET account_owner_id = (
+        SELECT id
+        FROM account_owners
+        WHERE lower(account_owners.name) = lower(ownership_shares.owner_name)
+          AND account_owners.is_active = 1
+        LIMIT 1
+      )
+      WHERE account_owner_id IS NULL;
+    ''');
+
+    // SQLite doesn't support ALTER COLUMN to change nullability
+    // So we need to recreate the table with NOT NULL constraint
+    await db.execute('''
+      CREATE TABLE ownership_shares_new (
+        id TEXT PRIMARY KEY,
+        location_id TEXT NOT NULL,
+        owner_name TEXT NOT NULL,
+        account_owner_id TEXT NOT NULL,
+        share_percentage REAL NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE CASCADE,
+        FOREIGN KEY (account_owner_id) REFERENCES account_owners(id),
+        CHECK (share_percentage >= 0 AND share_percentage <= 100)
+      );
+    ''');
+
+    // Copy data from old table to new table, excluding rows without account_owner_id
+    // (these should have been handled above, but we're being safe)
+    await db.execute('''
+      INSERT INTO ownership_shares_new
+      SELECT * FROM ownership_shares
+      WHERE account_owner_id IS NOT NULL;
+    ''');
+
+    // Drop old table and rename new one
+    await db.execute('DROP TABLE ownership_shares;');
+    await db.execute('ALTER TABLE ownership_shares_new RENAME TO ownership_shares;');
+
+    // Recreate indexes
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ownership_shares_location '
+      'ON ownership_shares(location_id);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ownership_shares_account_owner '
+      'ON ownership_shares(account_owner_id);',
+    );
   }
 }

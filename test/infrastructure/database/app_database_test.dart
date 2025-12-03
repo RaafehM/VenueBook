@@ -93,10 +93,10 @@ void main() {
     expect(version, equals(3));
     await legacyDb.close();
 
-    // Now open with AppDatabase which should upgrade from version 3 to 8
+    // Now open with AppDatabase which should upgrade from version 3 to 9
     final upgradedDb = await AppDatabase.instance.database;
     final upgradedVersion = await upgradedDb.getVersion();
-    expect(upgradedVersion, equals(8));
+    expect(upgradedVersion, equals(9));
 
     expect(await _tableExists(upgradedDb, 'missed_day_notifications'), isTrue);
     expect(await _tableExists(upgradedDb, 'app_settings'), isTrue);
@@ -115,6 +115,21 @@ void main() {
       await _indexExists(upgradedDb, 'idx_attachments_reference_id'),
       isTrue,
     );
+  });
+
+  test('creates ownership_shares table with account_owner_id NOT NULL', () async {
+    final db = await AppDatabase.instance.database;
+
+    // Verify the table structure - account_owner_id should be NOT NULL
+    final tableInfo = await db.rawQuery(
+      "PRAGMA table_info(ownership_shares);",
+    );
+    
+    final accountOwnerIdColumn = tableInfo.firstWhere(
+      (col) => col['name'] == 'account_owner_id',
+    );
+    expect(accountOwnerIdColumn['notnull'], equals(1), 
+      reason: 'account_owner_id should be NOT NULL in new databases');
   });
 }
 
