@@ -542,6 +542,9 @@ class AppDatabase {
 
     // SQLite doesn't support ALTER COLUMN to change nullability
     // So we need to recreate the table with NOT NULL constraint
+    // Clean up any partially created table from a previous failed migration
+    await db.execute('DROP TABLE IF EXISTS ownership_shares_new;');
+    
     await db.execute('''
       CREATE TABLE ownership_shares_new (
         id TEXT PRIMARY KEY,
