@@ -152,13 +152,47 @@ class SqliteBackupService implements BackupService {
     }
   }
 
+  /// Ensures the backup directory exists, using a persistent location that
+  /// survives app uninstall when possible.
+  ///
+  /// Tries locations in order:
+  /// 1. Downloads directory (most persistent across platforms)
+  /// 2. External storage directories (Android/iOS)
+  /// 3. Application documents directory (fallback)
   Future<Directory> _ensureBackupDirectory() async {
-    final root = await _documentsDirectoryProvider();
-    final directory = Directory(p.join(root.path, 'backups'));
-    if (!await directory.exists()) {
-      await directory.create(recursive: true);
+    Directory? directory;
+
+    // Try Downloads directory first (most persistent, survives uninstall)
+    try {
+      directory = await getDownloadsDirectory();
+    } catch (_) {
+      // Downloads not available on this platform
     }
-    return directory;
+
+    // Fallback to external storage directories (Android/iOS)
+    if (directory == null) {
+      try {
+        final externalDirs = await getExternalStorageDirectories();
+        if (externalDirs != null && externalDirs.isNotEmpty) {
+          // Use the first external storage directory
+          directory = externalDirs.first;
+        }
+      } catch (_) {
+        // External storage not available
+      }
+    }
+
+    // Final fallback to application documents directory
+    if (directory == null) {
+      directory = await _documentsDirectoryProvider();
+    }
+
+    // Create VenueBook/backups subdirectory for organization
+    final backupDir = Directory(p.join(directory.path, 'VenueBook', 'backups'));
+    if (!await backupDir.exists()) {
+      await backupDir.create(recursive: true);
+    }
+    return backupDir;
   }
 }
 
