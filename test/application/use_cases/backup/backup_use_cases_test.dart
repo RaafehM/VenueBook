@@ -45,7 +45,10 @@ void main() {
         ),
       ];
 
-      final useCase = GetBackupsUseCase(backupRepository: repository);
+      final useCase = GetBackupsUseCase(
+        backupRepository: repository,
+        backupService: service,
+      );
       final result = await useCase.execute();
       expect(result.isSuccess, true);
       expect(result.data, hasLength(2));
@@ -165,4 +168,10 @@ class FakeBackupService implements BackupService {
   Future<void> restoreFromFile(String filePath) async {
     restoreCalls.add(filePath);
   }
+
+  @override
+  Future<String> ensureBackupDirectory() async => '/tmp/backups';
+
+  @override
+  Future<List<String>> scanBackupDirectory() async => [];
 }

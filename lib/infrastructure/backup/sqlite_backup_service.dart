@@ -29,14 +29,14 @@ class SqliteBackupService implements BackupService {
   @override
   Future<BackupSummary> createBackup({String backupType = 'manual'}) async {
     try {
-      final directory = await _ensureBackupDirectory();
+      final directoryPath = await ensureBackupDirectory();
       final timestamp = _nowProvider().toUtc();
       final safeTimestamp = timestamp
           .toIso8601String()
           .replaceAll(':', '-')
           .replaceAll('.', '-');
       final backupFile = File(
-        p.join(directory.path, 'venuebook-backup-$safeTimestamp.db'),
+        p.join(directoryPath, 'venuebook-backup-$safeTimestamp.db'),
       );
 
       // Ensure database is initialized to get the path
@@ -156,10 +156,13 @@ class SqliteBackupService implements BackupService {
   /// survives app uninstall when possible.
   ///
   /// Tries locations in order:
-  /// 1. Downloads directory (most persistent across platforms)
+  /// 1. Downloads directory (most persistent, survives uninstall)
   /// 2. External storage directories (Android/iOS)
   /// 3. Application documents directory (fallback)
-  Future<Directory> _ensureBackupDirectory() async {
+  ///
+  /// This method is idempotent and safe to call multiple times.
+  @override
+  Future<String> ensureBackupDirectory() async {
     Directory? directory;
 
     // Try Downloads directory first (most persistent, survives uninstall)
@@ -183,16 +186,70 @@ class SqliteBackupService implements BackupService {
     }
 
     // Final fallback to application documents directory
-    if (directory == null) {
-      directory = await _documentsDirectoryProvider();
-    }
+    directory ??= await _documentsDirectoryProvider();
 
     // Create VenueBook/backups subdirectory for organization
     final backupDir = Directory(p.join(directory.path, 'VenueBook', 'backups'));
     if (!await backupDir.exists()) {
       await backupDir.create(recursive: true);
     }
-    return backupDir;
+    return backupDir.path;
+  }
+
+  @override
+  Future<List<String>> scanBackupDirectory() async {
+    try {
+      final backupDirPath = await ensureBackupDirectory();
+      final backupDir = Directory(backupDirPath);
+      
+      if (!await backupDir.exists()) {
+        return [];
+      }
+
+      final files = backupDir.listSync();
+      final backupFiles = <String>[];
+
+      for (final file in files) {
+        if (file is! File) {
+          continue;
+        }
+
+        final fileName = p.basename(file.path);
+        // Check if it matches the backup naming pattern
+        if (!fileName.startsWith('venuebook-backup-') || !fileName.endsWith('.db')) {
+          continue;
+        }
+
+        // Validate it's a valid SQLite database
+        try {
+          final bytes = await file.readAsBytes();
+          if (bytes.length < 16) {
+            continue;
+          }
+          final header = String.fromCharCodes(bytes.take(16));
+          if (header.startsWith('SQLite format 3')) {
+            backupFiles.add(file.path);
+          }
+        } catch (_) {
+          // Skip invalid files
+          continue;
+        }
+      }
+
+      // Sort by modification time (newest first)
+      backupFiles.sort((a, b) {
+        final fileA = File(a);
+        final fileB = File(b);
+        final statA = fileA.statSync();
+        final statB = fileB.statSync();
+        return statB.modified.compareTo(statA.modified);
+      });
+
+      return backupFiles;
+    } catch (_) {
+      // Return empty list on error
+      return [];
+    }
   }
 }
 

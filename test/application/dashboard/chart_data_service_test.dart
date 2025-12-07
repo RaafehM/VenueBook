@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:venuebook/application/dashboard/chart_data_service.dart';
 import 'package:venuebook/application/use_cases/dashboard/dashboard_use_cases.dart';
-import 'package:venuebook/application/use_cases/expense/expense_use_cases.dart';
 import 'package:venuebook/domain/entities/dashboard_metrics.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/expense_type.dart';
