@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:venuebook/application/providers/location_providers.dart';
 import 'package:venuebook/app/venue_book_app.dart';
+import 'package:venuebook/infrastructure/backup/sqlite_backup_service.dart';
 import 'package:venuebook/infrastructure/database/app_database.dart';
 
 /// Widget that loads the database asynchronously and shows a loading screen
@@ -39,6 +40,17 @@ class _DatabaseLoaderState extends State<DatabaseLoader> {
     try {
       // Create database future here, after first frame
       final database = await AppDatabase.instance.database;
+      
+      // Ensure backup directory exists on app opening
+      // This handles both first installation and cases where directory was deleted
+      try {
+        final backupService = SqliteBackupService(database: database);
+        await backupService.ensureBackupDirectory();
+      } catch (_) {
+        // Silently fail - backup directory creation is not critical for app startup
+        // The directory will be created when needed during backup operations
+      }
+      
       if (mounted) {
         // Add a small delay to allow current frame to complete
         // before building the heavy VenueBookApp widget tree

@@ -23,4 +23,12 @@ abstract class BackupService {
   Future<void> restoreFromFile(String filePath);
 
   Future<void> deleteBackupFile(String filePath);
+
+  /// Ensures the backup directory exists and returns its path.
+  /// This should be called on app startup to ensure the directory is available.
+  Future<String> ensureBackupDirectory();
+
+  /// Scans the backup directory for available backup files.
+  /// Returns a list of file paths to valid backup files.
+  Future<List<String>> scanBackupDirectory();
 }

@@ -146,6 +146,69 @@ class JsonBackupService implements BackupService {
     }
   }
 
+  @override
+  Future<String> ensureBackupDirectory() async {
+    final root = await _documentsDirectoryProvider();
+    final directory = Directory(p.join(root.path, 'backups'));
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    return directory.path;
+  }
+
+  @override
+  Future<List<String>> scanBackupDirectory() async {
+    try {
+      final backupDirPath = await ensureBackupDirectory();
+      final backupDir = Directory(backupDirPath);
+      
+      if (!await backupDir.exists()) {
+        return [];
+      }
+
+      final files = backupDir.listSync();
+      final backupFiles = <String>[];
+
+      for (final file in files) {
+        if (file is! File) {
+          continue;
+        }
+
+        final fileName = p.basename(file.path);
+        // Check if it matches the JSON backup naming pattern
+        if (!fileName.startsWith('venuebook-backup-') || !fileName.endsWith('.json')) {
+          continue;
+        }
+
+        // Validate it's valid JSON with backup structure
+        try {
+          final content = await file.readAsString();
+          final decoded = jsonDecode(content) as Map<String, dynamic>;
+          if (decoded.containsKey('metadata') && decoded.containsKey('data')) {
+            backupFiles.add(file.path);
+          }
+        } catch (_) {
+          // Skip invalid files
+          continue;
+        }
+      }
+
+      // Sort by modification time (newest first)
+      backupFiles.sort((a, b) {
+        final fileA = File(a);
+        final fileB = File(b);
+        final statA = fileA.statSync();
+        final statB = fileB.statSync();
+        return statB.modified.compareTo(statA.modified);
+      });
+
+      return backupFiles;
+    } catch (_) {
+      // Return empty list on error
+      return [];
+    }
+  }
+
   Future<Directory> _ensureBackupDirectory() async {
     final root = await _documentsDirectoryProvider();
     final directory = Directory(p.join(root.path, 'backups'));

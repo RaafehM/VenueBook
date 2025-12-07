@@ -27,6 +27,7 @@ final createBackupUseCaseProvider = Provider<CreateBackupUseCase>((ref) {
 final getBackupsUseCaseProvider = Provider<GetBackupsUseCase>((ref) {
   return GetBackupsUseCase(
     backupRepository: ref.watch(backupRepositoryProvider),
+    backupService: ref.watch(backupServiceProvider),
   );
 });
 

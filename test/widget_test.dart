@@ -188,6 +188,12 @@ class _FakeBackupService implements BackupService {
 
   @override
   Future<void> restoreFromFile(String filePath) async {}
+
+  @override
+  Future<String> ensureBackupDirectory() async => '/tmp/backups';
+
+  @override
+  Future<List<String>> scanBackupDirectory() async => [];
 }
 
 class _FakeAppSettingsRepository implements AppSettingsRepository {

@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:venuebook/application/controllers/notification_settings_controller.dart';
-import 'package:venuebook/application/controllers/sync_controller.dart';
 import 'package:venuebook/application/providers/notification_settings_providers.dart';
-import 'package:venuebook/application/providers/sync_providers.dart';
 import 'package:venuebook/application/providers/theme_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/domain/entities/backup_record.dart';
 import 'package:venuebook/domain/entities/missed_day_notification_settings.dart';
 import 'package:venuebook/domain/entities/theme_preference.dart';
-import 'package:venuebook/infrastructure/sync/drive_remote_data_source.dart';
-import 'package:venuebook/infrastructure/sync/drive_sync_service.dart';
 import 'package:venuebook/presentation/screens/expense_types/expense_type_management_screen.dart';
 import 'package:venuebook/presentation/screens/sales_categories/sales_category_management_screen.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
+import 'package:venuebook/application/providers/backup_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -33,8 +30,6 @@ class SettingsScreen extends ConsumerWidget {
     final notificationSettingsController = ref.read(
       notificationSettingsControllerProvider.notifier,
     );
-    final syncState = ref.watch(syncControllerProvider);
-    final syncController = ref.read(syncControllerProvider.notifier);
 
     final isMobile = PlatformUtils.isMobilePlatform();
     final drawerScope = ShellDrawerScope.maybeOf(context);
@@ -86,13 +81,6 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              SliverToBoxAdapter(
-                child: _CloudSyncCard(
-                  state: syncState,
-                  controller: syncController,
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
               if (state.errorMessage != null)
                 SliverToBoxAdapter(
                   child: _ErrorBanner(
@@ -108,21 +96,18 @@ class SettingsScreen extends ConsumerWidget {
                   isProcessing: state.isProcessing,
                   onCreateBackup: () => _runCreateBackup(context, controller),
                   onRestoreFromFile: () =>
-                      _promptRestoreFromFile(context, controller),
+                      _promptRestoreFromFile(context, controller, ref),
                 ),
               ),
               SliverPadding(
                 padding: const EdgeInsets.only(top: 24),
-                sliver: SliverFillRemaining(
-                  hasScrollBody: true,
-                  child: _BackupList(
-                    backups: state.backups,
-                    isBusy: state.isProcessing || state.isLoading,
-                    onRestore: (record) =>
-                        _confirmRestore(context, controller, record),
-                    onDelete: (record) =>
-                        _confirmDelete(context, controller, record),
-                  ),
+                sliver: _BackupList(
+                  backups: state.backups,
+                  isBusy: state.isProcessing || state.isLoading,
+                  onRestore: (record) =>
+                      _confirmRestore(context, controller, record),
+                  onDelete: (record) =>
+                      _confirmDelete(context, controller, record),
                 ),
               ),
             ],
@@ -209,8 +194,11 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _promptRestoreFromFile(
     BuildContext context,
     BackupController controller,
+    WidgetRef ref,
   ) async {
     final isMobile = PlatformUtils.isMobilePlatform();
+    final backupService = ref.read(backupServiceProvider);
+    final backupDirPath = await backupService.ensureBackupDirectory();
 
     if (isMobile) {
       // Use file picker on mobile
@@ -242,19 +230,26 @@ class SettingsScreen extends ConsumerWidget {
         );
       }
     } else {
-      // Desktop: Use text input dialog
+      // Desktop: Use text input dialog with backup directory hint
       final pathController = TextEditingController();
       final confirmed =
           await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
               title: const Text('Restore from file'),
-              content: TextField(
-                controller: pathController,
-                decoration: const InputDecoration(
-                  labelText: 'Database backup path',
-                  hintText: r'/Users/me/Documents/VenueBooks/backups/backup.db',
-                ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: pathController,
+                    decoration: InputDecoration(
+                      labelText: 'Database backup path',
+                      hintText: '$backupDirPath/venuebook-backup-*.db',
+                      helperText: 'Backups are stored in: $backupDirPath',
+                    ),
+                  ),
+                ],
               ),
               actions: [
                 TextButton(
@@ -454,14 +449,17 @@ class _BackupList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (backups.isEmpty) {
-      return const Center(
-        child: Text('No backups yet. Create one to get started.'),
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: const Center(
+          child: Text('No backups yet. Create one to get started.'),
+        ),
       );
     }
 
     final isMobile = PlatformUtils.isMobilePlatform();
 
-    return ListView.separated(
+    return SliverList.separated(
       itemCount: backups.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
@@ -876,186 +874,6 @@ class _EntryTypeToggles extends StatelessWidget {
   }
 }
 
-class _CloudSyncCard extends StatelessWidget {
-  const _CloudSyncCard({required this.state, required this.controller});
-
-  final SyncState state;
-  final SyncController controller;
-
-  bool get _isBusy => state.isSigningIn || state.isSyncing;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final lastSyncText = state.lastSyncedAt == null
-        ? 'Never synced'
-        : 'Last sync: ${_formatDateTime(state.lastSyncedAt!)}';
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Cloud sync (Google Drive)',
-                  style: theme.textTheme.titleMedium,
-                ),
-                Switch.adaptive(
-                  value: state.isEnabled,
-                  onChanged: _isBusy
-                      ? null
-                      : (value) => _handleToggle(context, value),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Synchronize backups with your Google Drive app storage. '
-              'Requires a desktop client ID configured via environment variables.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            Text(lastSyncText),
-            if (state.statusMessage != null) ...[
-              const SizedBox(height: 8),
-              Text(state.statusMessage!, style: theme.textTheme.bodySmall),
-            ],
-            if (state.errorMessage != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                state.errorMessage!,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
-            ],
-            if (_isBusy) ...[
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                FilledButton.icon(
-                  onPressed: (!state.isEnabled || _isBusy)
-                      ? null
-                      : () => _runSync(context, DriveSyncDirection.upload),
-                  icon: const Icon(Icons.cloud_upload),
-                  label: const Text('Sync now'),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  onPressed: (!state.isEnabled || _isBusy)
-                      ? null
-                      : () => _handleToggle(context, false),
-                  child: const Text('Disable'),
-                ),
-              ],
-            ),
-            if (state.pendingConflict != null) ...[
-              const SizedBox(height: 16),
-              _ConflictBanner(
-                metadata: state.pendingConflict!,
-                disabled: _isBusy,
-                onKeepLocal: () =>
-                    _resolveConflict(context, DriveSyncDirection.upload),
-                onUseCloud: () =>
-                    _resolveConflict(context, DriveSyncDirection.download),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _handleToggle(BuildContext context, bool enable) async {
-    final result = enable
-        ? await controller.enableSync()
-        : await controller.disableSync();
-    if (!result.isSuccess && result.error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result.error!)));
-    }
-  }
-
-  Future<void> _runSync(
-    BuildContext context,
-    DriveSyncDirection direction,
-  ) async {
-    final result = await controller.syncNow(direction: direction);
-    if (!result.isSuccess && result.error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result.error!)));
-    }
-  }
-
-  Future<void> _resolveConflict(
-    BuildContext context,
-    DriveSyncDirection direction,
-  ) async {
-    final result = await controller.resolveConflict(direction);
-    if (!result.isSuccess && result.error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result.error!)));
-    }
-  }
-}
-
-class _ConflictBanner extends StatelessWidget {
-  const _ConflictBanner({
-    required this.metadata,
-    required this.disabled,
-    required this.onKeepLocal,
-    required this.onUseCloud,
-  });
-
-  final DriveFileMetadata metadata;
-  final bool disabled;
-  final VoidCallback onKeepLocal;
-  final VoidCallback onUseCloud;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Cloud backup detected (${_formatDateTime(metadata.modifiedTime)}). '
-            'Choose which data to keep.',
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              FilledButton(
-                onPressed: disabled ? null : onKeepLocal,
-                child: const Text('Keep local data'),
-              ),
-              OutlinedButton(
-                onPressed: disabled ? null : onUseCloud,
-                child: const Text('Use cloud data'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 String _formatDate(DateTime value) {
   final local = value.toLocal();
@@ -1064,14 +882,6 @@ String _formatDate(DateTime value) {
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
   return '${local.year}-$month-$day $hour:$minute';
-}
-
-String _formatDateTime(DateTime value) {
-  final local = value.toLocal();
-  return '${local.year}-${local.month.toString().padLeft(2, '0')}-'
-      '${local.day.toString().padLeft(2, '0')} '
-      '${local.hour.toString().padLeft(2, '0')}:'
-      '${local.minute.toString().padLeft(2, '0')}';
 }
 
 String _formatFileSize(int bytes) {

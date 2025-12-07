@@ -20,7 +20,7 @@ class OwnershipShare {
     _validateLocationId(this.locationId);
     _validateOwnerName(this.ownerName);
     _validateSharePercentage(sharePercentage);
-    _validateAccountOwnerId(this.accountOwnerId);
+    _validateAccountOwnerId(accountOwnerId);
   }
 
   /// Unique identifier for the ownership share.

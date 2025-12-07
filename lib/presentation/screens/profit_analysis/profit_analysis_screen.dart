@@ -613,7 +613,7 @@ class _LocationExpansionTile extends StatelessWidget {
                         ),
                       ),
                     )
-                    .toList(),
+                    ,
               ],
             ),
           ),
@@ -966,7 +966,7 @@ class _OwnerExpansionTile extends StatelessWidget {
                           ),
                         ),
                       )
-                      .toList(),
+                      ,
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
