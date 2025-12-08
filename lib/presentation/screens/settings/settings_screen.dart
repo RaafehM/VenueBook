@@ -14,6 +14,7 @@ import 'package:venuebook/presentation/screens/settings/backup_controller.dart';
 import 'package:venuebook/presentation/shared/platform_utils.dart';
 import 'package:venuebook/presentation/screens/shell/shell_drawer_scope.dart';
 import 'package:venuebook/application/providers/backup_providers.dart';
+import 'package:venuebook/infrastructure/logging/file_logging_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -79,6 +80,10 @@ class SettingsScreen extends ConsumerWidget {
                   state: notificationSettingsState,
                   controller: notificationSettingsController,
                 ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              const SliverToBoxAdapter(
+                 child: _SupportCard(),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
               if (state.errorMessage != null)
@@ -602,6 +607,39 @@ class _AppearanceCard extends StatelessWidget {
               onSelectionChanged: (selection) {
                 onChanged(selection.first);
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SupportCard extends StatelessWidget {
+  const _SupportCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Support & Troubleshooting', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Text(
+              'If you encounter issues, you can export the error logs to share with support.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () async {
+                await FileLoggingService().shareLogs();
+              },
+              icon: const Icon(Icons.share),
+              label: const Text('Export Error Logs'),
             ),
           ],
         ),

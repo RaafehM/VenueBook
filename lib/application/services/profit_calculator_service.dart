@@ -1,4 +1,5 @@
 import 'package:venuebook/application/results/use_case_result.dart';
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/location.dart';
 import 'package:venuebook/domain/entities/owner_withdrawal.dart';
@@ -49,17 +50,17 @@ class ProfitCalculatorService {
       );
     }
 
-    final normalizedStart = start.toUtc();
+      final normalizedStart = start.toUtc();
     final normalizedEnd = end.toUtc();
 
     try {
-      final salesFuture = _saleRepository.fetchByDateRange(
-        start: normalizedStart,
-        end: normalizedEnd,
+      final totalSalesFuture = _saleRepository.sumByDateRange(
+        start: start,
+        end: end,
       );
-      final expensesFuture = _expenseRepository.fetchByDateRange(
-        start: normalizedStart,
-        end: normalizedEnd,
+      final totalExpensesFuture = _expenseRepository.sumByDateRange(
+        start: start,
+        end: end,
       );
       final withdrawalsFuture = _ownerWithdrawalRepository.fetchByDateRange(
         start: normalizedStart,
@@ -68,17 +69,34 @@ class ProfitCalculatorService {
       final locationsFuture = _locationRepository.fetchLocations(
         includeInactive: true,
       );
+      
+      final salesDailyFuture = _saleRepository.getDailySalesTotals(
+        start: start,
+        end: end,
+      );
+      final expensesDailyFuture = _expenseRepository.getDailyExpenseTotals(
+        start: start,
+        end: end,
+      );
+      
+      final salesLocationFuture = _saleRepository.getLocationSalesTotals(
+        start: start,
+        end: end,
+      );
+      final expensesLocationFuture = _expenseRepository.getLocationExpenseTotals(
+        start: start,
+        end: end,
+      );
 
-      final sales = await salesFuture;
-      final expenses = await expensesFuture;
+      final totalSales = await totalSalesFuture;
+      final totalExpenses = await totalExpensesFuture;
       final withdrawals = await withdrawalsFuture;
       final locations = await locationsFuture;
+      final salesDaily = await salesDailyFuture;
+      final expensesDaily = await expensesDailyFuture;
+      final salesLocation = await salesLocationFuture;
+      final expensesLocation = await expensesLocationFuture;
 
-      final totalSales = _sumAmounts<Sale>(sales, (sale) => sale.amount);
-      final totalExpenses = _sumAmounts<Expense>(
-        expenses,
-        (expense) => expense.amount,
-      );
       final periodProfit = totalSales - totalExpenses;
       final totalWithdrawals = _sumAmounts<OwnerWithdrawal>(
         withdrawals,
@@ -89,43 +107,53 @@ class ProfitCalculatorService {
       final locationMap = {
         for (final location in locations) location.id: location,
       };
+      
+      // We don't have referencedLocationIds directly from Sales object list anymore.
+      // But we have locationIds from the aggregated results.
       final referencedLocationIds = {
-        ...sales.map((sale) => sale.locationId),
-        ...expenses.map((expense) => expense.locationId),
+        ...salesLocation.map((s) => s.locationId),
+        ...expensesLocation.map((e) => e.locationId),
       };
 
       for (final id in referencedLocationIds) {
         if (!locationMap.containsKey(id)) {
           final fallback = await _locationRepository.findById(id);
-          if (fallback == null) {
-            return UseCaseResult.failure(
-              'Location "$id" referenced by transactions was not found.',
-            );
+          if (fallback != null) {
+            locationMap[id] = fallback;
           }
-          locationMap[id] = fallback;
+           // UseCaseResult.failure if not found? Old logic did:
+           // if (fallback == null) return failure.
+           // But here maybe we just ignore?
+           // Let's stick to old logic strictness.
+           if (fallback == null) {
+             return UseCaseResult.failure(
+               'Location "\$id" referenced by transactions was not found.',
+             );
+           }
         }
       }
 
-      final locationAccumulators = _buildLocationAccumulators(
+      final locationAccumulators = _buildLocationAccumulatorsFromTotals(
         locationMap,
-        sales,
-        expenses,
+        salesLocation,
+        expensesLocation,
       );
       final locationBreakdowns = _buildLocationBreakdowns(
         locationAccumulators,
         periodProfit,
         profitAfterWithdrawals,
       );
-      final ownerProfits = await _aggregateOwnerProfitsWithWithdrawals(
+      final ownerProfits = _aggregateOwnerProfitsWithWithdrawals(
         locationBreakdowns,
         normalizedStart,
         normalizedEnd,
+        withdrawals,
       );
-      final dailyProfits = _buildDailyProfits(
-        normalizedStart,
-        normalizedEnd,
-        sales,
-        expenses,
+      final dailyProfits = _buildDailyProfitsFromTotals(
+        start,
+        end,
+        salesDaily,
+        expensesDaily,
       );
       final undistributedProfit = _calculateUndistributedProfit(
         locationBreakdowns,
@@ -203,24 +231,24 @@ class ProfitCalculatorService {
         .toList(growable: false);
   }
 
-  List<_LocationAccumulator> _buildLocationAccumulators(
+  List<_LocationAccumulator> _buildLocationAccumulatorsFromTotals(
     Map<String, Location> locations,
-    List<Sale> sales,
-    List<Expense> expenses,
+    List<LocationTotal> salesTotals,
+    List<LocationTotal> expenseTotals,
   ) {
     final map = {
       for (final entry in locations.entries)
         entry.key: _LocationAccumulator(location: entry.value),
     };
 
-    for (final sale in sales) {
+    for (final sale in salesTotals) {
       final accumulator = map[sale.locationId];
       if (accumulator != null) {
         accumulator.totalSales += sale.amount;
       }
     }
 
-    for (final expense in expenses) {
+    for (final expense in expenseTotals) {
       final accumulator = map[expense.locationId];
       if (accumulator != null) {
         accumulator.totalExpenses += expense.amount;
@@ -231,31 +259,40 @@ class ProfitCalculatorService {
       ..sort((a, b) => a.location.createdAt.compareTo(b.location.createdAt));
   }
 
-  List<DailyProfitSnapshot> _buildDailyProfits(
+  List<DailyProfitSnapshot> _buildDailyProfitsFromTotals(
     DateTime start,
     DateTime end,
-    List<Sale> sales,
-    List<Expense> expenses,
+    List<DailyTotal> salesTotals,
+    List<DailyTotal> expenseTotals,
   ) {
     final map = <DateTime, _DailyAccumulator>{};
 
-    DateTime cursor = _startOfDay(start);
-    final last = _startOfDay(end);
+    DateTime cursor = _startOfLocalDay(start);
+    final last = _startOfLocalDay(end);
     while (!cursor.isAfter(last)) {
       map[cursor] = _DailyAccumulator();
       cursor = cursor.add(const Duration(days: 1));
     }
 
-    for (final sale in sales) {
-      final key = _startOfDay(sale.transactionDate);
-      final accumulator = map.putIfAbsent(key, _DailyAccumulator.new);
-      accumulator.sales += sale.amount;
+    // Now simply set the values from the pre-aggregated and locally-grouped totals
+    for (final total in salesTotals) {
+      // The `date` in DailyTotal is already the local date (midnight)
+      // We ensure we map it to our timeline.
+      // If the date from SQL is outside our cursor range (shouldn't be due to filter), we ignore or add?
+      // Since map is initialized with 0s for all days in range, we just update if exists.
+      final key = _startOfLocalDay(total.date);
+      final accumulator = map[key];
+      if (accumulator != null) {
+        accumulator.sales += total.amount;
+      }
     }
 
-    for (final expense in expenses) {
-      final key = _startOfDay(expense.transactionDate);
-      final accumulator = map.putIfAbsent(key, _DailyAccumulator.new);
-      accumulator.expenses += expense.amount;
+    for (final total in expenseTotals) {
+      final key = _startOfLocalDay(total.date);
+      final accumulator = map[key];
+      if (accumulator != null) {
+        accumulator.expenses += total.amount;
+      }
     }
 
     final entries = map.entries.toList()
@@ -272,11 +309,12 @@ class ProfitCalculatorService {
         .toList(growable: false);
   }
 
-  Future<List<OwnerProfitShare>> _aggregateOwnerProfitsWithWithdrawals(
+  List<OwnerProfitShare> _aggregateOwnerProfitsWithWithdrawals(
     List<LocationProfitBreakdown> breakdowns,
     DateTime start,
     DateTime end,
-  ) async {
+    List<OwnerWithdrawal> allWithdrawals,
+  ) {
     // Group by accountOwnerId when available, fallback to ownerName
     final map = <String, _OwnerProfitAccumulator>{};
 
@@ -302,25 +340,20 @@ class ProfitCalculatorService {
       }
     }
 
-    // Fetch withdrawals for each owner
+    // Filter withdrawals for each owner from the pre-fetched list
     final ownerWithdrawals = <String, double>{};
     for (final entry in map.entries) {
+      double total = 0.0;
       if (entry.value.accountOwnerId != null) {
-        final withdrawals = await _ownerWithdrawalRepository.fetchByDateRange(
-          start: start,
-          end: end,
-          ownerId: entry.value.accountOwnerId,
-        );
-        final totalWithdrawals = withdrawals.fold<double>(
-          0,
-          (sum, withdrawal) => sum + withdrawal.amount,
-        );
-        ownerWithdrawals[entry.key] = totalWithdrawals;
+        // Filter by accountOwnerId
+        total = allWithdrawals
+            .where((w) => w.accountOwnerId == entry.value.accountOwnerId)
+            .fold<double>(0, (sum, w) => sum + w.amount);
       } else {
-        // Fallback: try to match by owner name if accountOwnerId is not available
-        // This is less reliable but handles legacy data
-        ownerWithdrawals[entry.key] = 0.0;
+        // Fallback or skip if not linked
+        total = 0.0;
       }
+      ownerWithdrawals[entry.key] = total;
     }
 
     final entries = map.values
@@ -338,7 +371,7 @@ class ProfitCalculatorService {
           },
         )
         .toList()
-      ..sort((a, b) => b.amount.compareTo(a.amount));
+        ..sort((a, b) => b.amount.compareTo(a.amount));
 
     return List.unmodifiable(entries);
   }
@@ -347,8 +380,8 @@ class ProfitCalculatorService {
     return items.fold<double>(0, (total, item) => total + selector(item));
   }
 
-  DateTime _startOfDay(DateTime value) =>
-      DateTime.utc(value.year, value.month, value.day);
+  DateTime _startOfLocalDay(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
 }
 
 /// Aggregate output from [ProfitCalculatorService.calculate].

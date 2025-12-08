@@ -1,3 +1,4 @@
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 
 /// Contract for persisting and querying sales.
@@ -32,5 +33,15 @@ abstract class SaleRepository {
     required DateTime start,
     required DateTime end,
     String? locationId,
+  });
+
+  Future<List<DailyTotal>> getDailySalesTotals({
+    required DateTime start,
+    required DateTime end,
+  });
+
+  Future<List<LocationTotal>> getLocationSalesTotals({
+    required DateTime start,
+    required DateTime end,
   });
 }

@@ -5,6 +5,7 @@ import 'package:venuebook/application/controllers/missed_day_notification_histor
 import 'package:venuebook/application/providers/missed_day_notification_providers.dart';
 import 'package:venuebook/application/results/use_case_result.dart';
 import 'package:venuebook/application/services/missed_day_detection_service.dart';
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/entities/missed_day_notification.dart';
 import 'package:venuebook/domain/entities/sale.dart';
@@ -212,6 +213,18 @@ class _SaleRepositoryStub implements SaleRepository {
     required DateTime end,
     String? locationId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<List<DailyTotal>> getDailySalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<LocationTotal>> getLocationSalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) => throw UnimplementedError();
 }
 
 class _ExpenseRepositoryStub implements ExpenseRepository {
@@ -261,5 +274,17 @@ class _ExpenseRepositoryStub implements ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<DailyTotal>> getDailyExpenseTotals({
+    required DateTime start,
+    required DateTime end,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<LocationTotal>> getLocationExpenseTotals({
+    required DateTime start,
+    required DateTime end,
   }) => throw UnimplementedError();
 }

@@ -1,15 +1,19 @@
-import 'dart:developer' as developer;
+import 'package:venuebook/infrastructure/logging/file_logging_service.dart';
 
 /// Lightweight logging helper used across application layer components.
 class AppLogger {
   const AppLogger._();
 
+  static Future<void> init() async {
+    await FileLoggingService().init();
+  }
+
   static void info(String message, {String name = 'VenueBook'}) {
-    developer.log(message, level: 800, name: name);
+    FileLoggingService().logInfo('[$name] $message');
   }
 
   static void warning(String message, {String name = 'VenueBook'}) {
-    developer.log(message, level: 900, name: name);
+    FileLoggingService().logWarning('[$name] $message');
   }
 
   static void error(
@@ -18,10 +22,8 @@ class AppLogger {
     StackTrace? stackTrace,
     String name = 'VenueBook',
   }) {
-    developer.log(
-      message,
-      level: 1000,
-      name: name,
+    FileLoggingService().logError(
+      '[$name] $message',
       error: error,
       stackTrace: stackTrace,
     );
