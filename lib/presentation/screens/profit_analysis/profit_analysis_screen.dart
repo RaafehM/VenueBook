@@ -1072,7 +1072,12 @@ class _UndistributedNotice extends StatelessWidget {
           color: theme.colorScheme.onTertiaryContainer,
         ),
       ),
-      actions: const [],
+      actions: [
+        TextButton(
+          onPressed: () {},
+          child: const Text('DISMISS'),
+        ),
+      ],
     );
   }
 

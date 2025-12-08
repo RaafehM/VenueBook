@@ -1,4 +1,6 @@
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/expense.dart';
+import 'package:venuebook/domain/entities/sale.dart';
 
 /// Contract for persisting and querying expenses.
 abstract class ExpenseRepository {
@@ -38,5 +40,15 @@ abstract class ExpenseRepository {
     required DateTime end,
     String? locationId,
     String? expenseTypeId,
+  });
+
+  Future<List<DailyTotal>> getDailyExpenseTotals({
+    required DateTime start,
+    required DateTime end,
+  });
+
+  Future<List<LocationTotal>> getLocationExpenseTotals({
+    required DateTime start,
+    required DateTime end,
   });
 }

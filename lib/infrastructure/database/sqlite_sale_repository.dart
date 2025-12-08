@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/sale_repository.dart';
 
@@ -135,6 +136,64 @@ class SqliteSaleRepository implements SaleRepository {
     final result = await _database.rawQuery(buffer.toString(), args);
     final value = result.first['total'] as num?;
     return value?.toDouble() ?? 0;
+  }
+
+  @override
+  Future<List<DailyTotal>> getDailySalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final buffer = StringBuffer('''
+      SELECT 
+        strftime('%Y-%m-%d', transaction_date, 'localtime') as day,
+        SUM(amount) as total 
+      FROM $_salesTable 
+      WHERE transaction_date BETWEEN ? AND ?
+    ''');
+    
+    // We group by the local date string
+    buffer.write(' GROUP BY day');
+    buffer.write(' ORDER BY day ASC');
+
+    final rows = await _database.rawQuery(
+      buffer.toString(),
+      [_dateValue(start), _dateValue(end)],
+    );
+
+    return rows.map((row) {
+      return DailyTotal(
+        date: DateTime.parse(row['day'] as String), // This will be local date 00:00
+        amount: (row['total'] as num).toDouble(),
+      );
+    }).toList(growable: false);
+  }
+
+  @override
+  Future<List<LocationTotal>> getLocationSalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final buffer = StringBuffer('''
+      SELECT 
+        location_id,
+        SUM(amount) as total 
+      FROM $_salesTable 
+      WHERE transaction_date BETWEEN ? AND ?
+    ''');
+    
+    buffer.write(' GROUP BY location_id');
+
+    final rows = await _database.rawQuery(
+      buffer.toString(),
+      [_dateValue(start), _dateValue(end)],
+    );
+
+    return rows.map((row) {
+      return LocationTotal(
+        locationId: row['location_id'] as String,
+        amount: (row['total'] as num).toDouble(),
+      );
+    }).toList(growable: false);
   }
 
   Map<String, Object?> _toRow(Sale sale) {

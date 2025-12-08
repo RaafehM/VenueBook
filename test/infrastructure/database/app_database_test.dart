@@ -96,7 +96,7 @@ void main() {
     // Now open with AppDatabase which should upgrade from version 3 to 9
     final upgradedDb = await AppDatabase.instance.database;
     final upgradedVersion = await upgradedDb.getVersion();
-    expect(upgradedVersion, equals(9));
+    expect(upgradedVersion, equals(10));
 
     expect(await _tableExists(upgradedDb, 'missed_day_notifications'), isTrue);
     expect(await _tableExists(upgradedDb, 'app_settings'), isTrue);
@@ -113,6 +113,10 @@ void main() {
     );
     expect(
       await _indexExists(upgradedDb, 'idx_attachments_reference_id'),
+      isTrue,
+    );
+    expect(
+      await _indexExists(upgradedDb, 'idx_sales_category'),
       isTrue,
     );
   });

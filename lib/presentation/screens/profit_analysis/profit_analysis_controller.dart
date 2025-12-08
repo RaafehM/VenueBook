@@ -180,6 +180,8 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
   bool _initialized = false;
   bool _refreshInProgress = false;
 
+  final Map<String, ProfitCalculationResult> _cache = {};
+
   Future<void> ensureLoaded() async {
     if (_initialized) {
       return;
@@ -188,7 +190,7 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
     _initialized = true;
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool force = false}) async {
     if (_refreshInProgress) {
       return;
     }
@@ -196,6 +198,18 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
     final start = state.range.start;
     final end = state.range.end;
     state = state.copyWith(isLoading: true, clearError: true);
+
+    // Cache key based on start/end ISO strings
+    final cacheKey = '${start.toIso8601String()}|${end.toIso8601String()}';
+
+    if (force) {
+      _cache.clear();
+    } else if (_cache.containsKey(cacheKey)) {
+      final cachedResult = _cache[cacheKey]!;
+      _updateStateWithResult(cachedResult);
+      _refreshInProgress = false;
+      return;
+    }
 
     final result = await profitCalculatorService.calculate(
       start: start,
@@ -208,6 +222,12 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
     }
 
     final report = result.data!;
+    _cache[cacheKey] = report;
+    _updateStateWithResult(report);
+    _refreshInProgress = false;
+  }
+
+  void _updateStateWithResult(ProfitCalculationResult report) {
     final summary = ProfitAnalysisSummary(
       totalSales: report.totalSales,
       totalExpenses: report.totalExpenses,
@@ -230,7 +250,6 @@ class ProfitAnalysisController extends StateNotifier<ProfitAnalysisState> {
       undistributedProfit: report.undistributedProfit,
       clearError: true,
     );
-    _refreshInProgress = false;
   }
 
   Future<void> applyQuickRange(
@@ -366,7 +385,7 @@ final profitAnalysisControllerProvider =
           case DataRefreshTopic.expenses:
           case DataRefreshTopic.withdrawals:
           case DataRefreshTopic.locations:
-            controller.refresh();
+            controller.refresh(force: true);
             break;
           default:
             break;

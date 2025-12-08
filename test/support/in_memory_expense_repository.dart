@@ -1,3 +1,4 @@
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/expense.dart';
 import 'package:venuebook/domain/repositories/expense_repository.dart';
 
@@ -119,5 +120,44 @@ class InMemoryExpenseRepository implements ExpenseRepository {
     }
     _expenses[expense.id] = expense;
     return expense;
+  }
+  @override
+  Future<List<DailyTotal>> getDailyExpenseTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final filtered = _expenses.values.where(
+      (expense) =>
+          !expense.transactionDate.isBefore(start) &&
+          !expense.transactionDate.isAfter(end),
+    );
+    final map = <DateTime, double>{};
+    for (final expense in filtered) {
+      final local = expense.transactionDate.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      map[day] = (map[day] ?? 0) + expense.amount;
+    }
+    return map.entries
+        .map((e) => DailyTotal(date: e.key, amount: e.value))
+        .toList();
+  }
+
+  @override
+  Future<List<LocationTotal>> getLocationExpenseTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final filtered = _expenses.values.where(
+      (expense) =>
+          !expense.transactionDate.isBefore(start) &&
+          !expense.transactionDate.isAfter(end),
+    );
+    final map = <String, double>{};
+    for (final expense in filtered) {
+      map[expense.locationId] = (map[expense.locationId] ?? 0) + expense.amount;
+    }
+    return map.entries
+        .map((e) => LocationTotal(locationId: e.key, amount: e.value))
+        .toList();
   }
 }

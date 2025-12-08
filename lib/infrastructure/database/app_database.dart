@@ -12,7 +12,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const int _dbVersion = 9;
+  static const int _dbVersion = 10;
 
   sqflite.Database? _database;
   String? _databasePath;
@@ -119,6 +119,9 @@ class AppDatabase {
     if (oldVersion < 9 && newVersion >= 9) {
       await _makeAccountOwnerIdRequired(db);
     }
+    if (oldVersion < 10 && newVersion >= 10) {
+      await _addOptimizationIndexesVersion10(db);
+    }
   }
 
   Future<void> _createLocationSchema(sqflite.Database db) async {
@@ -189,6 +192,10 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_sales_date '
       'ON sales(transaction_date);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sales_category '
+      'ON sales(category_id);',
     );
   }
 
@@ -594,6 +601,13 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_ownership_shares_account_owner '
       'ON ownership_shares(account_owner_id);',
+    );
+  }
+
+  Future<void> _addOptimizationIndexesVersion10(sqflite.Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_sales_category '
+      'ON sales(category_id);',
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:venuebook/domain/entities/aggregation_result.dart';
 import 'package:venuebook/domain/entities/sale.dart';
 import 'package:venuebook/domain/repositories/sale_repository.dart';
 
@@ -99,5 +100,44 @@ class InMemorySaleRepository implements SaleRepository {
               (locationId == null || sale.locationId == locationId),
         )
         .fold<double>(0, (total, sale) => total + sale.amount);
+  }
+  @override
+  Future<List<DailyTotal>> getDailySalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final filtered = _sales.values.where(
+      (sale) =>
+          !sale.transactionDate.isBefore(start) &&
+          !sale.transactionDate.isAfter(end),
+    );
+    final map = <DateTime, double>{};
+    for (final sale in filtered) {
+      final local = sale.transactionDate.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      map[day] = (map[day] ?? 0) + sale.amount;
+    }
+    return map.entries
+        .map((e) => DailyTotal(date: e.key, amount: e.value))
+        .toList();
+  }
+
+  @override
+  Future<List<LocationTotal>> getLocationSalesTotals({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final filtered = _sales.values.where(
+      (sale) =>
+          !sale.transactionDate.isBefore(start) &&
+          !sale.transactionDate.isAfter(end),
+    );
+    final map = <String, double>{};
+    for (final sale in filtered) {
+      map[sale.locationId] = (map[sale.locationId] ?? 0) + sale.amount;
+    }
+    return map.entries
+        .map((e) => LocationTotal(locationId: e.key, amount: e.value))
+        .toList();
   }
 }
