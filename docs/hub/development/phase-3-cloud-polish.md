@@ -7,32 +7,19 @@
 
 ## Overview
 
-Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1), auto-backup scheduling, advanced features, and preparing the application for production release.
+Phase 3 focuses on auto-backup scheduling, advanced features, and preparing the application for production release.
+
+**Note:** Google Drive sync has been removed from the application. The app now uses local backups only, saved to user-accessible directories (Downloads/VenueBook/backups) that are created on app installation and scanned on app opening.
 
 ## Core Features
 
-### 1. Google Drive Sync (If Not Completed in Phase 1)
-- [ ] Complete Google Drive API integration
-- [ ] Implement sync service (infrastructure layer)
-  - [ ] JSON with metadata format
-  - [ ] Initial sync: cloud version becomes source of truth
-  - [ ] Daily sync: automatic at end of day
-  - [ ] Manual sync: button available anytime
-  - [ ] Conflict detection: timestamp comparison
-  - [ ] Conflict resolution: user choice (keep local, keep cloud, manual)
-  - [ ] New entries: appended from either source
-- [ ] Build sync UI (presentation layer)
-  - [ ] Settings > Cloud Sync screen
-  - [ ] Enable/disable sync toggle
-  - [ ] Google Sign-In button
-  - [ ] Sync status indicator (synced, syncing, error, conflict detected)
-  - [ ] Last sync timestamp
-  - [ ] Manual sync button
-  - [ ] Conflict resolution UI
-- [ ] Write tests
-  - [ ] Integration tests for sync operations
-  - [ ] Test conflict detection and resolution
-  - [ ] Test sync format (JSON with metadata)
+### 1. Local Backup System (Enhanced)
+- [x] Backup directory created in user-accessible location (Downloads/VenueBook/backups)
+- [x] Backup directory created on app installation/first run
+- [x] Backup directory created on app opening if missing
+- [x] Backup directory scanned on app opening to detect available backups
+- [x] All available backups shown in UI (database records + scanned files)
+- [x] Backup restoration from scanned files (even if not in database)
 
 ### 2. Auto-Backup Scheduling
 - [ ] Implement backup scheduler (infrastructure layer)
@@ -40,7 +27,6 @@ Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1),
   - [ ] Backup on app close (if enabled)
   - [ ] Keep last 10 local backups
   - [ ] Rotate old backups automatically
-  - [ ] Upload to Google Drive if sync enabled
 - [ ] Build backup settings UI (presentation layer)
   - [ ] Enable/disable auto-backup
   - [ ] Configure backup schedule
@@ -142,15 +128,13 @@ Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1),
     - [ ] Default dashboard period
     - [ ] Theme (Light, Dark, System)
   - [ ] Security settings
-    - [ ] Google Drive sync management
-    - [ ] Google account binding
+    - [ ] (Removed: Google Drive sync management)
   - [ ] Notification settings
     - [ ] Missed day notifications
     - [ ] Check range configuration
     - [ ] Notification preferences
   - [ ] Data settings
     - [ ] Data retention period (10 years - display only)
-    - [ ] Cloud sync settings
     - [ ] Backup preferences
     - [ ] Clear cache
     - [ ] Delete all data (with confirmation)
@@ -223,11 +207,9 @@ Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1),
 
 ### Security
 - [ ] Security audit
-  - [ ] Review authentication (Google Drive)
   - [ ] Review data storage
   - [ ] Review file handling
 - [ ] SQL injection prevention verified
-- [ ] Secure credential storage verified
 
 ### Documentation
 - [ ] User guide
@@ -251,7 +233,7 @@ Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1),
 
 ## Deliverables Checklist
 
-- [ ] Google Drive sync fully implemented
+- [x] Local backup system enhanced (user-accessible directory, scanning on app open)
 - [ ] Auto-backup scheduling working
 - [ ] Comparison reports functional
 - [ ] Advanced filters and search implemented
@@ -267,7 +249,7 @@ Phase 3 focuses on implementing Google Drive sync (if not completed in Phase 1),
 
 ## Notes
 
-- **Google Drive Sync:** If not completed in Phase 1, must be completed in Phase 3
+- **Google Drive Sync:** Removed from the application. Local backups are now saved to user-accessible directories (Downloads/VenueBook/backups) that are created on app installation and scanned on app opening.
 - **Production Readiness:** Focus on stability, performance, and user experience
 - **Documentation:** Critical for user adoption and maintenance
 

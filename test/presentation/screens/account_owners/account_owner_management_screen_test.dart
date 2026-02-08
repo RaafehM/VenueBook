@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:venuebook/application/providers/account_owner_providers.dart';
+import 'package:venuebook/domain/entities/account_owner.dart';
+import 'package:venuebook/presentation/screens/account_owners/account_owner_management_screen.dart';
+
+import '../../../support/in_memory_account_owner_repository.dart';
+import '../../../support/in_memory_owner_withdrawal_repository.dart';
+
+void main() {
+  final now = DateTime.utc(2025, 11, 24);
+
+  group('AccountOwnerManagementScreen', () {
+    testWidgets('shows empty state when no owners exist', (tester) async {
+      final ownerRepository = InMemoryAccountOwnerRepository();
+      final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            accountOwnerRepositoryProvider.overrideWithValue(ownerRepository),
+            ownerWithdrawalRepositoryProvider.overrideWithValue(
+              withdrawalRepository,
+            ),
+          ],
+          child: const MaterialApp(home: AccountOwnerManagementScreen()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('No account owners yet'), findsOneWidget);
+    });
+
+    testWidgets('renders owners list', (tester) async {
+      final ownerRepository = InMemoryAccountOwnerRepository();
+      final withdrawalRepository = InMemoryOwnerWithdrawalRepository();
+
+      await ownerRepository.seed(
+        AccountOwner(
+          id: 'owner-1',
+          name: 'Alice',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await ownerRepository.seed(
+        AccountOwner(
+          id: 'owner-2',
+          name: 'Bob',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            accountOwnerRepositoryProvider.overrideWithValue(ownerRepository),
+            ownerWithdrawalRepositoryProvider.overrideWithValue(
+              withdrawalRepository,
+            ),
+          ],
+          child: const MaterialApp(home: AccountOwnerManagementScreen()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Alice'), findsWidgets);
+      expect(find.text('Bob'), findsWidgets);
+      // Withdrawals are no longer shown on this screen - they're on the separate withdrawals page
+    });
+  });
+}
